@@ -993,6 +993,10 @@ msgstr "periodo"
 msgid "authorship"
 msgstr "autoría"
 
+#: .\main\templates\main\case.html:85
+msgid "Article"
+msgstr "Artículo"
+
 #: .\main\templates\main\case.html:83
 msgid "Service"
 msgstr "Servicio"

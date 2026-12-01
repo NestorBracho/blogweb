@@ -91,6 +91,9 @@
                 {% if example %}
                     <a class="text-link" href="{{ example.url }}">{% translate 'See the full case' %} <span class="arrow" aria-hidden="true">→</span></a>
                 {% endif %}
+                {% for post in example_posts %}
+                    <a class="text-link" href="{{ post.get_absolute_url }}">{{ post.title }} <span class="arrow" aria-hidden="true">→</span></a>
+                {% endfor %}
                 <p>{% blocktranslate trimmed %}
                     Other projects built this way: the offline-first participatory monitoring app for the World Bank
                     Group, a warehouse management system for a logistics company and this site.

@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from django.views import generic
 
 from blog.covers import SOCIAL_SIZE
-from blog.models import content_language
+from blog.models import Post, content_language
 from config import structured_data
 from config.context_processors import years_of_experience
 from config.forms import HONEYPOT_FIELD
@@ -91,6 +91,7 @@ class CaseDetailView(generic.TemplateView):
         kwargs['next_case'] = cases.next_case(case).localized()
         # The services whose pages list this case: the way back to what it proves
         kwargs['services'] = services.services_for_case(case.slug)
+        kwargs['posts'] = case_posts(case)
         kwargs['drafts_visible'] = cases.drafts_visible()
         kwargs['page_title'] = localized.title
         # Until the summary is written (drafts, in development), the site's own description stands in
@@ -139,6 +140,7 @@ class HowIWorkView(generic.TemplateView):
     def get_context_data(self, **kwargs):
         example = cases.get_case(HOW_I_WORK_EXAMPLE)
         kwargs['example'] = example.localized() if example else None
+        kwargs['example_posts'] = case_posts(example) if example else []
         faq = services.how_i_work_faq()
         kwargs['faq'] = faq
         kwargs['full_title'] = services.HOW_I_WORK_TITLE
@@ -146,6 +148,12 @@ class HowIWorkView(generic.TemplateView):
         kwargs['structured_data'] = structured_data.how_i_work_page(self.request, faq)
 
         return super().get_context_data(**kwargs)
+
+
+def case_posts(case):
+    """The published posts that tell a case's story, in the order the case lists them; drafts are left out."""
+    posts = {post.slug: post for post in Post.objects.published().filter(slug__in=case.posts)}
+    return [posts[slug] for slug in case.posts if slug in posts]
 
 
 def numbered_blocks(candidates):

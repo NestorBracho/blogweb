@@ -2755,6 +2755,70 @@ class ServiceStructuredDataTests(TestCase):
         self.assertEqual(faq_items(response)[0][0], '¿Qué es el desarrollo dirigido por especificaciones?')
 
 
+CRM_POST_SLUG = 'building-a-crm-with-ai-agents'
+
+
+def case_post_links(response):
+    """(text, url) of each link in a case's Article block, or [] when it has none."""
+    content = response.content.decode()
+    if 'case-posts' not in content:
+        return []
+    block = content.split('case-posts', 1)[1].split('</section>', 1)[0]
+    return [
+        (html.unescape(text), url) for url, text in re.findall(r'<a class="text-link" href="([^"]+)">([^<]+?) <', block)
+    ]
+
+
+class CasePostsTests(TestCase):
+    """The CRM case and How I work link the post that tells the CRM's story, once it is published."""
+
+    def setUp(self):
+        self.post = create_post('Building a CRM', slug=CRM_POST_SLUG, title_es='Construir un CRM')
+
+    def test_the_case_links_its_post_in_each_language(self):
+        for language, label, title in [('en', 'Article', 'Building a CRM'), ('es', 'Artículo', 'Construir un CRM')]:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:case-detail', slug=CRM_SLUG))
+
+                self.assertEqual(
+                    case_post_links(response),
+                    [(title, reverse_in(language, 'blog:post-detail', slug=CRM_POST_SLUG))],
+                )
+                self.assertRegex(response.content.decode(), rf'id="case-posts-title">.*?</span>{label}</h2>')
+
+    def test_the_block_comes_before_the_services(self):
+        content = self.client.get(reverse_in('en', 'main:case-detail', slug=CRM_SLUG)).content.decode()
+
+        self.assertLess(content.index('class="case-body"'), content.index('case-posts'))
+        self.assertLess(content.index('case-posts'), content.index('class="case-services"'))
+
+    def test_a_draft_post_is_not_linked(self):
+        self.post.is_published = False
+        self.post.save()
+
+        for name, kwargs in [('main:case-detail', {'slug': CRM_SLUG}), ('main:how-i-work', {})]:
+            with self.subTest(page=name):
+                content = self.client.get(reverse_in('en', name, **kwargs)).content.decode()
+
+                self.assertNotIn(reverse_in('en', 'blog:post-detail', slug=CRM_POST_SLUG), content)
+                self.assertNotIn('case-posts', content)
+
+    def test_a_case_with_no_posts_shows_no_block(self):
+        response = self.client.get(reverse_in('en', 'main:case-detail', slug=cases.E3_SLUG))
+
+        self.assertEqual(case_post_links(response), [])
+
+    def test_how_i_work_links_the_post_after_the_case(self):
+        for language, title in [('en', 'Building a CRM'), ('es', 'Construir un CRM')]:
+            with self.subTest(language=language):
+                content = self.client.get(reverse_in(language, 'main:how-i-work')).content.decode()
+                post_url = reverse_in(language, 'blog:post-detail', slug=CRM_POST_SLUG)
+                case_url = reverse_in(language, 'main:case-detail', slug=CRM_SLUG)
+
+                self.assertIn(f'<a class="text-link" href="{post_url}">{title} ', content)
+                self.assertLess(content.index(f'href="{case_url}"'), content.index(f'href="{post_url}"'))
+
+
 class CaseArticleTests(TestCase):
     """CAP-6: cases are articles, and the open-source package is code."""
 

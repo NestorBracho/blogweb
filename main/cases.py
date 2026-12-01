@@ -77,6 +77,8 @@ class Case:
     stack: tuple[str | Text, ...] = ()
     links: tuple[Link, ...] = ()
     screenshot: Screenshot | None = None
+    # Slugs of the blog posts that tell this case's story; the page links those that are published
+    posts: tuple[str, ...] = ()
 
     # The texts each language has its own version of
     TEXT_FIELDS = (
@@ -457,6 +459,7 @@ CASES = [
         group=OTHER,
         layout=WIDE,
         published=True,
+        posts=('building-a-crm-with-ai-agents',),
         authorship=Text('Lead author', 'Autor principal'),
         card_meta=Text(
             'Vacation and mid-term rental management company · September to November 2026',

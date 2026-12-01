@@ -2756,6 +2756,8 @@ class ServiceStructuredDataTests(TestCase):
 
 
 CRM_POST_SLUG = 'building-a-crm-with-ai-agents'
+OFFLINE_SLUG = 'participatory-monitoring-app'
+OFFLINE_POST_SLUG = 'designing-an-app-for-places-with-no-signal'
 
 
 def case_post_links(response):
@@ -2770,7 +2772,7 @@ def case_post_links(response):
 
 
 class CasePostsTests(TestCase):
-    """The CRM case and How I work link the post that tells the CRM's story, once it is published."""
+    """Cases, and How I work for the CRM, link the posts that tell their story, once they are published."""
 
     def setUp(self):
         self.post = create_post('Building a CRM', slug=CRM_POST_SLUG, title_es='Construir un CRM')
@@ -2802,6 +2804,18 @@ class CasePostsTests(TestCase):
 
                 self.assertNotIn(reverse_in('en', 'blog:post-detail', slug=CRM_POST_SLUG), content)
                 self.assertNotIn('case-posts', content)
+
+    def test_the_offline_app_case_links_its_post(self):
+        create_post('No signal', slug=OFFLINE_POST_SLUG, title_es='Sin cobertura')
+
+        for language, title in [('en', 'No signal'), ('es', 'Sin cobertura')]:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:case-detail', slug=OFFLINE_SLUG))
+
+                self.assertEqual(
+                    case_post_links(response),
+                    [(title, reverse_in(language, 'blog:post-detail', slug=OFFLINE_POST_SLUG))],
+                )
 
     def test_a_case_with_no_posts_shows_no_block(self):
         response = self.client.get(reverse_in('en', 'main:case-detail', slug=cases.E3_SLUG))

@@ -302,6 +302,7 @@ CASES = [
         group=WORLD_BANK,
         layout=NORMAL,
         published=True,
+        posts=('designing-an-app-for-places-with-no-signal',),
         authorship=Text('Lead author', 'Autor principal'),
         title=Text(
             'Offline-first mobile app for participatory monitoring',

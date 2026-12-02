@@ -17,7 +17,7 @@ asgiref==3.8.1
     # via
     #   -c requirements.txt
     #   django
-babel==2.18.0
+babel==2.19.0
     # via
     #   -c requirements.txt
     #   -r requirements.in
@@ -37,7 +37,7 @@ charset-normalizer==3.5.2
     # via requests
 click==8.5.0
     # via pip-tools
-coverage==7.17.4
+coverage==7.17.5
     # via -r requirements-dev.in
 cyclonedx-python-lib==11.12.0
     # via pip-audit
@@ -93,7 +93,7 @@ jiter==0.17.0
     #   openai
 license-expression==30.4.4
     # via cyclonedx-python-lib
-markdown==3.11.3
+markdown==3.11.4
     # via
     #   -c requirements.txt
     #   -r requirements.in
@@ -109,7 +109,7 @@ nh3==0.3.8
     #   -r requirements.in
 nodeenv==1.11.0
     # via pre-commit
-openai==3.57.0
+openai==3.60.0
     # via
     #   -c requirements.txt
     #   -r requirements.in

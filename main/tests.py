@@ -2807,6 +2807,7 @@ class CasePostsTests(TestCase):
         for case_slug, post_slug in [
             ('participatory-monitoring-app', 'designing-an-app-for-places-with-no-signal'),
             ('this-site', 'sqlite-in-production-with-django'),
+            (cases.E3_SLUG, 'dynamic-forms-in-django'),
         ]:
             create_post(f'EN {post_slug}', slug=post_slug, title_es=f'ES {post_slug}')
             for language in ['en', 'es']:
@@ -2819,7 +2820,7 @@ class CasePostsTests(TestCase):
                     )
 
     def test_a_case_with_no_posts_shows_no_block(self):
-        response = self.client.get(reverse_in('en', 'main:case-detail', slug=cases.E3_SLUG))
+        response = self.client.get(reverse_in('en', 'main:case-detail', slug='local-development-portal'))
 
         self.assertEqual(case_post_links(response), [])
 

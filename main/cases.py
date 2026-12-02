@@ -379,6 +379,7 @@ CASES = [
         group=WORLD_BANK,
         layout=NORMAL,
         published=True,
+        posts=('dynamic-forms-in-django',),
         authorship=Text('Sole author · Open source', 'Autor único · Open source'),
         title=Text('e3-django-dynamic-forms'),
         proof_line=Text('pip install e3-django-dynamic-forms · MIT · 210 tests'),

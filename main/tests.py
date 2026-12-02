@@ -122,6 +122,8 @@ class HomeTests(TestCase):
 
                 self.assertIn('Nestor Bracho', title)
                 self.assertIn(settings.OWNER_ROLE, title)
+                # Google cuts titles at about 60 characters
+                self.assertLessEqual(len(title), 60)
                 self.assertEqual(meta(response, 'og:title'), title)
                 self.assertIn(settings.OWNER_ROLE, meta(response, 'description'))
                 self.assertEqual(meta(response, 'og:description'), meta(response, 'description'))
@@ -1930,16 +1932,20 @@ class CaseDraftsInDevelopmentTests(TestCase):
 
 
 class SearchTargetingTests(TestCase):
-    """The home names what clients search for, around the role, which stays as it is."""
+    """
+    The home is for searches of the name: its title is the name, the role and the stack. "Freelance Django developer
+    Madrid" is the Django service page's title.
+    """
 
-    def test_the_title_names_django_python_freelance_work_and_madrid(self):
-        for language in ['en', 'es']:
+    def test_the_title_names_the_role_and_the_stack(self):
+        for language, title in [
+            ('en', f'Nestor Bracho · {settings.OWNER_ROLE}, Python & Django'),
+            ('es', f'Nestor Bracho · {settings.OWNER_ROLE}, Python y Django'),
+        ]:
             with self.subTest(language=language):
                 response = self.client.get(reverse_in(language, 'main:index'))
-                title = page_title(response)
 
-                for word in ['Nestor Bracho', 'Senior Software Engineer', 'Django', 'Python', 'freelance', 'Madrid']:
-                    self.assertIn(word.lower(), title.lower())
+                self.assertEqual(page_title(response), title)
                 self.assertEqual(meta(response, 'og:title'), title)
 
     def test_the_heading_names_python_and_django_and_the_kicker_keeps_the_role(self):
@@ -1957,7 +1963,6 @@ class SearchTargetingTests(TestCase):
     def test_the_city_is_set_in_one_place(self):
         response = self.client.get(reverse_in('en', 'main:index'))
 
-        self.assertIn('Valencia', page_title(response))
         self.assertEqual(structured_data(response)['address']['addressLocality'], 'Valencia')
 
 

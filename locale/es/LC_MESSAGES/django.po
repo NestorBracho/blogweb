@@ -1331,10 +1331,10 @@ msgstr "Del blog"
 msgid "View all"
 msgstr "Ver todo"
 
-#: .\main\views.py:46
+#: .\main\views.py:48
 #, python-format
-msgid "Nestor Bracho, %(role)s · Freelance Django & Python, %(city)s"
-msgstr "Nestor Bracho, %(role)s · Django y Python freelance, %(city)s"
+msgid "Nestor Bracho · %(role)s, Python & Django"
+msgstr "Nestor Bracho · %(role)s, Python y Django"
 
 #: .\main\views.py:119
 msgid "What I do"

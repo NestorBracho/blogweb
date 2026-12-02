@@ -2756,8 +2756,6 @@ class ServiceStructuredDataTests(TestCase):
 
 
 CRM_POST_SLUG = 'building-a-crm-with-ai-agents'
-OFFLINE_SLUG = 'participatory-monitoring-app'
-OFFLINE_POST_SLUG = 'designing-an-app-for-places-with-no-signal'
 
 
 def case_post_links(response):
@@ -2805,17 +2803,20 @@ class CasePostsTests(TestCase):
                 self.assertNotIn(reverse_in('en', 'blog:post-detail', slug=CRM_POST_SLUG), content)
                 self.assertNotIn('case-posts', content)
 
-    def test_the_offline_app_case_links_its_post(self):
-        create_post('No signal', slug=OFFLINE_POST_SLUG, title_es='Sin cobertura')
+    def test_other_cases_link_their_posts(self):
+        for case_slug, post_slug in [
+            ('participatory-monitoring-app', 'designing-an-app-for-places-with-no-signal'),
+            ('this-site', 'sqlite-in-production-with-django'),
+        ]:
+            create_post(f'EN {post_slug}', slug=post_slug, title_es=f'ES {post_slug}')
+            for language in ['en', 'es']:
+                with self.subTest(case=case_slug, language=language):
+                    response = self.client.get(reverse_in(language, 'main:case-detail', slug=case_slug))
 
-        for language, title in [('en', 'No signal'), ('es', 'Sin cobertura')]:
-            with self.subTest(language=language):
-                response = self.client.get(reverse_in(language, 'main:case-detail', slug=OFFLINE_SLUG))
-
-                self.assertEqual(
-                    case_post_links(response),
-                    [(title, reverse_in(language, 'blog:post-detail', slug=OFFLINE_POST_SLUG))],
-                )
+                    self.assertEqual(
+                        case_post_links(response),
+                        [(f'{language.upper()} {post_slug}', reverse_in(language, 'blog:post-detail', slug=post_slug))],
+                    )
 
     def test_a_case_with_no_posts_shows_no_block(self):
         response = self.client.get(reverse_in('en', 'main:case-detail', slug=cases.E3_SLUG))

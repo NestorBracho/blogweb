@@ -150,6 +150,18 @@ class Post(TranslatedFieldsMixin, BaseModel):
         help_text='Set when the post is first published. Change it only to correct the date readers see.',
     )
 
+    # "In short": two or three sentences above the body (what, for whom, the result with a number), the first plain
+    # statement search engines and AI assistants lift from the page. Optional: without it the block isn't shown.
+    # Nullable (DJ001 on purpose): on SQLite a NOT NULL column makes the migration rebuild the table while the old
+    # workers still run, a nullable one only adds columns (blog/migrations/0010). Empty and None both mean none. Left
+    # out of CONTENT_FIELDS: it restates the body, so adding one doesn't make the post "updated".
+    summary_es = models.TextField(  # noqa: DJ001
+        null=True, blank=True, help_text='"En resumen": 2–3 sentences above the body.'
+    )
+    summary_en = models.TextField(  # noqa: DJ001
+        null=True, blank=True, help_text='"In short": 2–3 sentences above the body.'
+    )
+
     # Kept out of search results (a robots noindex, and left out of the sitemap) but still reachable by its address:
     # for posts off what the site is about. Nullable, so adding it only added a column (blog/migrations/0009); empty
     # means no. The admin shows it as a checkbox.
@@ -270,6 +282,10 @@ class Post(TranslatedFieldsMixin, BaseModel):
 
     def description(self):
         return self.translated('description')
+
+    def summary(self):
+        """The "In short" block in the page's language, or '' when the post has none."""
+        return normalized_text(self.translated('summary'))
 
     def rendered_body(self):
         return render_markdown(self.translated('body'))

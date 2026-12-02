@@ -34,8 +34,8 @@ class PostAdmin(admin.ModelAdmin):
     readonly_fields = ['read_time', 'created', 'updated', 'content_updated']
     fieldsets = [
         (None, {'fields': ['slug', 'category', 'cover', 'read_time', 'is_published', 'noindex']}),
-        ('English', {'fields': ['title_en', 'description_en', 'body_en']}),
-        ('Español', {'fields': ['title_es', 'description_es', 'body_es']}),
+        ('English', {'fields': ['title_en', 'description_en', 'summary_en', 'body_en']}),
+        ('Español', {'fields': ['title_es', 'description_es', 'summary_es', 'body_es']}),
         ('Dates', {'fields': ['published_at', 'content_updated', 'created', 'updated']}),
     ]
 

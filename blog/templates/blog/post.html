@@ -62,6 +62,12 @@
                 </div>
 
                 <article class="post">
+                    {% with summary=object.summary %}{% if summary %}
+                        <section class="post-summary" aria-labelledby="post-summary-title">
+                            <h2 class="post-summary__title" id="post-summary-title">{% translate 'In short' %}</h2>
+                            <p class="post-summary__text">{{ summary }}</p>
+                        </section>
+                    {% endif %}{% endwith %}
                     <div class="post__content">
 
                         {{ post.rendered_body }}

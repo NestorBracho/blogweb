@@ -168,6 +168,43 @@
     color: var(--text-alt-color);
 }
 
+/* A post's "In short" (blog/templates/blog/post.html): two or three sentences above the body, on the same colours as
+   the end-of-post box so it follows the light and dark modes */
+.post-summary {
+    margin-bottom: 40px;
+    padding: 24px 28px;
+    border: 1px solid var(--border-alt-color);
+    border-left: 4px solid var(--primary-color);
+    border-radius: 12px;
+    background: var(--background-alt-color-2);
+}
+
+.post-summary__title {
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--heading-font-color);
+}
+
+.post-summary__text {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--text-color);
+}
+
+@media (max-width: 576px) {
+    .post-summary {
+        padding: 20px;
+    }
+
+    .post-summary__text {
+        font-size: 17px;
+    }
+}
+
 /* The end of a post (blog/templates/blog/_lib/_post_services.html): what he offers, on the theme's colours so it
    follows its light and dark modes. The second alternative background: on the first, the dark mode's grey text gave
    4.3:1 */

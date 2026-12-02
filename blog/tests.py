@@ -1761,6 +1761,68 @@ class NoindexTests(TestCase):
         self.assertContains(response, 'type="checkbox" name="noindex"')
 
 
+class PostSummaryTests(TestCase):
+    """A post's "In short": two or three sentences above the body, for readers and for what AI assistants quote."""
+
+    def test_shows_above_the_body_in_the_page_language(self):
+        post = create_post('A post', summary_en='Built in two weeks.', summary_es='Hecho en dos semanas.')
+        for language, title, text in [
+            ('en', 'In short', 'Built in two weeks.'),
+            ('es', 'En resumen', 'Hecho en dos semanas.'),
+        ]:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'blog:post-detail', slug=post.slug))
+                content = response.content.decode()
+
+                self.assertContains(response, f'id="post-summary-title">{title}</h2>')
+                self.assertContains(response, f'<p class="post-summary__text">{text}</p>')
+                self.assertLess(content.index('class="post-summary"'), content.index('class="post__content"'))
+                self.assertEqual(structured_data_of_type(response, 'BlogPosting')['abstract'], text)
+
+    def test_a_post_without_one_shows_no_block(self):
+        unset = create_post('Older post')
+        blank = create_post('Blank', summary_en='  ', summary_es='')
+        for post in [unset, blank]:
+            with self.subTest(post=post.slug):
+                response = self.client.get(post.get_absolute_url())
+
+                self.assertNotContains(response, 'post-summary')
+                self.assertNotIn('abstract', structured_data_of_type(response, 'BlogPosting'))
+
+    def test_adding_one_does_not_make_the_post_updated(self):
+        post = create_post('A post', days_ago=10)
+        before = post.content_updated
+
+        post.summary_en = 'Built in two weeks.'
+        post.save()
+
+        post.refresh_from_db()
+        self.assertEqual(post.content_updated, before)
+
+    def test_staff_can_write_it_through_the_api(self):
+        self.client.force_login(get_user_model().objects.create_user(username='editor', is_staff=True))
+        post = create_post('A post')
+
+        response = self.client.patch(
+            reverse('api:post-detail', args=[post.pk]),
+            {'summary_en': 'Built in two weeks.', 'summary_es': 'Hecho en dos semanas.'},
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        post.refresh_from_db()
+        self.assertEqual((post.summary_en, post.summary_es), ('Built in two weeks.', 'Hecho en dos semanas.'))
+
+    def test_the_admin_offers_it_in_each_language(self):
+        self.client.force_login(get_user_model().objects.create_superuser('admin'))
+        post = create_post('A post')
+
+        response = self.client.get(reverse('admin:blog_post_change', args=[post.pk]))
+
+        self.assertContains(response, 'name="summary_en"')
+        self.assertContains(response, 'name="summary_es"')
+
+
 class PostBreadcrumbTests(TestCase):
     def test_a_post_sits_under_the_blog_in_its_language(self):
         post = create_post('Black holes', title_es='Agujeros negros')

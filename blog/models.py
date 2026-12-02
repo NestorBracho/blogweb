@@ -47,7 +47,17 @@ class CategoryQuerySet(models.QuerySet):
         Categories readers can see: those with at least one published post. Empty ones stay in the admin, ready
         for future posts, and show up on their own once one is published. `latest_post` is the newest one's date.
         """
-        posts = Post.objects.published().filter(category=OuterRef('pk'))
+        return self._with_posts(Post.objects.published())
+
+    def with_indexable_posts(self):
+        """
+        Categories worth offering to search engines: those with at least one published post that isn't kept out of
+        search results. A category whose posts are all noindex is still shown to readers, but not to them.
+        """
+        return self._with_posts(Post.objects.indexable())
+
+    def _with_posts(self, posts):
+        posts = posts.filter(category=OuterRef('pk'))
         # Filtered on Exists rather than on the date: a post published without save() (a bulk update) has none
         newest = posts.order_by('-published_at').values('published_at')[:1]
         return self.annotate(latest_post=Subquery(newest)).filter(Exists(posts))
@@ -105,6 +115,14 @@ class PostQuerySet(models.QuerySet):
         starts here. Drafts stay in the admin and, for staff, in the API.
         """
         return self.filter(is_published=True)
+
+    def indexable(self):
+        """
+        The published posts search engines are pointed to: all but those kept out of search results (noindex). The
+        sitemap and the links between posts start here, so they don't send crawlers to pages that ask not to be
+        indexed. Empty `noindex` (rows from before the field) means indexed.
+        """
+        return self.published().exclude(noindex=True)
 
 
 class Post(TranslatedFieldsMixin, BaseModel):

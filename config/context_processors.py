@@ -50,9 +50,11 @@ def newsletter(request):
 def sidebar(request):
     published = Post.objects.published()
     return {
-        'categories': Category.objects.with_published_posts().order_by('-latest_post'),
+        # On every page, so only what search engines are pointed to: posts and categories kept out of results stay
+        # reachable from the blog's list, not linked site-wide
+        'categories': Category.objects.with_indexable_posts().order_by('-latest_post'),
         # Shown in the blog's sidebar and footer, and in the home's "From the blog": one queryset, so one query per page
-        'latest_posts': published.order_by('-published_at')[:3],
+        'latest_posts': Post.objects.indexable().order_by('-published_at')[:3],
         # While every post fits on the blog's first page, the sidebar's list of posts would only repeat the same ones,
         # so it waits until there are more. Lazy: only pages with that list count.
         'many_posts': SimpleLazyObject(lambda: published.count() > POSTS_PAGE_SIZE),

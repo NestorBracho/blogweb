@@ -651,6 +651,7 @@ CASES = [
         group=OTHER,
         layout=NORMAL,
         published=True,
+        posts=('sqlite-in-production-with-django',),
         authorship=Text('Sole author · Open source', 'Autor único · Código abierto'),
         card_meta=Text('In production', 'En producción'),
         title=Text('This site', 'Este sitio'),

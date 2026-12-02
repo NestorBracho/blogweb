@@ -18,7 +18,7 @@ class BlogSitemap(TranslatedSitemap):
 class PostSitemap(TranslatedSitemap):
     def items(self):
         # Posts kept out of search results stay out of here too
-        return Post.objects.published().exclude(noindex=True).order_by('-published_at')
+        return Post.objects.indexable().order_by('-published_at')
 
     def lastmod(self, obj):
         # When the text changed, not any save
@@ -27,4 +27,5 @@ class PostSitemap(TranslatedSitemap):
 
 class CategorySitemap(TranslatedSitemap):
     def items(self):
-        return Category.objects.with_published_posts().order_by('slug')
+        # A category whose posts are all kept out of search results would only lead to them
+        return Category.objects.with_indexable_posts().order_by('slug')

@@ -1715,6 +1715,43 @@ class NoindexTests(TestCase):
         self.assertContains(response, f'/post/{kept.slug}')
         self.assertContains(response, f'/post/{unset.slug}')
 
+    def test_links_between_posts_skip_flagged_ones(self):
+        category = create_category()
+        older = create_post('Older', days_ago=4, category=category)
+        create_post('Off topic before', days_ago=3, category=category, noindex=True)
+        post = create_post('Current', days_ago=2, category=category)
+        create_post('Off topic after', days_ago=1, category=category, noindex=True)
+        unset = create_post('Newer', category=category)
+        Post.objects.filter(pk=unset.pk).update(noindex=None)
+
+        response = self.client.get(post.get_absolute_url())
+
+        self.assertEqual(response.context['previous_post'], older)
+        self.assertEqual(response.context['next_post'], unset)
+        self.assertEqual(list(response.context['related_posts']), [unset, older])
+        self.assertNotContains(response, '/post/off-topic')
+
+    def test_a_category_with_only_flagged_posts_is_left_out_of_search(self):
+        science = create_category('science-topic')
+        create_post('Off topic', category=science, noindex=True)
+        mixed = create_category('mixed-topic')
+        create_post('Off topic too', category=mixed, noindex=True)
+        create_post('On topic', category=mixed)
+
+        sitemap = self.client.get(reverse('sitemap'))
+        science_page = self.client.get(science.get_absolute_url())
+        mixed_page = self.client.get(mixed.get_absolute_url())
+
+        self.assertNotContains(sitemap, f'/tags/{science.slug}')
+        self.assertContains(sitemap, f'/tags/{mixed.slug}')
+        # Still there for readers, but asking search engines to leave it out
+        self.assertEqual(science_page.status_code, 200)
+        self.assertContains(science_page, '<meta name="robots" content="noindex">', count=1)
+        self.assertNotContains(mixed_page, 'name="robots"')
+        # Nor linked from the sidebar of every other page
+        self.assertNotContains(mixed_page, f'href="{science.get_absolute_url()}"')
+        self.assertContains(mixed_page, f'href="{mixed.get_absolute_url()}"')
+
     def test_the_admin_offers_it_as_a_checkbox(self):
         self.client.force_login(get_user_model().objects.create_superuser('admin'))
         post = create_post('A post')

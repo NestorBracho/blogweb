@@ -66,11 +66,13 @@ class PostDetailView(generic.DetailView):
         return context
 
     def get_navigation(self, post):
-        published = self.get_queryset()
-        related = published.filter(category=post.category) if post.category else published.none()
+        # Only posts open to search engines: a link from here to a noindex post would send crawlers, and the topic
+        # signal, to a page that asks to stay out of results. Those posts are still reachable from their category.
+        indexable = Post.objects.indexable().select_related('category')
+        related = indexable.filter(category=post.category) if post.category else indexable.none()
         return {
-            'previous_post': published.filter(published_at__lt=post.published_at).order_by('-published_at').first(),
-            'next_post': published.filter(published_at__gt=post.published_at).order_by('published_at').first(),
+            'previous_post': indexable.filter(published_at__lt=post.published_at).order_by('-published_at').first(),
+            'next_post': indexable.filter(published_at__gt=post.published_at).order_by('published_at').first(),
             'related_posts': related.exclude(pk=post.pk).order_by('-published_at')[:3],
         }
 
@@ -93,4 +95,7 @@ class CategoryDetailView(generic.ListView):
         context['category'] = self.category
         context['page_title'] = name
         context['meta_description'] = _('Posts about %(category)s by Nestor Bracho.') % {'category': name}
+        if not Category.objects.with_indexable_posts().filter(pk=self.category.pk).exists():
+            # Every post in it is kept out of search results, and so is the page that lists them
+            context['robots'] = 'noindex'
         return context

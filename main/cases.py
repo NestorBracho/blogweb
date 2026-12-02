@@ -69,6 +69,9 @@ class Case:
     client: Text | None = None
     period: Text | None = None
     role: Text | None = None
+    # The result in one short line, with a number where there is one: it sits in the facts under the title, where
+    # readers and AI assistants find it first. The full result is the "Result" block further down.
+    outcome: Text | None = None
     problem: Text | None = None
     solution: tuple[Text, ...] = ()
     how_built: Text | None = None
@@ -90,6 +93,7 @@ class Case:
         'client',
         'period',
         'role',
+        'outcome',
         'problem',
         'how_built',
         'result',
@@ -146,6 +150,7 @@ class LocalizedCase:
     client: str
     period: str
     role: str
+    outcome: str
     problem: str
     how_built: str
     result: str
@@ -210,6 +215,10 @@ CASES = [
         group=WORLD_BANK,
         layout=WIDE,
         published=True,
+        outcome=Text(
+            "A bilingual portal from a village's priority to an approved, tracked investment",
+            'Portal bilingüe, de la prioridad de una aldea a la inversión aprobada y en seguimiento',
+        ),
         authorship=Text('Team', 'Equipo'),
         title=Text(
             'Local development portal for community-driven programs',
@@ -379,6 +388,10 @@ CASES = [
         group=WORLD_BANK,
         layout=NORMAL,
         published=True,
+        outcome=Text(
+            'On PyPI under the MIT license: eight releases, 210 automated tests',
+            'En PyPI con licencia MIT: ocho versiones, 210 tests automáticos',
+        ),
         posts=('dynamic-forms-in-django',),
         authorship=Text('Sole author · Open source', 'Autor único · Open source'),
         title=Text('e3-django-dynamic-forms'),
@@ -461,6 +474,10 @@ CASES = [
         group=OTHER,
         layout=WIDE,
         published=True,
+        outcome=Text(
+            'In production, with more than 2,000 automated tests; the first 19 stories took two weeks',
+            'En producción, con más de 2.000 tests automáticos; las primeras 19 historias, en dos semanas',
+        ),
         posts=('building-a-crm-with-ai-agents',),
         authorship=Text('Lead author', 'Autor principal'),
         card_meta=Text(
@@ -652,6 +669,10 @@ CASES = [
         group=OTHER,
         layout=NORMAL,
         published=True,
+        outcome=Text(
+            'In production, with the code and the architecture decisions in the open',
+            'En producción, con el código y las decisiones de arquitectura abiertos',
+        ),
         posts=('sqlite-in-production-with-django',),
         authorship=Text('Sole author · Open source', 'Autor único · Código abierto'),
         card_meta=Text('In production', 'En producción'),

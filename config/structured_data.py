@@ -243,6 +243,9 @@ def blog_posting(request, post):
         'dateModified': post.content_modified.isoformat(),
         'author': person(request),
     }
+    if post.summary():
+        # The "In short" block, as the page shows it
+        data['abstract'] = post.summary()
     if post.cover:
         data['image'] = request.build_absolute_uri(post.cover_urls['social'])
     return data

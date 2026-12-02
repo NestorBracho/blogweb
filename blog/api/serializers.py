@@ -22,6 +22,8 @@ class PostWriteSerializer(serializers.ModelSerializer):
             'body_en',
             'description_es',
             'description_en',
+            'summary_es',
+            'summary_en',
             'category',
             'read_time',
             'cover',

@@ -2053,6 +2053,47 @@ class PersonAndWebsiteTests(TestCase):
         )
 
 
+class CaseOutcomeTests(TestCase):
+    """A case's result in one line, among the facts under its title, where it's read first."""
+
+    def test_shows_among_the_facts_in_the_page_language(self):
+        outcome = cases.Text('In production, 210 tests', 'En producción, 210 tests')
+        with mock.patch('main.cases.CASES', [make_case('with-outcome', outcome=outcome)]):
+            for language, label, text in [
+                ('en', 'outcome', 'In production, 210 tests'),
+                ('es', 'resultado', 'En producción, 210 tests'),
+            ]:
+                with self.subTest(language=language):
+                    response = self.client.get(reverse_in(language, 'main:case-detail', slug='with-outcome'))
+
+                    self.assertContains(
+                        response, f'<div class="case-facts__item"><dt>{label}</dt><dd>{text}</dd></div>', html=True
+                    )
+
+    def test_a_case_without_one_leaves_it_out(self):
+        with mock.patch('main.cases.CASES', [make_case('no-outcome')]):
+            response = self.client.get(reverse_in('en', 'main:case-detail', slug='no-outcome'))
+
+        self.assertContains(response, '<dt>role</dt>')
+        self.assertNotContains(response, '<dt>outcome</dt>')
+
+    def test_the_outcome_alone_still_shows_the_facts(self):
+        bare = make_case('bare', client=None, period=None, role=None, authorship=None, outcome=cases.Text('Shipped'))
+        with mock.patch('main.cases.CASES', [bare]):
+            response = self.client.get(reverse_in('en', 'main:case-detail', slug='bare'))
+
+        self.assertContains(response, 'class="case-facts"')
+        self.assertContains(response, '<dd>Shipped</dd>')
+
+    def test_every_published_case_but_the_app_has_one_in_both_languages(self):
+        for case in cases.CASES:
+            if not case.is_published() or case.slug == 'participatory-monitoring-app':
+                continue
+            with self.subTest(case=case.slug):
+                self.assertTrue(case.outcome.en)
+                self.assertTrue(case.outcome.es)
+
+
 @mock.patch('main.cases.CASES', [make_case('first-case'), make_case('second-case')])
 class CaseBreadcrumbTests(TestCase):
     def test_a_case_sits_under_the_cases_index_in_its_language(self):

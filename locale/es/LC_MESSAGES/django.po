@@ -99,6 +99,10 @@ msgctxt "post update date"
 msgid "Updated"
 msgstr "Actualizado el"
 
+#: .\blog\templates\blog\post.html:67
+msgid "In short"
+msgstr "En resumen"
+
 #: .\blog\templates\blog\post.html:73 .\blog\templates\blog\post.html:74
 #: .\blog\templates\blog\post.html:75
 #, python-format
@@ -740,6 +744,10 @@ msgstr "perfil"
 #: .\main\templates\main\case.html:34
 msgid "role"
 msgstr "rol"
+
+#: .\main\templates\main\case.html:35
+msgid "outcome"
+msgstr "resultado"
 
 #: .\main\templates\main\_lib\_profile_card.html:13
 msgid "ai"

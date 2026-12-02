@@ -26,12 +26,13 @@
     </div>
 </section>
 
-{% if case.client or case.period or case.role or case.authorship %}
+{% if case.client or case.period or case.role or case.outcome or case.authorship %}
 <section class="case-facts" aria-label="{% translate 'Case facts' %}">
     <dl class="container case-facts__list">
         {% if case.client %}<div class="case-facts__item"><dt>{% translate 'client' %}</dt><dd>{{ case.client }}</dd></div>{% endif %}
         {% if case.period %}<div class="case-facts__item"><dt>{% translate 'period' %}</dt><dd>{{ case.period }}</dd></div>{% endif %}
         {% if case.role %}<div class="case-facts__item"><dt>{% translate 'role' %}</dt><dd>{{ case.role }}</dd></div>{% endif %}
+        {% if case.outcome %}<div class="case-facts__item"><dt>{% translate 'outcome' %}</dt><dd>{{ case.outcome }}</dd></div>{% endif %}
         {% if case.authorship %}<div class="case-facts__item"><dt>{% translate 'authorship' %}</dt><dd>{{ case.authorship }}</dd></div>{% endif %}
     </dl>
 </section>

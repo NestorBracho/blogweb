@@ -47,6 +47,10 @@ def newsletter(request):
     return {'newsletter_enabled': settings.NEWSLETTER_ENABLED}
 
 
+def assistant(request):
+    return {'clio_url': settings.CLIO_URL}
+
+
 def sidebar(request):
     published = Post.objects.published()
     return {

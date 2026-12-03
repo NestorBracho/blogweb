@@ -37,8 +37,10 @@ Variables CSS en `:root` para el tema claro y en `[dark]:root` para el oscuro, i
 | `--accent` | `#ae00ee` | `#ae00ee` | Fijo en los dos temas |
 
 Reglas del acento:
-- Solo se usa en el cursor del wordmark, en la marca de 24 × 2 px que precede a cada rótulo de sección, en la marca de la cabecera de la ficha y en la franja inferior del pie.
-- Nunca como color de texto, de botón, de enlace o de fondo de sección.
+- Marca cosas: el cursor del wordmark, la marca de 24 × 2 px que precede a cada rótulo de sección, la marca de la cabecera de la ficha, la franja inferior del pie, la barra de lectura de los posts y el "?" de Clio en la 404.
+- Aparece al interactuar: el subrayado de los enlaces al pasar el ratón (2 px), el borde de tarjetas y botones al pasar el ratón o con el foco dentro, el contorno de foco y el fondo del texto seleccionado (con texto blanco). Es la forma de traer algo de la paleta original (Coderon) sin cambiar el carácter sobrio en reposo.
+- Como contorno de foco da 5,2:1 sobre el fondo claro y 3,5:1 sobre el oscuro, por encima del 3:1 que necesita un indicador de foco.
+- Nunca como color de texto, de relleno de botón o de fondo de sección: esos 3,5:1 sobre el fondo oscuro no llegan al 4,5:1 que necesita el texto.
 
 ## 3. Tipografía
 

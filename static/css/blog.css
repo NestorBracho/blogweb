@@ -153,6 +153,11 @@
     border: 1px solid var(--line);
 }
 
+.post-card:hover,
+.post-card:focus-within {
+    border-color: var(--accent);
+}
+
 .post-card__image {
     display: block;
     border-bottom: 1px solid var(--line);
@@ -258,6 +263,19 @@
 
 .blog-newsletter__form .form__note a {
     text-decoration: underline;
+}
+
+/* A post's reading bar along the top of the window, in the accent: static/js/blog.js sets how far it is filled */
+.reading-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    width: 100%;
+    height: 3px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
 }
 
 /* A post: its head like a case's */

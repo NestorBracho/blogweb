@@ -4,8 +4,10 @@
  * top.
  *
  * Terminal, plain and precise: square corners, no shadows, gradients or animations. Hierarchy comes from type,
- * 1px lines and space. The one illustration is Clio on the 404 page, in a single colour (--illustration). The accent colour only marks things (wordmark cursor, section labels, the profile card, the
- * footer strip); it is never text, a button, a link or a background.
+ * 1px lines and space. The one illustration is Clio on the 404 page, in a single colour (--illustration). The accent
+ * colour marks things (wordmark cursor, section labels, the profile card, the footer strip, a post's reading bar) and
+ * shows on interaction (link underlines, card and button edges, focus rings, the selection); it is never the colour of
+ * text, a button's fill or a section's background.
  */
 
 /* Tokens: light under :root, dark under [dark]:root (static/js/theme.js sets it; dark is the default) */
@@ -103,13 +105,23 @@ a {
     text-decoration: none;
 }
 
+/* Interaction is where the accent shows: underlines, card and button edges, focus rings and the selection */
 a:hover {
     text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
 }
 
 :focus-visible {
-    outline: 2px solid var(--text);
+    /* 5.2:1 on the light background, 3.5:1 on the dark one: over the 3:1 a focus ring needs */
+    outline: 2px solid var(--accent);
     outline-offset: 4px;
+}
+
+::selection {
+    background: var(--accent);
+    color: #ffffff;
 }
 
 /* The skip link focuses <main> so the next Tab starts there; it isn't a control, so no focus ring */
@@ -251,6 +263,9 @@ a:hover {
 .site-nav__control:hover {
     color: var(--text);
     text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
 }
 
 .site-nav__contact {
@@ -307,6 +322,11 @@ a:hover {
     background: var(--btn-bg);
     color: var(--btn-text);
     font-weight: 600;
+}
+
+.button:hover {
+    border-color: var(--accent);
+    text-decoration: none;
 }
 
 .text-link {
@@ -592,6 +612,11 @@ a:hover {
     gap: 16px;
     padding: 28px;
     border: 1px solid var(--line);
+}
+
+.case-card:hover,
+.case-card:focus-within {
+    border-color: var(--accent);
 }
 
 .case-card__title {
@@ -1435,6 +1460,11 @@ a:hover {
 
 .error-page__art .clio-lost__sheets {
     stroke: var(--bg);
+}
+
+/* The question over Clio's head: the drawing's one accent mark */
+.error-page__art .clio-lost__mark {
+    color: var(--accent);
 }
 
 @media (max-width: 900px) {

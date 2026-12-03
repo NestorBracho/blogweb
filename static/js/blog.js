@@ -1,6 +1,7 @@
 // A post's page (blog/post.html): enlarges the body's images in a <dialog>, which keeps the focus inside, closes with
-// Escape and gives the focus back to the image, and adds a copy button to each code block. The labels come
-// translated from the body's data attributes. Without JavaScript the post reads the same.
+// Escape and gives the focus back to the image, adds a copy button to each code block and fills the reading bar as
+// the body scrolls by. The labels come translated from the body's data attributes. Without JavaScript the post reads
+// the same.
 document.addEventListener("DOMContentLoaded", function () {
     "use strict";
 
@@ -70,5 +71,31 @@ document.addEventListener("DOMContentLoaded", function () {
             });
             block.prepend(button);
         });
+    }
+
+    // Reading bar: from the body's top at the top of the window to its end at the bottom of the window
+    const bar = document.querySelector(".reading-bar");
+    if (bar) {
+        let queued = false;
+
+        function update() {
+            queued = false;
+            const box = content.getBoundingClientRect();
+            const distance = box.height - window.innerHeight;
+            const read = distance > 0 ? -box.top / distance : box.bottom <= window.innerHeight ? 1 : 0;
+            bar.style.transform = "scaleX(" + Math.min(Math.max(read, 0), 1) + ")";
+        }
+
+        function queue() {
+            if (!queued) {
+                queued = true;
+                window.requestAnimationFrame(update);
+            }
+        }
+
+        bar.hidden = false;
+        update();
+        window.addEventListener("scroll", queue, { passive: true });
+        window.addEventListener("resize", queue);
     }
 });

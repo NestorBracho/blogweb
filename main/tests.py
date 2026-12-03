@@ -578,6 +578,16 @@ class SiteHeaderTests(TestCase):
         self.assertNotContains(self.client.get(reverse_in('es', 'main:cv')), current)
         self.assertContains(self.client.get(reverse_in('es', 'main:cv')), f'<a class="site-nav__link" href="{url}">')
 
+    def test_links_the_about_page_and_marks_it_on_its_page(self):
+        url = reverse_in('es', 'main:about')
+        current = f'<a class="site-nav__link is-current" href="{url}" aria-current="page">Sobre mí</a>'
+
+        self.assertContains(self.client.get(url), current)
+        # Every page's header links it, the blog's included
+        for page in [reverse_in('es', 'main:index'), reverse_in('es', 'blog:post-list')]:
+            with self.subTest(page=page):
+                self.assertContains(self.client.get(page), f'<a class="site-nav__link" href="{url}">Sobre mí</a>')
+
     def test_the_language_switch_is_a_form_that_needs_no_javascript(self):
         for language, other, name in [('en', 'es', 'Switch to Spanish'), ('es', 'en', 'Cambiar a inglés')]:
             with self.subTest(language=language):

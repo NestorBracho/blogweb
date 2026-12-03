@@ -13,6 +13,7 @@
             <a class="site-nav__link{% if url_name == 'how-i-work' %} is-current{% endif %}" href="{% url 'main:how-i-work' %}"{% if url_name == 'how-i-work' %} aria-current="page"{% endif %}>{% translate 'How I work' %}</a>
             {# Current on the list (the page), and on a post or a topic (inside the section) #}
             <a class="site-nav__link{% if url_name == 'post-list' or url_name == 'post-detail' or url_name == 'category-detail' %} is-current{% endif %}" href="{% url 'blog:post-list' %}"{% if url_name == 'post-list' %} aria-current="page"{% elif url_name == 'post-detail' or url_name == 'category-detail' %} aria-current="true"{% endif %}>{% translate 'Blog' %}</a>
+            <a class="site-nav__link{% if url_name == 'about' %} is-current{% endif %}" href="{% url 'main:about' %}"{% if url_name == 'about' %} aria-current="page"{% endif %}>{% translate 'About' %}</a>
             <a class="site-nav__link{% if url_name == 'cv' %} is-current{% endif %}" href="{% url 'main:cv' %}"{% if url_name == 'cv' %} aria-current="page"{% endif %}>{% translate 'CV' %}</a>
 
             {# A plain form: switching language works without JavaScript, and lands on the same page. Not on the 500 page, #}

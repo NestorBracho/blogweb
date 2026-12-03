@@ -1991,6 +1991,40 @@ class IdentityTests(TestCase):
                 self.assertIn(phrase, ' '.join(visible_text(response).split()))
 
 
+class PersonEverywhereTests(TestCase):
+    """What he knows and does travels with the Person on every page that names him, not only on the home."""
+
+    @override_settings(OWNER_ROLE='Staff Engineer', OWNER_CITY='Valencia')
+    def test_the_author_of_posts_and_cases_says_what_he_knows_and_does(self):
+        post = create_post('A post')
+        pages = [
+            (reverse_in('en', 'main:index'), 'Person'),
+            (reverse_in('en', 'blog:post-detail', slug=post.slug), 'BlogPosting'),
+            (reverse_in('en', 'main:case-detail', slug='mid-term-rental-crm'), 'Article'),
+        ]
+        for url, schema_type in pages:
+            with self.subTest(url=url):
+                data = structured_data_of_type(self.client.get(url), schema_type)
+                author = data if schema_type == 'Person' else data['author']
+
+                self.assertIn('Django', author['knowsAbout'])
+                self.assertEqual(
+                    author['hasOccupation'],
+                    {
+                        '@type': 'Occupation',
+                        'name': 'Staff Engineer',
+                        'occupationLocation': {'@type': 'City', 'name': 'Valencia'},
+                    },
+                )
+
+    def test_a_case_study_has_an_id_posts_can_point_at(self):
+        url = reverse_in('es', 'main:case-detail', slug='mid-term-rental-crm')
+
+        article = structured_data_of_type(self.client.get(url), 'Article')
+
+        self.assertEqual(article['@id'], f'http://testserver{url}#article')
+
+
 class PersonAndWebsiteTests(TestCase):
     """What search engines and AI assistants are told about who Nestor is and what the site is."""
 

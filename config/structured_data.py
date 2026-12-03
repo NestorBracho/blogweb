@@ -12,10 +12,15 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 
 from config.context_processors import site_description
+from main import cases
 from main.cases import CASES_PUBLISHED, E3_GITHUB_URL, E3_PYPI_URL, E3_SLUG, SITE_REPO_URL
 from main.services import CASES_INDEX_DESCRIPTION
 
 NAME = 'Nestor Bracho'
+
+# The home's profile card's stack (main/_lib/_profile_card.html), with the names written out ("DRF" there). The card
+# has its own copy: change both together.
+KNOWS_ABOUT = ['Python', 'Django', 'Django REST Framework', 'PostgreSQL', 'AWS']
 
 
 def person(request):
@@ -39,13 +44,17 @@ def person(request):
             'addressCountry': settings.OWNER_COUNTRY,
         },
         'knowsLanguage': ['es', 'en'],
+        # On every page that names him (the home, and as the author of posts and cases), not only the home: a page is
+        # often all a crawler reads of the site
+        'knowsAbout': KNOWS_ABOUT,
+        # What he does and where: the role, in his city
+        'hasOccupation': {
+            '@type': 'Occupation',
+            'name': settings.OWNER_ROLE,
+            'occupationLocation': {'@type': 'City', 'name': settings.OWNER_CITY},
+        },
         'sameAs': [url for url in profiles if url],
     }
-
-
-# The home's profile card's stack (main/_lib/_profile_card.html), with the names written out ("DRF" there). The card
-# has its own copy: change both together.
-KNOWS_ABOUT = ['Python', 'Django', 'Django REST Framework', 'PostgreSQL', 'AWS']
 
 
 def home_page(request):
@@ -55,7 +64,6 @@ def home_page(request):
         **person(request),
         # The same text as the home's meta and Open Graph descriptions
         'description': site_description(),
-        'knowsAbout': KNOWS_ABOUT,
     }
 
 
@@ -94,12 +102,19 @@ def profile_page(request):
     }
 
 
+def case_id(request, case_url):
+    """The case study's identifier: its page's address with #article, the same in every page that names it."""
+    return request.build_absolute_uri(case_url) + '#article'
+
+
 def case_study(request, case):
     """A case study (main/cases.py, localized) as an article in the page's language, by the person the site is about."""
     url = request.build_absolute_uri(case.url)
     data = {
         '@context': 'https://schema.org',
         '@type': 'Article',
+        # So the posts that tell its story can point at it (blog_posting's `about`)
+        '@id': case_id(request, case.url),
         'headline': case.title,
         'name': case.title,
         'url': url,
@@ -246,6 +261,18 @@ def blog_posting(request, post):
     if post.summary():
         # The "In short" block, as the page shows it
         data['abstract'] = post.summary()
+    # The published cases whose story this post tells (Case.posts): what the post is about, linked to its case study
+    told = [case.localized() for case in cases.CASES if case.is_published() and post.slug in case.posts]
+    if told:
+        data['about'] = [
+            {
+                '@type': 'Article',
+                '@id': case_id(request, case.url),
+                'name': case.title,
+                'url': request.build_absolute_uri(case.url),
+            }
+            for case in told
+        ]
     if post.cover:
         data['image'] = request.build_absolute_uri(post.cover_urls['social'])
     return data

@@ -16,11 +16,12 @@
                     {% comment %}
                         A legal text reads better whole in each language than split into translation strings.
                         Keep both versions in sync, and update the date when either changes. The newsletter parts only
-                        show while NEWSLETTER_ENABLED is on (config/settings.py). The email_off comments
+                        show while NEWSLETTER_ENABLED is on, and Clio's while CLIO_URL is set
+                        (config/settings.py). The email_off comments
                         keep Cloudflare from hiding the address behind a script, as on the CV.
                     {% endcomment %}
                     {% if LANGUAGE_CODE == 'es' %}
-                        <p><em>Última actualización: 21 de octubre de 2026</em></p>
+                        <p><em>Última actualización: 3 de diciembre de 2026</em></p>
 
                         <h2>Quién es responsable</h2>
                         <p>
@@ -42,6 +43,17 @@
                                 escribiré si confirmas la suscripción con el enlace que te envío (doble confirmación); las
                                 direcciones sin confirmar nunca reciben la newsletter. Puedes darte de baja cuando quieras
                                 escribiéndome, y cada newsletter incluirá un enlace para hacerlo.
+                            </li>
+                            {% endif %}
+                            {% if clio_url %}
+                            <li>
+                                <strong>Clio, el asistente de IA:</strong> si le escribes, se guardan tus mensajes, sus
+                                respuestas y la dirección de la página en la que estabas, para seguir la conversación y
+                                revisar cómo responde. El texto se borra a los 90 días; después solo quedan cifras de uso
+                                sin texto (tokens, coste y tiempo de respuesta). Tu dirección IP solo se usa para limitar
+                                cuántos mensajes se pueden enviar y no se guarda con la conversación; el título de la
+                                página tampoco. Clio no te pide nombre ni email, así que mejor no compartas datos
+                                personales en el chat.
                             </li>
                             {% endif %}
                             <li>
@@ -72,6 +84,12 @@
                                 Almacenamiento local del navegador (no es una cookie y no sale de tu dispositivo): recuerda
                                 si prefieres el tema claro u oscuro y cómo ver la lista de artículos.
                             </li>
+                            {% if clio_url %}
+                            <li>
+                                Almacenamiento de sesión del navegador: el identificador de tu conversación con Clio, para
+                                que siga al cambiar de página. Se borra al cerrar la pestaña.
+                            </li>
+                            {% endif %}
                         </ul>
 
                         <h2>Servicios de terceros</h2>
@@ -81,6 +99,12 @@
                                 dirección IP y los datos de cada petición, y puede poner cookies técnicas de seguridad.
                             </li>
                             <li><strong>Google Cloud</strong> aloja el servidor y la base de datos, en Estados Unidos.</li>
+                            {% if clio_url %}
+                            <li>
+                                <strong>Anthropic</strong> escribe las respuestas de Clio con sus modelos Claude: recibe
+                                tus mensajes y la página en la que estás.
+                            </li>
+                            {% endif %}
                             <li>
                                 Un <strong>proveedor de envío de correo</strong> entrega los emails del formulario de
                                 contacto{% if newsletter_enabled %} y de la newsletter{% endif %}.
@@ -99,7 +123,7 @@
                         <h2>Cambios</h2>
                         <p>Si esta política cambia, lo verás en la fecha de arriba.</p>
                     {% else %}
-                        <p><em>Last updated: October 21, 2026</em></p>
+                        <p><em>Last updated: December 3, 2026</em></p>
 
                         <h2>Who is responsible</h2>
                         <p>
@@ -121,6 +145,17 @@
                                 write to you after you confirm through the link I send (double opt-in); unconfirmed
                                 addresses never receive the newsletter. You can leave at any time by writing to me, and
                                 every newsletter will include a link to unsubscribe.
+                            </li>
+                            {% endif %}
+                            {% if clio_url %}
+                            <li>
+                                <strong>Clio, the AI assistant:</strong> if you write to it, your messages, its answers
+                                and the address of the page you were on are kept, so the conversation can go on and I can
+                                review how it answers. The text is deleted after 90 days; after that only usage figures
+                                without any text remain (tokens, cost and response time). Your IP address is only used to
+                                limit how many messages can be sent and isn't kept with the conversation; neither is the
+                                page title. Clio never asks for your name or email, so it's best not to share personal
+                                details in the chat.
                             </li>
                             {% endif %}
                             <li>
@@ -151,6 +186,12 @@
                                 Your browser's local storage (not a cookie, and it never leaves your device): remembers
                                 whether you prefer the light or dark theme and how to display the list of posts.
                             </li>
+                            {% if clio_url %}
+                            <li>
+                                Your browser's session storage: the id of your conversation with Clio, so it carries on
+                                from page to page. It is deleted when you close the tab.
+                            </li>
+                            {% endif %}
                         </ul>
 
                         <h2>Third-party services</h2>
@@ -160,6 +201,12 @@
                                 your IP address and request data, and may set technical security cookies.
                             </li>
                             <li><strong>Google Cloud</strong> hosts the server and database, in the United States.</li>
+                            {% if clio_url %}
+                            <li>
+                                <strong>Anthropic</strong> writes Clio's answers with its Claude models: it receives your
+                                messages and the page you are on.
+                            </li>
+                            {% endif %}
                             <li>
                                 An <strong>email delivery provider</strong> sends the contact form{% if newsletter_enabled %} and newsletter{% endif %} emails.
                             </li>

@@ -6,6 +6,7 @@ Settings for nestorbracho.com. Anything that differs between a laptop and the se
 import datetime
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
 
@@ -87,6 +88,7 @@ TEMPLATES = [
                 'config.context_processors.sidebar',
                 'config.context_processors.owner',
                 'config.context_processors.newsletter',
+                'config.context_processors.assistant',
             ],
         },
     },
@@ -202,6 +204,12 @@ OWNER_LINKEDIN_URL = env('OWNER_LINKEDIN_URL', default='https://www.linkedin.com
 NEWSLETTER_ENABLED = env.bool('NEWSLETTER_ENABLED', default=False)
 
 
+# Clio, the AI assistant that answers visitors from its own service. The chat widget talks to it straight from the
+# browser (so its per-visitor limits see each visitor's IP), which the policy below allows. Leave it empty to turn the
+# widget, that permission and its part of the privacy policy off.
+CLIO_URL = env('CLIO_URL', default='https://clio.nestorbracho.com').rstrip('/')
+
+
 # OpenAI, only needed by the draft_article command
 
 OPENAI_API_KEY = env('OPENAI_API_KEY', default='')
@@ -295,6 +303,10 @@ SECURE_CSP = {
     'form-action': ["'self'"],
     'frame-ancestors': ["'none'"],
 }
+if CLIO_URL:
+    # Only the scheme and host: a path in connect-src would match that path alone
+    clio = urlsplit(CLIO_URL)
+    SECURE_CSP['connect-src'] = ["'self'", f'{clio.scheme}://{clio.netloc}']
 
 
 # HTTPS and security headers

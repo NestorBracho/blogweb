@@ -779,6 +779,12 @@ class ContentSecurityPolicyTests(TestCase):
                 inline_script = r'<script(?![^>]*\b(?:src=|type="application/ld\+json"))[^>]*>'
                 self.assertNotRegex(response.content.decode(), inline_script)
 
+    def test_pages_can_only_call_the_site_itself_and_clio(self):
+        policy = self.client.get(reverse('main:index')).headers['Content-Security-Policy']
+
+        # The chat widget sends visitors' questions straight to Clio, so its limits count each visitor's own IP
+        self.assertIn("connect-src 'self' https://clio.nestorbracho.com", policy.split('; '))
+
     def test_leaves_alone_a_policy_set_by_the_view(self):
         own_policy = HttpResponse(headers={'Content-Security-Policy': "default-src 'none'"})
         middleware = ContentSecurityPolicyMiddleware(lambda request: own_policy)
@@ -1033,6 +1039,26 @@ class PrivacyViewTests(TestCase):
         self.assertNotContains(spanish, 'Who is responsible')
         self.assertContains(english, '<title>Privacy policy - Nestor Bracho</title>')
         self.assertContains(english, 'Who is responsible')
+
+    def test_explains_what_clio_keeps_in_each_language(self):
+        spanish = self.client.get(reverse_in('es', 'main:privacy'))
+        english = self.client.get(reverse_in('en', 'main:privacy'))
+
+        self.assertContains(spanish, 'Clio, el asistente de IA')
+        self.assertContains(spanish, '90 días')
+        self.assertContains(spanish, 'Anthropic')
+        self.assertContains(english, 'Clio, the AI assistant')
+        self.assertContains(english, '90 days')
+        self.assertContains(english, 'Anthropic')
+
+    @override_settings(CLIO_URL='')
+    def test_leaves_clio_out_when_it_is_off(self):
+        for language in ['en', 'es']:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:privacy'))
+
+                self.assertNotContains(response, 'Clio')
+                self.assertNotContains(response, 'Anthropic')
 
     @override_settings(OWNER_EMAIL='nestor@example.com')
     def test_gives_the_owner_email_when_configured(self):

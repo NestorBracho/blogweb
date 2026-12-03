@@ -100,6 +100,15 @@ def service_urls(language):
     return [reverse_in(language, 'main:service-detail', slug=service.slug) for service in services.SERVICES]
 
 
+def blog_urls(post):
+    """The blog's list, one post and its topic, in English: on the main site's layout too."""
+    return [
+        reverse_in('en', 'blog:post-list'),
+        reverse_in('en', 'blog:post-detail', slug=post.slug),
+        reverse_in('en', 'blog:category-detail', slug=post.category.slug),
+    ]
+
+
 # The copy is free to change: these tests check who the page is about, its language and where it leads
 class HomeTests(TestCase):
     def get_home(self, language):
@@ -407,29 +416,8 @@ class HomeWithoutPostsTests(TestCase):
         )
 
 
-class FewPostsTests(TestCase):
-    """While every post fits on the blog's first page, the sidebar's list would only repeat them, so it waits."""
-
-    def get_pages(self, posts):
-        for number in range(posts):
-            create_post(f'Post {number}', days_ago=number, category=create_category(f'topic-{number}'))
-        blog = self.client.get(reverse_in('en', 'blog:post-list'))
-        post = self.client.get(reverse_in('en', 'blog:post-detail', slug='post-0'))
-        return blog, post
-
-    def test_the_sidebars_latest_posts_wait_for_more_posts(self):
-        for page in self.get_pages(POSTS_PAGE_SIZE):
-            self.assertNotContains(page, 'widget-featured-posts')
-            # The footer keeps its own list
-            self.assertContains(page, '<h3 class="footer__title">Recent Posts</h3>')
-
-    def test_they_show_up_with_one_post_more(self):
-        for page in self.get_pages(POSTS_PAGE_SIZE + 1):
-            self.assertContains(page, 'widget-featured-posts')
-
-
 class SiteLayoutTests(TestCase):
-    """The main site has its own layout and stylesheet (templates/site.html); the blog keeps the theme's."""
+    """The main site and the blog share a layout and stylesheet (templates/site.html), not the theme's."""
 
     def test_main_site_pages_load_the_sites_stylesheet_not_the_themes(self):
         for name in MAIN_SITE_PAGES:
@@ -449,14 +437,19 @@ class SiteLayoutTests(TestCase):
         self.assertIn(static('css/site.css'), stylesheets(response))
         self.assertNotIn(static('css/main.css'), stylesheets(response))
 
-    def test_the_blog_keeps_the_themes_stylesheet(self):
-        post = create_post('A post')
-        for url in [reverse_in('en', 'blog:post-list'), reverse_in('en', 'blog:post-detail', slug=post.slug)]:
+    def test_the_blog_loads_the_sites_stylesheet_not_the_themes(self):
+        post = create_post('A post', category=create_category('rust'))
+        for url in blog_urls(post):
             with self.subTest(url=url):
                 response = self.client.get(url)
 
-                self.assertIn(static('css/main.css'), stylesheets(response))
-                self.assertNotIn(static('css/site.css'), stylesheets(response))
+                self.assertIn(static('css/site.css'), stylesheets(response))
+                self.assertIn(static('css/blog.css'), stylesheets(response))
+                self.assertNotIn(static('css/main.css'), stylesheets(response))
+                self.assertNotIn(static('css/brand.css'), stylesheets(response))
+                self.assertNotIn(static('js/common.js'), scripts(response))
+                for url in stylesheets(response) + scripts(response):
+                    self.assertIsNotNone(finders.find(url.removeprefix(settings.STATIC_URL)))
 
     def test_every_stylesheet_and_script_is_a_file_of_the_site(self):
         for name in MAIN_SITE_PAGES:
@@ -469,13 +462,14 @@ class SiteLayoutTests(TestCase):
         pages = [reverse_in('en', name) for name in MAIN_SITE_PAGES]
         pages += [reverse_in('es', 'main:case-detail', slug=case.slug) for case in cases.visible_cases()]
         pages += service_urls('es')
+        pages += blog_urls(create_post('A post', category=create_category('rust')))
         for url in pages:
             with self.subTest(url=url):
                 self.assertNotContains(self.client.get(url), 'style=')
 
     def test_one_h1_and_no_skipped_heading_levels(self):
-        create_post('A post')
-        pages = [reverse_in('en', name) for name in MAIN_SITE_PAGES]
+        post = create_post('A post', category=create_category('rust'))
+        pages = [reverse_in('en', name) for name in MAIN_SITE_PAGES] + blog_urls(post)
         pages += [reverse_in('en', 'main:case-detail', slug=case.slug) for case in cases.visible_cases()]
         pages += service_urls('en')
         for url in pages:
@@ -490,6 +484,7 @@ class SiteLayoutTests(TestCase):
     def test_arrows_are_decoration_screen_readers_skip(self):
         pages = [reverse_in('en', 'main:index'), reverse_in('en', 'main:case-detail', slug='this-site')]
         pages += [reverse_in('en', 'main:how-i-work'), *service_urls('en')]
+        pages += blog_urls(create_post('A post', category=create_category('rust')))[1:2]
         for url in pages:
             with self.subTest(url=url):
                 content = self.client.get(url).content.decode()
@@ -629,49 +624,45 @@ class SiteHeaderTests(TestCase):
 
 
 class BlogHeaderTests(TestCase):
-    """The blog keeps the theme's header: its controls are buttons, so they work with a keyboard."""
+    """The blog's pages have the main site's header, with Blog marked as the section the visitor is in."""
 
-    def get_blog(self, language):
-        return self.client.get(reverse_in(language, 'blog:post-list'))
+    def test_blog_pages_have_the_sites_header_and_footer(self):
+        post = create_post('A post', category=create_category('rust'))
+        for url in [
+            reverse_in('en', 'blog:post-list'),
+            reverse_in('en', 'blog:post-detail', slug=post.slug),
+            reverse_in('en', 'blog:category-detail', slug='rust'),
+        ]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
 
-    def test_controls_are_buttons(self):
-        response = self.get_blog('en')
+                self.assertContains(response, '<header class="site-header">', count=1)
+                self.assertContains(response, '<footer class="site-footer">', count=1)
+                self.assertNotContains(response, 'class="hamburger"')
 
-        for control in ['hamburger', 'toggle-theme', 'dropdown-toggle', 'search-button', 'search__close']:
-            self.assertContains(response, f'<button type="button" class="{control}"')
+    def test_blog_is_the_current_section(self):
+        post = create_post('A post', category=create_category('rust'))
+        blog = reverse_in('en', 'blog:post-list')
+        for url, current in [
+            (blog, 'page'),
+            (reverse_in('en', 'blog:post-detail', slug=post.slug), 'true'),
+            (reverse_in('en', 'blog:category-detail', slug='rust'), 'true'),
+        ]:
+            with self.subTest(url=url):
+                self.assertContains(
+                    self.client.get(url),
+                    f'<a class="site-nav__link is-current" href="{blog}" aria-current="{current}">',
+                )
 
-    def test_controls_are_named_in_each_language(self):
-        response = self.get_blog('es')
+    def test_the_search_is_named_in_each_language(self):
+        response = self.client.get(reverse_in('es', 'blog:post-list'))
 
-        self.assertContains(response, 'aria-label="Menú"')
-        self.assertContains(response, 'aria-label="Modo oscuro"')
-        self.assertContains(response, '<span class="screen-reader-text">Idioma:</span>')
-        self.assertContains(response, 'aria-label="Cerrar búsqueda"')
+        self.assertContains(response, '<label class="meta" for="js-search-input">Buscar publicaciones</label>')
         self.assertContains(response, 'placeholder="Escribe para buscar..."')
-
-    def test_language_menu_is_a_form_that_needs_no_javascript(self):
-        page = self.get_blog('en')
-
-        self.assertContains(page, f'<form action="{reverse_in("en", "set_language")}" method="post"')
-        self.assertContains(page, '<button type="submit" name="language" value="es"')
-
-    def test_links_to_the_cases(self):
-        for language, name in [('en', 'Cases'), ('es', 'Casos')]:
-            with self.subTest(language=language):
-                cases_url = reverse_in(language, 'main:cases')
-
-                self.assertContains(self.get_blog(language), f'<a href="{cases_url}" class="nav__link">{name}</a>')
 
 
 class PageAccessibilityTests(TestCase):
     """Both layouts work with a keyboard, and screen readers hear them in the page's language."""
-
-    def test_back_to_top_is_a_button_named_in_each_language(self):
-        for language, name in [('en', 'Back to top'), ('es', 'Volver arriba')]:
-            with self.subTest(language=language):
-                response = self.client.get(reverse_in(language, 'blog:post-list'))
-
-                self.assertContains(response, f'<button type="button" class="top" aria-label="{name}"')
 
     def test_enlarged_post_images_open_in_a_dialog_named_in_each_language(self):
         post = create_post('With images')
@@ -683,11 +674,9 @@ class PageAccessibilityTests(TestCase):
             with self.subTest(language=language):
                 response = self.client.get(reverse_in(language, 'blog:post-detail', slug=post.slug))
 
-                # static/js/common.js names each image with data-enlarge-label and focuses the dialog
-                self.assertContains(
-                    response, f'<div class="images-overlay" role="dialog" aria-modal="true" aria-label="{dialog}"'
-                )
-                self.assertContains(response, f'tabindex="-1" data-enlarge-label="{button}"')
+                # static/js/blog.js names each image with data-enlarge-label and opens it in a modal <dialog>
+                self.assertContains(response, f'<dialog class="image-dialog" aria-label="{dialog}">')
+                self.assertContains(response, f'data-enlarge-label="{button}"')
 
     def test_the_only_main_landmark_needs_no_label(self):
         site = self.client.get(reverse_in('es', 'main:index'))
@@ -696,7 +685,7 @@ class PageAccessibilityTests(TestCase):
         self.assertContains(site, '<main', count=1)
         self.assertContains(site, '<main class="site-main" id="content" tabindex="-1">')
         self.assertContains(blog, '<main', count=1)
-        self.assertContains(blog, '<main class="content" id="content" tabindex="-1">')
+        self.assertContains(blog, '<main class="site-main" id="content" tabindex="-1">')
 
     def test_a_skip_link_leads_past_the_header_in_each_language(self):
         for language, name in [('en', 'Skip to content'), ('es', 'Saltar al contenido')]:
@@ -818,11 +807,11 @@ class FontTests(TestCase):
     def test_preloaded_fonts_are_ones_the_stylesheet_uses(self):
         fonts_css = Path(finders.find('css/fonts.css')).read_text()
 
-        # Each layout preloads the Poppins weight its first screen uses: the main site's body text, the blog's headings
+        # The site's layout, the blog's included, preloads the Poppins weight of its body text
         for page, poppins in [
             ('main:index', 'poppins-400'),
             ('main:contact', 'poppins-400'),
-            ('blog:post-list', 'poppins-700'),
+            ('blog:post-list', 'poppins-400'),
         ]:
             response = self.client.get(reverse(page))
             preloads = re.findall(r'<link rel="preload" href="([^"]+)" as="font"', response.content.decode())
@@ -1432,20 +1421,16 @@ class SocialLinksTests(TestCase):
         home = self.client.get(reverse('main:index'))
         blog = self.client.get(reverse('blog:post-list'))
 
-        # The home's hero links each profile that is set; the blog's footer and sidebar both render the list
+        # The home's hero links each profile that is set; the blog, on the same layout, doesn't repeat them
         self.assertContains(home, 'href="https://github.com/example"', count=1)
-        self.assertContains(blog, 'href="https://github.com/example"', count=2)
-        self.assertNotContains(home, 'fa-linkedin"')
-        self.assertNotContains(blog, 'fa-linkedin"')
+        self.assertNotContains(home, 'linkedin.com')
+        self.assertNotContains(blog, 'github.com/example')
 
     @override_settings(OWNER_LINKEDIN_URL='https://www.linkedin.com/in/example')
     def test_links_linkedin_when_configured(self):
         home = self.client.get(reverse('main:index'))
-        blog = self.client.get(reverse('blog:post-list'))
 
-        # The home's hero; the blog's footer and sidebar
         self.assertContains(home, 'href="https://www.linkedin.com/in/example"', count=1)
-        self.assertContains(blog, 'href="https://www.linkedin.com/in/example"', count=2)
 
 
 class ContactFormViewTests(EmptyCacheMixin, TestCase):

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 11:14+0100\n"
+"POT-Creation-Date: 2026-12-03 21:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,120 +19,222 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? "
 "1 : 2;\n"
 
-#: .\blog\feeds.py:11
+#: blog/feeds.py:11
 msgid "Django, APIs and AI agent-driven development, by Nestor Bracho."
 msgstr "Django, APIs y desarrollo con agentes de IA, por Nestor Bracho."
 
-#: .\blog\templates\blog\_lib\_article_card.html:25
-#: .\blog\templates\blog\post.html:52
-#: .\templates\lib\_search_result_template.html:17
-msgid "min read"
-msgstr "min de lectura"
-
-#: .\blog\templates\blog\_lib\_load_more.html:12
-msgid "Load More"
+#: blog/templates/blog/_lib/_load_more.html:11
+msgid "Load more"
 msgstr "Cargar más"
 
-#: .\blog\templates\blog\_lib\_load_more.html:13
+#: blog/templates/blog/_lib/_load_more.html:12
 msgid "The posts couldn't be loaded. Please try again."
 msgstr "No se pudieron cargar las publicaciones. Inténtalo de nuevo."
 
-#: .\blog\templates\blog\_lib\_post_services.html:7
+#: blog/templates/blog/_lib/_newsletter.html:7
+#: templates/lib/_main_right_sidebar.html:9
+msgid "Stay inspired weekly"
+msgstr "Mantente inspirado semanalmente"
+
+#: blog/templates/blog/_lib/_newsletter.html:8
+#: templates/lib/_main_right_sidebar.html:12
+msgid ""
+"Every Sunday, I deliver actionable tips for\n"
+"                enhancing productivity, practical life advice, and top-notch "
+"insights gathered from\n"
+"                various sources, right to your email inbox."
+msgstr ""
+"Todos los domingos, envío consejos para mejorar la productividad, consejos "
+"prácticos de vida, e información de vanguardia de distintas fuentes, directo "
+"en tu bandeja de entrada."
+
+#: blog/templates/blog/_lib/_newsletter.html:15
+#: templates/lib/_main_right_sidebar.html:21
+msgid "Email address"
+msgstr "Dirección de correo"
+
+#: blog/templates/blog/_lib/_newsletter.html:17
+#: templates/lib/_main_right_sidebar.html:23
+msgid "Your email address..."
+msgstr "Tu correo aquí..."
+
+#: blog/templates/blog/_lib/_newsletter.html:18
+#: templates/lib/_main_right_sidebar.html:25
+msgid "Join Now"
+msgstr "Únete ahora"
+
+#: blog/templates/blog/_lib/_newsletter.html:20
+#: templates/lib/_main_right_sidebar.html:28
+msgid "You will receive an email to confirm your subscription."
+msgstr "Recibirás un correo para confirmar tu suscripción."
+
+#: blog/templates/blog/_lib/_newsletter.html:21
+#: main/templates/main/contact.html:54 main/templates/main/privacy.html:11
+#: main/views.py:292 templates/lib/_main_right_sidebar.html:29
+msgid "Privacy policy"
+msgstr "Política de privacidad"
+
+#: blog/templates/blog/_lib/_post_card.html:16 blog/templates/blog/post.html:50
+#: templates/lib/_search_result_template.html:12
+msgid "min read"
+msgstr "min de lectura"
+
+#: blog/templates/blog/_lib/_post_services.html:11
 msgid "Need this in your project?"
 msgstr "¿Lo necesitas en tu proyecto?"
 
-#: .\blog\templates\blog\_lib\_post_services.html:8
+#: blog/templates/blog/_lib/_post_services.html:12
 msgid ""
 "I build Django backends, add AI to existing products and take products from "
 "idea to production."
-msgstr "Construyo backends con Django, añado IA a productos existentes y llevo productos de la idea a producción."
+msgstr ""
+"Construyo backends con Django, añado IA a productos existentes y llevo "
+"productos de la idea a producción."
 
-#: .\blog\templates\blog\_lib\_post_services.html:10 .\main\services.py:173
-#: .\templates\lib\_site_footer.html:7
+#: blog/templates/blog/_lib/_post_services.html:16 main/services.py:206
+#: templates/lib/_site_footer.html:7
 msgid "Django backend"
 msgstr "Backend con Django"
 
-#: .\blog\templates\blog\_lib\_post_services.html:11 .\main\services.py:242
-#: .\main\templates\main\index.html:123 .\templates\lib\_site_footer.html:8
+#: blog/templates/blog/_lib/_post_services.html:17 main/services.py:276
+#: main/templates/main/index.html:123 templates/lib/_site_footer.html:8
 msgid "AI in existing products"
 msgstr "IA en productos existentes"
 
-#: .\blog\templates\blog\_lib\_post_services.html:12 .\main\services.py:317
-#: .\main\templates\main\index.html:119 .\templates\lib\_site_footer.html:9
+#: blog/templates/blog/_lib/_post_services.html:18 main/services.py:351
+#: main/templates/main/index.html:119 templates/lib/_site_footer.html:9
 msgid "End-to-end product"
 msgstr "Producto de principio a fin"
 
-#: .\blog\templates\blog\_lib\_post_services.html:13
-#: .\config\structured_data.py:228 .\main\templates\main\how_i_work.html:30
-#: .\main\templates\main\index.html:72 .\main\views.py:122
-#: .\templates\lib\_site_footer.html:10 .\templates\lib\_site_header.html:13
+#: blog/templates/blog/_lib/_post_services.html:19
+#: config/structured_data.py:243 main/templates/main/how_i_work.html:30
+#: main/templates/main/index.html:72 main/views.py:125
+#: templates/lib/_site_footer.html:10 templates/lib/_site_header.html:13
 msgid "How I work"
 msgstr "Cómo trabajo"
 
-#: .\blog\templates\blog\category.html:16
-#, python-format
-msgid "A collection of <span>%(counter)s post</span>"
-msgid_plural "A collection of <span>%(counter)s posts</span>"
-msgstr[0] "Una colección de <span>%(counter)s publicación</span>"
-msgstr[1] "Una colección de <span>%(counter)s publicaciones</span>"
-msgstr[2] "Una colección de <span>%(counter)s publicaciones</span>"
+#: blog/templates/blog/_lib/_topics.html:4
+#: blog/templates/blog/_lib/_topics.html:5
+#: templates/lib/_main_right_sidebar.html:72
+msgid "Topics"
+msgstr "Temas"
 
-#: .\blog\templates\blog\category.html:31
+#: blog/templates/blog/category.html:13 blog/templates/blog/post.html:29
+#: blog/templates/blog/post_list.html:16 main/templates/main/case.html:15
+#: main/templates/main/cases.html:12 main/templates/main/how_i_work.html:13
+#: main/templates/main/service.html:13
+msgid "Breadcrumb"
+msgstr "Ruta"
+
+#: blog/templates/blog/category.html:19
+#, python-format
+msgid "A collection of %(counter)s post"
+msgid_plural "A collection of %(counter)s posts"
+msgstr[0] "Una colección de %(counter)s publicación"
+msgstr[1] "Una colección de %(counter)s publicaciones"
+msgstr[2] "Una colección de %(counter)s publicaciones"
+
+#: blog/templates/blog/category.html:37 blog/templates/blog/post.html:104
 msgid "More posts"
 msgstr "Más publicaciones"
 
-#: .\blog\templates\blog\category.html:33
+#: blog/templates/blog/category.html:39
 msgid "Newer posts"
 msgstr "Publicaciones más recientes"
 
-#: .\blog\templates\blog\category.html:36
+#: blog/templates/blog/category.html:42
 msgid "Older posts"
 msgstr "Publicaciones anteriores"
 
-#: .\blog\templates\blog\post.html:44
+#: blog/templates/blog/post.html:43
 #, python-format
 msgid "%(role)s · more than %(years)s years with Python and Django"
 msgstr "%(role)s · más de %(years)s años con Python y Django"
 
-#: .\blog\templates\blog\post.html:55
+#: blog/templates/blog/post.html:53
 msgctxt "post update date"
 msgid "Updated"
 msgstr "Actualizado el"
 
-#: .\blog\templates\blog\post.html:67
+#: blog/templates/blog/post.html:72
 msgid "In short"
 msgstr "En resumen"
 
-#: .\blog\templates\blog\post.html:73 .\blog\templates\blog\post.html:74
-#: .\blog\templates\blog\post.html:75
+#: blog/templates/blog/post.html:77 templates/base.html:105
+msgid "Enlarge image"
+msgstr "Ampliar imagen"
+
+#: blog/templates/blog/post.html:78
+msgid "Copy"
+msgstr "Copiar"
+
+#: blog/templates/blog/post.html:78
+msgid "Copied"
+msgstr "Copiado"
+
+#: blog/templates/blog/post.html:79
+msgid "Copy code to clipboard"
+msgstr "Copiar el código al portapapeles"
+
+#: blog/templates/blog/post.html:84 blog/templates/blog/post.html:85
+#: blog/templates/blog/post.html:86
 #, python-format
 msgid "Share on %(network)s"
 msgstr "Compartir en %(network)s"
 
-#: .\blog\templates\blog\post.html:77
+#: blog/templates/blog/post.html:88
 msgid "Share this"
 msgstr "Compartir"
 
-#: .\blog\templates\blog\post.html:109
+#: blog/templates/blog/post.html:110
 msgid "Older post"
 msgstr "Publicación anterior"
 
-#: .\blog\templates\blog\post.html:117
+#: blog/templates/blog/post.html:118
 msgid "Newer post"
 msgstr "Publicación siguiente"
 
-#: .\blog\templates\blog\post.html:134
+#: blog/templates/blog/post.html:131
 msgid "Related"
 msgstr "Relacionados"
 
-#: .\blog\templates\blog\post_list.html:17 .\blog\views.py:24
-#: .\config\structured_data.py:255 .\templates\lib\_main_footer.html:59
-#: .\templates\lib\_main_navbar.html:29 .\templates\lib\_site_footer.html:11
-#: .\templates\lib\_site_header.html:14
+#: blog/templates/blog/post.html:141 templates/base.html:104
+msgid "Enlarged image"
+msgstr "Imagen ampliada"
+
+#: blog/templates/blog/post.html:142
+msgid "Close"
+msgstr "Cerrar"
+
+#: blog/templates/blog/post_list.html:17 config/structured_data.py:153
+#: config/structured_data.py:187 config/structured_data.py:235
+#: config/structured_data.py:243 config/structured_data.py:284
+#: main/templates/main/cases.html:13 main/templates/main/how_i_work.html:14
+#: main/templates/main/service.html:14 templates/lib/_main_footer.html:57
+#: templates/lib/_main_navbar.html:23
+msgid "Home"
+msgstr "Inicio"
+
+#: blog/templates/blog/post_list.html:22 blog/views.py:24
+#: config/structured_data.py:285 templates/lib/_main_footer.html:59
+#: templates/lib/_main_navbar.html:29 templates/lib/_site_footer.html:11
+#: templates/lib/_site_header.html:15
 msgid "Blog"
 msgstr "Blog"
 
-#: .\blog\views.py:26
+#: blog/templates/blog/post_list.html:23
+msgid "Notes on Django, APIs and AI agent-driven development."
+msgstr "Notas sobre Django, APIs y desarrollo con agentes de IA."
+
+#: blog/templates/blog/post_list.html:27 templates/base.html:50
+msgid "Search posts"
+msgstr "Buscar publicaciones"
+
+#: blog/templates/blog/post_list.html:29 templates/base.html:52
+msgid "Type to search..."
+msgstr "Escribe para buscar..."
+
+#: blog/views.py:26
 msgid ""
 "Posts by Nestor Bracho on Django, APIs and AI agent-driven development, in "
 "English and Spanish."
@@ -140,12 +242,12 @@ msgstr ""
 "Artículos de Nestor Bracho sobre Django, APIs y desarrollo con agentes de "
 "IA, en inglés y español."
 
-#: .\blog\views.py:95
+#: blog/views.py:97
 #, python-format
 msgid "Posts about %(category)s by Nestor Bracho."
 msgstr "Publicaciones sobre %(category)s de Nestor Bracho."
 
-#: .\config\context_processors.py:20
+#: config/context_processors.py:20
 #, python-format
 msgid ""
 "%(role)s with more than %(years)s years building web platforms with Python "
@@ -156,36 +258,27 @@ msgstr ""
 "Django. Tres años para el Grupo Banco Mundial; hoy, freelance con desarrollo "
 "dirigido por agentes de IA."
 
-#: .\config\structured_data.py:35 .\main\templates\main\index.html:44
+#: config/structured_data.py:40 main/templates/main/index.html:44
 msgid "World Bank Group"
 msgstr "Grupo Banco Mundial"
 
-#: .\config\structured_data.py:138 .\config\structured_data.py:172
-#: .\config\structured_data.py:220 .\config\structured_data.py:228
-#: .\config\structured_data.py:254 .\main\templates\main\cases.html:13
-#: .\main\templates\main\how_i_work.html:14
-#: .\main\templates\main\service.html:14 .\templates\lib\_main_footer.html:57
-#: .\templates\lib\_main_navbar.html:23
-msgid "Home"
-msgstr "Inicio"
-
-#: .\config\structured_data.py:138 .\config\structured_data.py:172
-#: .\main\templates\main\index.html:57 .\main\views.py:121
-#: .\templates\lib\_main_navbar.html:26 .\templates\lib\_site_footer.html:6
-#: .\templates\lib\_site_header.html:12
+#: config/structured_data.py:153 config/structured_data.py:187
+#: main/templates/main/index.html:57 main/views.py:123
+#: templates/lib/_main_navbar.html:26 templates/lib/_site_footer.html:6
+#: templates/lib/_site_header.html:12
 msgid "Cases"
 msgstr "Casos"
 
-#: .\config\structured_data.py:155 .\main\templates\main\cases.html:18
-#: .\main\templates\main\index.html:58
+#: config/structured_data.py:170 main/templates/main/cases.html:18
+#: main/templates/main/index.html:58
 msgid "What I have built"
 msgstr "Lo que he construido"
 
-#: .\main\services.py:113
+#: main/services.py:116
 msgid "How I build software with AI agents · Nestor Bracho"
 msgstr "Cómo construyo software con agentes de IA · Nestor Bracho"
 
-#: .\main\services.py:115
+#: main/services.py:118
 msgid ""
 "Spec-driven development with AI agents: specification, agents with roles, "
 "human review and verification. With a real case and its numbers."
@@ -194,11 +287,11 @@ msgstr ""
 "agentes con roles, revisión humana y verificación. Con un caso real y sus "
 "números."
 
-#: .\main\services.py:122
+#: main/services.py:125
 msgid "What is spec-driven development?"
 msgstr "¿Qué es el desarrollo dirigido por especificaciones?"
 
-#: .\main\services.py:124
+#: main/services.py:127
 msgid ""
 "Writing down first what has to be built and how you will know it is right, "
 "and then building it. With AI agents, it is what turns a code generator into "
@@ -210,11 +303,11 @@ msgstr ""
 "código en un equipo predecible: el agente trabaja contra la especificación y "
 "la revisión compara contra ella."
 
-#: .\main\services.py:130
+#: main/services.py:133
 msgid "What is the BMAD method?"
 msgstr "¿Qué es el método BMAD?"
 
-#: .\main\services.py:132
+#: main/services.py:135
 msgid ""
 "An open-source method for AI agent-driven development that splits the work "
 "into roles (analyst, product, architecture, development, review) and "
@@ -226,11 +319,11 @@ msgstr ""
 "produce documentos que se encadenan: brief, PRD, arquitectura, épicas e "
 "historias."
 
-#: .\main\services.py:138
+#: main/services.py:141
 msgid "Is code written by agents reliable?"
 msgstr "¿El código escrito por agentes es fiable?"
 
-#: .\main\services.py:140
+#: main/services.py:143
 msgid ""
 "As reliable as the review and the tests around it. That is why I review "
 "every change and nothing is merged without passing the tests and continuous "
@@ -239,11 +332,11 @@ msgstr ""
 "Tanto como la revisión y los tests que lo acompañan. Por eso reviso cada "
 "cambio y nada se integra sin pasar los tests y la integración continua."
 
-#: .\main\services.py:145
+#: main/services.py:148
 msgid "Can I use this method with my team?"
 msgstr "¿Puedo usar este método con mi equipo?"
 
-#: .\main\services.py:147
+#: main/services.py:150
 msgid ""
 "Yes. I offer training and hands-on support so your team can work with AI "
 "agents under specification and review, on your own projects."
@@ -252,43 +345,56 @@ msgstr ""
 "agentes de IA bajo especificación y revisión, sobre vuestros propios "
 "proyectos."
 
-#: .\main\services.py:175
+#: main/services.py:175
 msgid "Claude Code documentation"
 msgstr "Documentación de Claude Code"
 
-#: .\main\services.py:177
-msgid "Anthropic's agentic coding tool: the agents I plan, implement and review with."
-msgstr "La herramienta de programación con agentes de Anthropic: con ella planifico, implemento y reviso."
+#: main/services.py:177
+msgid ""
+"Anthropic's agentic coding tool: the agents I plan, implement and review "
+"with."
+msgstr ""
+"La herramienta de programación con agentes de Anthropic: con ella planifico, "
+"implemento y reviso."
 
-#: .\main\services.py:180
+#: main/services.py:180
 msgid "BMAD Method on GitHub"
 msgstr "El método BMAD en GitHub"
 
-#: .\main\services.py:182
-msgid "The open-source method behind the specification: brief, PRD, architecture, epics, stories and agent roles."
-msgstr "El método open source detrás de la especificación: brief, PRD, arquitectura, épicas, historias y roles de los agentes."
+#: main/services.py:182
+msgid ""
+"The open-source method behind the specification: brief, PRD, architecture, "
+"epics, stories and agent roles."
+msgstr ""
+"El método open source detrás de la especificación: brief, PRD, arquitectura, "
+"épicas, historias y roles de los agentes."
 
-#: .\main\services.py:160
+#: main/services.py:193
 msgid "Django and Python case studies · Nestor Bracho"
 msgstr "Casos de Django y Python · Nestor Bracho"
 
-#: .\main\services.py:162
+#: main/services.py:195
 msgid ""
 "Case studies of Django backends, APIs and products built for the World Bank "
 "Group and private clients: the problem, the solution and the result."
-msgstr "Casos de backends Django, APIs y productos construidos para el Grupo Banco Mundial y clientes privados: el problema, la solución y el resultado."
+msgstr ""
+"Casos de backends Django, APIs y productos construidos para el Grupo Banco "
+"Mundial y clientes privados: el problema, la solución y el resultado."
 
-#: .\main\services.py:166
+#: main/services.py:199
 msgid ""
 "Each case explains the problem, what I built, how and what changed. Most are "
 "Django backends with their API; some include the frontend and the AI pieces."
-msgstr "Cada caso explica el problema, lo que construí, cómo y qué cambió. La mayoría son backends Django con su API; algunos incluyen el frontend y las piezas de IA."
+msgstr ""
+"Cada caso explica el problema, lo que construí, cómo y qué cambió. La "
+"mayoría son backends Django con su API; algunos incluyen el frontend y las "
+"piezas de IA."
 
-#: .\main\services.py:174
+#: main/services.py:207
 msgid "Freelance Django developer in Madrid · Nestor Bracho"
 msgstr "Desarrollador Django freelance en Madrid · Nestor Bracho"
 
-#: .\main\services.py:176
+#: main/services.py:209
 #, python-format
 msgid ""
 "Freelance Django and Django REST Framework developer in Madrid. More than "
@@ -297,13 +403,13 @@ msgstr ""
 "Desarrollador Django y Django REST Framework freelance en Madrid. Más de "
 "%(years)s años diseñando APIs, modelos de datos y backends en producción."
 
-#: .\main\services.py:179
+#: main/services.py:212
 msgid ""
 "Freelance Django developer: APIs and backends that grow without a rewrite"
 msgstr ""
 "Desarrollador Django freelance: APIs y backends que crecen sin reescribirse"
 
-#: .\main\services.py:181
+#: main/services.py:214
 #, python-format
 msgid ""
 "I design and build backends with Python, Django and Django REST Framework "
@@ -318,18 +424,18 @@ msgstr ""
 "Banco Mundial, y ahora como freelance desde Madrid, en remoto o en formato "
 "híbrido."
 
-#: .\main\services.py:186
+#: main/services.py:219
 msgid ""
 "REST API design with Django REST Framework, with contracts locked in OpenAPI."
 msgstr ""
 "Diseño de APIs REST con Django REST Framework, con contratos fijados en "
 "OpenAPI."
 
-#: .\main\services.py:187
+#: main/services.py:220
 msgid "Data modeling and query optimization in PostgreSQL."
 msgstr "Modelado de datos y optimización de consultas en PostgreSQL."
 
-#: .\main\services.py:189
+#: main/services.py:222
 msgid ""
 "Third-party integrations: Stripe payments, WhatsApp Business API, Idealista, "
 "SMS and email (Twilio, SendGrid, Mailchimp)."
@@ -337,11 +443,11 @@ msgstr ""
 "Integraciones con terceros: pagos con Stripe, WhatsApp Business API, "
 "Idealista, SMS y email (Twilio, SendGrid, Mailchimp)."
 
-#: .\main\services.py:192
+#: main/services.py:225
 msgid "Background jobs with Celery and Redis."
 msgstr "Tareas en segundo plano con Celery y Redis."
 
-#: .\main\services.py:194
+#: main/services.py:227
 msgid ""
 "AWS infrastructure (EC2, RDS, S3, Elastic Beanstalk, Lambda) with Terraform "
 "and CI/CD on GitHub Actions."
@@ -349,7 +455,7 @@ msgstr ""
 "Infraestructura en AWS (EC2, RDS, S3, Elastic Beanstalk, Lambda) con "
 "Terraform y CI/CD en GitHub Actions."
 
-#: .\main\services.py:197
+#: main/services.py:230
 msgid ""
 "Work on existing Django codebases: new features, maintenance and version "
 "upgrades."
@@ -357,11 +463,11 @@ msgstr ""
 "Trabajo sobre bases de código Django que ya existen: nuevas funcionalidades, "
 "mantenimiento y migraciones de versión."
 
-#: .\main\services.py:200
+#: main/services.py:234
 msgid "Three Django backends in production."
 msgstr "Tres backends Django en producción."
 
-#: .\main\services.py:202
+#: main/services.py:236
 msgid ""
 "I write the specification, AI agents implement it and I review every change "
 "before it is merged."
@@ -369,11 +475,11 @@ msgstr ""
 "Escribo la especificación, los agentes de IA implementan y yo reviso cada "
 "cambio antes de integrarlo."
 
-#: .\main\services.py:206
+#: main/services.py:240
 msgid "Can you work on an existing Django project?"
 msgstr "¿Puedes trabajar sobre un proyecto Django que ya existe?"
 
-#: .\main\services.py:208
+#: main/services.py:242
 msgid ""
 "Yes. Much of my work has been on other people's code, such as Nokia's Zina "
 "CRM/ERP or the management system I built the mid-term rental CRM into. I "
@@ -384,11 +490,11 @@ msgstr ""
 "estancia. Empiezo leyendo el código y los tests, y propongo cambios por "
 "fases."
 
-#: .\main\services.py:214
+#: main/services.py:248
 msgid "Do you only do Django, or the frontend too?"
 msgstr "¿Trabajas solo con Django o también con el frontend?"
 
-#: .\main\services.py:216
+#: main/services.py:250
 msgid ""
 "Backend is my specialty, but I also deliver the interface when needed: HTMX "
 "in Django templates, Angular, or React Native for mobile."
@@ -396,22 +502,22 @@ msgstr ""
 "El backend es mi especialidad, pero entrego también la interfaz cuando hace "
 "falta: HTMX en plantillas de Django, Angular, o React Native para móvil."
 
-#: .\main\services.py:221
+#: main/services.py:255
 msgid "Do you work remotely?"
 msgstr "¿Trabajas en remoto?"
 
-#: .\main\services.py:222
+#: main/services.py:256
 msgid ""
 "Yes. I live in Madrid and work remotely or hybrid, in Spanish or English."
 msgstr ""
 "Sí. Vivo en Madrid y trabajo en remoto o en formato híbrido, en español o en "
 "inglés."
 
-#: .\main\services.py:225
+#: main/services.py:259
 msgid "What about quality if you use AI agents?"
 msgstr "¿Qué pasa con la calidad si usas agentes de IA?"
 
-#: .\main\services.py:227
+#: main/services.py:261
 msgid ""
 "No change is merged until I have reviewed it and it has passed the tests and "
 "continuous integration. The mid-term rental CRM module, built this way, has "
@@ -421,11 +527,11 @@ msgstr ""
 "integración continua. El módulo de CRM de media estancia, construido así, "
 "tiene más de 2.000 tests automáticos."
 
-#: .\main\services.py:232
+#: main/services.py:266
 msgid "How do you quote a project?"
 msgstr "¿Cómo presupuestas un proyecto?"
 
-#: .\main\services.py:234
+#: main/services.py:268
 msgid ""
 "By phase. The first phase is the specification, and each phase is quoted "
 "once its scope is defined. Tell me about the project and I will prepare a "
@@ -434,11 +540,11 @@ msgstr ""
 "Por fases. La primera es la especificación, y cada fase se presupuesta con "
 "su alcance ya definido. Cuéntame el proyecto y te preparo una propuesta."
 
-#: .\main\services.py:243
+#: main/services.py:277
 msgid "AI and LLM integration for Django products · Nestor Bracho"
 msgstr "Integración de IA y LLMs en productos Django · Nestor Bracho"
 
-#: .\main\services.py:245
+#: main/services.py:279
 msgid ""
 "I integrate LLMs and Hugging Face models into products already in "
 "production, without a rewrite. With caching, graceful degradation and tests."
@@ -446,11 +552,11 @@ msgstr ""
 "Integro LLMs y modelos de Hugging Face en productos que ya están en "
 "producción, sin reescribirlos. Con caché, degradación controlada y tests."
 
-#: .\main\services.py:248
+#: main/services.py:282
 msgid "AI in your current product, without a rewrite"
 msgstr "IA en tu producto actual, sin reescribirlo"
 
-#: .\main\services.py:250
+#: main/services.py:284
 msgid ""
 "I integrate LLMs and Hugging Face models into systems that are already in "
 "production, as one more part of the backend rather than a separate project. "
@@ -462,18 +568,18 @@ msgstr ""
 "más reciente: un servicio de análisis financiero que explica en lenguaje "
 "claro los paneles de una plataforma de gestión de alquileres."
 
-#: .\main\services.py:255
+#: main/services.py:289
 msgid ""
 "LLM integration through APIs (OpenAI) with prompt engineering and tool "
 "calling."
 msgstr ""
 "Integración de LLMs vía API (OpenAI) con prompt engineering y tool calling."
 
-#: .\main\services.py:256
+#: main/services.py:290
 msgid "Hugging Face models in content processing pipelines."
 msgstr "Modelos de Hugging Face en pipelines de procesamiento de contenido."
 
-#: .\main\services.py:258
+#: main/services.py:292
 msgid ""
 "Production-ready service design: per-client context, response caching and "
 "graceful degradation when the model is unavailable."
@@ -481,7 +587,7 @@ msgstr ""
 "Diseño del servicio para producción: contexto por cliente, caché de "
 "respuestas y degradación controlada cuando el modelo no está disponible."
 
-#: .\main\services.py:262
+#: main/services.py:296
 msgid ""
 "LLM analysis inside existing dashboards, such as the diagnostics dashboard "
 "of a grievance redress system."
@@ -489,7 +595,7 @@ msgstr ""
 "Análisis con LLM dentro de paneles existentes, como el de diagnóstico de un "
 "sistema de gestión de quejas."
 
-#: .\main\services.py:265
+#: main/services.py:299
 msgid ""
 "Integration into your existing Django backend, with its permissions, its "
 "data and its tests."
@@ -497,7 +603,7 @@ msgstr ""
 "Integración en el backend Django que ya tienes, con sus permisos, sus datos "
 "y sus tests."
 
-#: .\main\services.py:269
+#: main/services.py:303
 msgid ""
 "Vacation and mid-term rental management company: a financial analysis "
 "service using an LLM that generates insights on revenue, occupancy and "
@@ -507,7 +613,7 @@ msgstr ""
 "financiero con un LLM que genera insights sobre ingresos, ocupación y "
 "canales en los paneles. En producción."
 
-#: .\main\services.py:273
+#: main/services.py:307
 msgid ""
 "World Bank Group: an LLM analysis layer in the diagnostics dashboard of a "
 "grievance redress system. In production."
@@ -515,7 +621,7 @@ msgstr ""
 "Grupo Banco Mundial: capa de análisis con un LLM en el panel de diagnóstico "
 "de un sistema de gestión de quejas. En producción."
 
-#: .\main\services.py:277
+#: main/services.py:311
 msgid ""
 "Ekwi-three: Hugging Face models in the pipeline of a content management "
 "platform that processes and organizes large volumes of resources."
@@ -523,18 +629,18 @@ msgstr ""
 "Ekwi-three: modelos de Hugging Face en el pipeline de una plataforma de "
 "gestión de contenidos que procesa y organiza grandes volúmenes de recursos."
 
-#: .\main\services.py:283
+#: main/services.py:317
 msgid ""
 "The integration is specified and reviewed like any other backend feature."
 msgstr ""
 "La integración se especifica y se revisa como cualquier otra funcionalidad "
 "del backend."
 
-#: .\main\services.py:286
+#: main/services.py:320
 msgid "Do I need to rebuild my product to add AI?"
 msgstr "¿Hace falta rehacer el producto para añadir IA?"
 
-#: .\main\services.py:288
+#: main/services.py:322
 msgid ""
 "No. The integration goes in as one more backend service that reads the data "
 "you already have. In both production cases the product's architecture did "
@@ -544,11 +650,11 @@ msgstr ""
 "que ya existen. En los dos casos en producción no se cambió la arquitectura "
 "del producto."
 
-#: .\main\services.py:293
+#: main/services.py:327
 msgid "What if the model fails or is slow?"
 msgstr "¿Qué pasa si el modelo falla o tarda?"
 
-#: .\main\services.py:295
+#: main/services.py:329
 msgid ""
 "The service caches responses and, if the model is unavailable, the dashboard "
 "keeps working without the analysis. Users don't see an error."
@@ -557,11 +663,11 @@ msgstr ""
 "disponible, el panel sigue funcionando sin el análisis. El usuario no ve un "
 "error."
 
-#: .\main\services.py:300
+#: main/services.py:334
 msgid "Which models do you work with?"
 msgstr "¿Con qué modelos trabajas?"
 
-#: .\main\services.py:302
+#: main/services.py:336
 msgid ""
 "I have integrated the OpenAI API and Hugging Face models. The choice depends "
 "on the case: cost, latency and where the data is allowed to go."
@@ -569,11 +675,11 @@ msgstr ""
 "He integrado la API de OpenAI y modelos de Hugging Face. La elección depende "
 "del caso: coste, latencia y dónde pueden ir los datos."
 
-#: .\main\services.py:307
+#: main/services.py:341
 msgid "What about your data and your customers' data?"
 msgstr "¿Qué pasa con tus datos y los de tus clientes?"
 
-#: .\main\services.py:309
+#: main/services.py:343
 msgid ""
 "It stays confidential. If I later use the project as a reference, I do it "
 "anonymized, like the clients in this site's case studies."
@@ -581,11 +687,11 @@ msgstr ""
 "Son confidenciales. Si después uso el proyecto como referencia, lo hago "
 "anonimizado, como los clientes de los casos de este sitio."
 
-#: .\main\services.py:318
+#: main/services.py:352
 msgid "End-to-end product development · Nestor Bracho"
 msgstr "Desarrollo de producto de principio a fin · Nestor Bracho"
 
-#: .\main\services.py:320
+#: main/services.py:354
 msgid ""
 "From specification to deployment: backend, frontend, testing and release, "
 "with one person accountable and AI agent-driven development."
@@ -593,11 +699,11 @@ msgstr ""
 "De la especificación al despliegue: backend, frontend, tests y puesta en "
 "producción, con una sola persona responsable y desarrollo con agentes de IA."
 
-#: .\main\services.py:323
+#: main/services.py:357
 msgid "From specification to production, with one person accountable"
 msgstr "De la especificación a producción, con una sola persona responsable"
 
-#: .\main\services.py:325
+#: main/services.py:359
 msgid ""
 "I take a product from specification to production: backend, frontend, "
 "testing and deployment. I work with AI agents under specification and human "
@@ -609,7 +715,7 @@ msgstr ""
 "y revisión humana; así entregué las cinco primeras épicas de un CRM, 19 "
 "historias, en dos semanas."
 
-#: .\main\services.py:330
+#: main/services.py:364
 msgid ""
 "Specification before code: PRD, architecture, epics and one spec per story, "
 "with acceptance criteria."
@@ -617,14 +723,14 @@ msgstr ""
 "Especificación antes del código: PRD, arquitectura, épicas y una "
 "especificación por historia, con criterios de aceptación."
 
-#: .\main\services.py:331
+#: main/services.py:365
 msgid ""
 "System architecture and a stack chosen for the problem, not the other way "
 "round."
 msgstr ""
 "Arquitectura del sistema y elección del stack según el problema, no al revés."
 
-#: .\main\services.py:332
+#: main/services.py:366
 msgid ""
 "Django backend, HTMX or Angular interfaces, and offline-first mobile apps "
 "with React Native and Expo."
@@ -632,7 +738,7 @@ msgstr ""
 "Backend en Django, interfaz con HTMX o Angular, y apps móviles offline-first "
 "con React Native y Expo."
 
-#: .\main\services.py:333
+#: main/services.py:367
 msgid ""
 "Automated tests (pytest, Jest, Maestro) and continuous integration on every "
 "change."
@@ -640,7 +746,7 @@ msgstr ""
 "Tests automáticos (pytest, Jest, Maestro) e integración continua en cada "
 "cambio."
 
-#: .\main\services.py:334
+#: main/services.py:368
 msgid ""
 "Deployment on AWS or on minimal infrastructure behind Cloudflare, with off-"
 "site backups."
@@ -648,7 +754,7 @@ msgstr ""
 "Despliegue en AWS o en infraestructura mínima detrás de Cloudflare, con "
 "copias de seguridad fuera del servidor."
 
-#: .\main\services.py:336
+#: main/services.py:370
 msgid ""
 "Handover to the team: the code, the specification and the architecture "
 "decisions stay in the repository."
@@ -656,19 +762,19 @@ msgstr ""
 "Traspaso al equipo: el código, la especificación y las decisiones de "
 "arquitectura quedan en el repositorio."
 
-#: .\main\services.py:341
+#: main/services.py:380
 msgid "Three products built end to end."
 msgstr "Tres productos construidos de principio a fin."
 
-#: .\main\services.py:342
+#: main/services.py:381
 msgid "This service is the full method in practice."
 msgstr "Este servicio es el método aplicado completo."
 
-#: .\main\services.py:345
+#: main/services.py:384
 msgid "What do you need to get started?"
 msgstr "¿Qué necesitas para empezar?"
 
-#: .\main\services.py:347
+#: main/services.py:386
 msgid ""
 "The problem you want to solve and who has it. From there I write the "
 "specification with your team and split it into phases that can be reviewed "
@@ -678,11 +784,11 @@ msgstr ""
 "con tu equipo la especificación y la divido en fases que se pueden revisar y "
 "entregar por separado."
 
-#: .\main\services.py:352
+#: main/services.py:391
 msgid "What do I get at the end?"
 msgstr "¿Qué recibo al final?"
 
-#: .\main\services.py:354
+#: main/services.py:393
 msgid ""
 "The product in production, the code with its tests and the specification in "
 "the same repository. Any developer, or any agent, can carry on from there."
@@ -691,11 +797,11 @@ msgstr ""
 "mismo repositorio. Cualquier desarrollador, o cualquier agente, puede "
 "continuar desde ahí."
 
-#: .\main\services.py:359
+#: main/services.py:398
 msgid "Do you build mobile apps too?"
 msgstr "¿Haces también apps móviles?"
 
-#: .\main\services.py:361
+#: main/services.py:400
 msgid ""
 "Yes, with React Native and Expo. The participatory monitoring app works "
 "offline and syncs when the network comes back."
@@ -703,11 +809,11 @@ msgstr ""
 "Sí, con React Native y Expo. La app de monitoreo participativo funciona sin "
 "conexión y sincroniza cuando vuelve la red."
 
-#: .\main\services.py:366
+#: main/services.py:405
 msgid "How long does a product take?"
 msgstr "¿Cuánto tarda un producto?"
 
-#: .\main\services.py:368
+#: main/services.py:407
 msgid ""
 "It depends on the scope, which is why the first deliverable is the phased "
 "specification. For reference, the first five epics of the mid-term rental "
@@ -717,97 +823,92 @@ msgstr ""
 "fases. Como referencia, las cinco primeras épicas del CRM de media estancia, "
 "19 historias, se implementaron en dos semanas."
 
-#: .\main\templates\main\_lib\_case_card.html:9
-#: .\main\templates\main\case.html:21
+#: main/templates/main/_lib/_case_card.html:9 main/templates/main/case.html:21
 msgid "Development only: not published"
 msgstr "Solo en desarrollo: no publicado"
 
-#: .\main\templates\main\_lib\_case_card.html:17
+#: main/templates/main/_lib/_case_card.html:17
 msgid "View case"
 msgstr "Ver caso"
 
-#: .\main\templates\main\_lib\_case_groups.html:10
+#: main/templates/main/_lib/_case_groups.html:10
 msgid "World Bank Group · 2023 to 2026"
 msgstr "Grupo Banco Mundial · 2023 a 2026"
 
-#: .\main\templates\main\_lib\_case_groups.html:10
+#: main/templates/main/_lib/_case_groups.html:10
 msgid "Other clients and projects"
 msgstr "Otros clientes y proyectos"
 
-#: .\main\templates\main\_lib\_contact_cta.html:10
+#: main/templates/main/_lib/_contact_cta.html:10
 msgid "Have a project or an open role? Let’s talk."
 msgstr "¿Tienes un proyecto o una vacante? Hablemos."
 
-#: .\main\templates\main\_lib\_contact_cta.html:11
+#: main/templates/main/_lib/_contact_cta.html:11
 msgid "I reply in Spanish or English."
 msgstr "Respondo en español o en inglés."
 
-#: .\main\templates\main\_lib\_contact_cta.html:14
-#: .\main\templates\main\case.html:113
+#: main/templates/main/_lib/_contact_cta.html:14
+#: main/templates/main/case.html:128
 msgid "Write to me"
 msgstr "Escríbeme"
 
-#: .\main\templates\main\_lib\_contact_cta.html:15
-#: .\main\templates\main\case.html:114 .\main\templates\main\index.html:25
+#: main/templates/main/_lib/_contact_cta.html:15
+#: main/templates/main/case.html:129 main/templates/main/index.html:25
 msgid "View CV"
 msgstr "Ver CV"
 
-#: .\main\templates\main\_lib\_profile_card.html:7
+#: main/templates/main/_lib/_profile_card.html:7
 msgid "profile"
 msgstr "perfil"
 
-#: .\main\templates\main\_lib\_profile_card.html:9
-#: .\main\templates\main\case.html:34
+#: main/templates/main/_lib/_profile_card.html:9
+#: main/templates/main/case.html:34
 msgid "role"
 msgstr "rol"
 
-#: .\main\templates\main\case.html:35
-msgid "outcome"
-msgstr "resultado"
-
-#: .\main\templates\main\_lib\_profile_card.html:13
+#: main/templates/main/_lib/_profile_card.html:13
 msgid "ai"
 msgstr "ia"
 
-#: .\main\templates\main\_lib\_profile_card.html:14
+#: main/templates/main/_lib/_profile_card.html:14
 msgid "LLM APIs"
 msgstr "APIs de LLM"
 
-#: .\main\templates\main\_lib\_profile_card.html:15
+#: main/templates/main/_lib/_profile_card.html:15
 msgid "experience"
 msgstr "experiencia"
 
-#: .\main\templates\main\_lib\_profile_card.html:16
+#: main/templates/main/_lib/_profile_card.html:16
 #, python-format
 msgid "More than %(years)s years"
 msgstr "Más de %(years)s años"
 
-#: .\main\templates\main\_lib\_profile_card.html:18
+#: main/templates/main/_lib/_profile_card.html:18
 msgid "location"
 msgstr "ubicación"
 
-#: .\main\templates\main\_lib\_profile_card.html:21
+#: main/templates/main/_lib/_profile_card.html:21
 msgid "mode"
 msgstr "modalidad"
 
-#: .\main\templates\main\_lib\_profile_card.html:22
+#: main/templates/main/_lib/_profile_card.html:22
 msgid "Remote or hybrid"
 msgstr "Remoto o híbrido"
 
-#: .\main\templates\main\_lib\_profile_card.html:23
+#: main/templates/main/_lib/_profile_card.html:23
 msgid "languages"
 msgstr "idiomas"
 
-#: .\main\templates\main\_lib\_profile_card.html:24
+#: main/templates/main/_lib/_profile_card.html:24
 msgid "Native Spanish · English B2"
 msgstr "Español nativo · Inglés B2"
 
-#: .\main\templates\main\about.html:9 .\main\templates\main\about.html:14
-#: .\main\views.py:193
+#: main/templates/main/about.html:9 main/templates/main/about.html:14
+#: main/views.py:207
 msgid "About Me"
 msgstr "Sobre mí"
 
-#: .\main\templates\main\about.html:22
+#: main/templates/main/about.html:22
 msgid ""
 "Hey, I’m Nestor, a Senior Software Engineer by trade, a problem-solver by "
 "instinct, and someone who’s been obsessed with the future since I was a kid."
@@ -816,11 +917,11 @@ msgstr ""
 "problemas por naturaleza, y alguien que lleva soñando con el futuro desde "
 "que era niño."
 
-#: .\main\templates\main\about.html:27
+#: main/templates/main/about.html:27
 msgid "Where It All Started"
 msgstr "Cómo empezó todo"
 
-#: .\main\templates\main\about.html:30
+#: main/templates/main/about.html:30
 msgid ""
 "I still remember walking into a robotics expo as a child and being "
 "completely blown away. The\n"
@@ -837,7 +938,7 @@ msgstr ""
 "Desde entonces me atrapó la ciencia ficción, el ciberpunk y todo lo que "
 "parece sacado de un mañana que ya llegó."
 
-#: .\main\templates\main\about.html:37
+#: main/templates/main/about.html:37
 msgid ""
 "Before I even finished high school, I was already building rudimentary "
 "programs, full of bugs and\n"
@@ -848,11 +949,11 @@ msgstr ""
 "haciendo programas básicos, simples, pero emocionantes. Pensaba: <em>“Podría "
 "hacer esto el resto de mi vida”</em>. Y así fue."
 
-#: .\main\templates\main\about.html:43
+#: main/templates/main/about.html:43
 msgid "What I Do (and Love Doing)"
 msgstr "Lo que hago (y lo que más disfruto)"
 
-#: .\main\templates\main\about.html:46
+#: main/templates/main/about.html:46
 #, python-format
 msgid ""
 "I build complex backend systems. It’s where I feel most at home; "
@@ -869,7 +970,7 @@ msgstr ""
 "plataformas digitales, desde soluciones para proyectos sociales hasta "
 "sistemas logísticos robustos."
 
-#: .\main\templates\main\about.html:53
+#: main/templates/main/about.html:53
 msgid ""
 "My main stack today centers around <strong>Python</strong> (which I love for "
 "its clarity and\n"
@@ -883,7 +984,7 @@ msgstr ""
 "levantar instancias EC2, montar arquitecturas escalables y automatizar "
 "despliegues se ha vuelto parte de mi día a día."
 
-#: .\main\templates\main\about.html:59
+#: main/templates/main/about.html:59
 msgid ""
 "Over the years, I’ve also become really fast, and really good, at shipping "
 "web applications and\n"
@@ -895,11 +996,11 @@ msgstr ""
 "servicios web desde cero, de forma rápida y sólida. Trabajar en startups me "
 "enseñó que la adaptabilidad no es solo una ventaja, es una forma de vida."
 
-#: .\main\templates\main\about.html:66
+#: main/templates/main/about.html:66
 msgid "Code With Purpose"
 msgstr "Código con propósito"
 
-#: .\main\templates\main\about.html:69
+#: main/templates/main/about.html:69
 msgid ""
 "Problem-solving has always been my engine. But more recently, it’s become "
 "about more than just\n"
@@ -921,11 +1022,11 @@ msgstr ""
 "para recolectar datos en zonas remotas de Venezuela, facilitando "
 "investigaciones sociales de campo."
 
-#: .\main\templates\main\about.html:77
+#: main/templates/main/about.html:77
 msgid "For me, the real reward is seeing tech solve human problems."
 msgstr "Para mí, lo más valioso es ver cómo la tecnología puede mejorar vidas."
 
-#: .\main\templates\main\about.html:81
+#: main/templates/main/about.html:81
 msgid ""
 "Coding is a language I use to shape visions into reality. But the vision "
 "matters."
@@ -933,15 +1034,15 @@ msgstr ""
 "Programar es el lenguaje que uso para convertir ideas en realidad. Pero lo "
 "importante es tener una buena idea."
 
-#: .\main\templates\main\about.html:86
+#: main/templates/main/about.html:86
 msgid "My Developer DNA"
 msgstr "Mi ADN como desarrollador"
 
-#: .\main\templates\main\about.html:94
+#: main/templates/main/about.html:94
 msgid "Linux since forever, my EC2 shell is my second home"
 msgstr "Linux desde siempre, mi consola en EC2 es como mi segundo hogar"
 
-#: .\main\templates\main\about.html:100
+#: main/templates/main/about.html:100
 msgid ""
 "Working on AI-related projects recently has been particularly fun, a good "
 "reminder that the\n"
@@ -950,11 +1051,11 @@ msgstr ""
 "Últimamente me he divertido mucho trabajando en proyectos con inteligencia "
 "artificial. Me recuerdan que el futuro sigue llegando."
 
-#: .\main\templates\main\about.html:106
+#: main/templates/main/about.html:106
 msgid "I Share What I Know"
 msgstr "Compartir también es crear"
 
-#: .\main\templates\main\about.html:109
+#: main/templates/main/about.html:109
 msgid ""
 "I’ve spent a good portion of my career mentoring junior developers, teaching "
 "Django, setting up\n"
@@ -969,11 +1070,11 @@ msgstr ""
 "importante de mi día a día fue acompañar a desarrolladores más jóvenes en su "
 "crecimiento profesional."
 
-#: .\main\templates\main\about.html:116
+#: main/templates/main/about.html:116
 msgid "Stay Curious"
 msgstr "Mantente curioso"
 
-#: .\main\templates\main\about.html:119
+#: main/templates/main/about.html:119
 msgid ""
 "This site isn’t just a portfolio, it’s a reflection of what drives me. "
 "Programming is just one\n"
@@ -985,59 +1086,57 @@ msgstr ""
 "programación es una de mis herramientas favoritas, pero el mundo es mucho "
 "más grande."
 
-#: .\main\templates\main\about.html:125
+#: main/templates/main/about.html:125
 msgid "Stay curious. Stay human. Keep building things that matter."
 msgstr ""
 "No dejes de aprender. No pierdas la curiosidad. Y construye cosas que de "
 "verdad importen."
 
-#: .\main\templates\main\case.html:15 .\main\templates\main\cases.html:12
-#: .\main\templates\main\how_i_work.html:13
-#: .\main\templates\main\service.html:13
-msgid "Breadcrumb"
-msgstr "Ruta"
-
-#: .\main\templates\main\case.html:16 .\main\templates\main\cases.html:16
+#: main/templates/main/case.html:16 main/templates/main/cases.html:16
 msgid "cases"
 msgstr "casos"
 
-#: .\main\templates\main\case.html:30
+#: main/templates/main/case.html:30
 msgid "Case facts"
 msgstr "Ficha del caso"
 
-#: .\main\templates\main\case.html:32
+#: main/templates/main/case.html:32
 msgid "client"
 msgstr "cliente"
 
-#: .\main\templates\main\case.html:33
+#: main/templates/main/case.html:33
 msgid "period"
 msgstr "periodo"
 
-#: .\main\templates\main\case.html:35
+#: main/templates/main/case.html:35
+msgid "outcome"
+msgstr "resultado"
+
+#: main/templates/main/case.html:36
 msgid "authorship"
 msgstr "autoría"
 
-#: .\main\templates\main\case.html:85
+#: main/templates/main/case.html:84
 msgid "Article"
 msgstr "Artículo"
 
-#: .\main\templates\main\case.html:83
+#: main/templates/main/case.html:98
 msgid "Service"
 msgstr "Servicio"
 
-#: .\main\templates\main\case.html:94 .\main\templates\main\case.html:98
+#: main/templates/main/case.html:109 main/templates/main/case.html:113
 msgid "Next case"
 msgstr "Siguiente caso"
 
-#: .\main\templates\main\case.html:110
+#: main/templates/main/case.html:125
 msgid "Have a similar problem? Let’s talk."
 msgstr "¿Tienes un problema parecido? Hablemos."
 
-#: .\main\templates\main\contact.html:13 .\main\templates\main\contact.html:18
+#: main/templates/main/contact.html:13 main/templates/main/contact.html:18
 msgid "Get In Touch"
 msgstr "Ponte en contacto"
 
-#: .\main\templates\main\contact.html:20
+#: main/templates/main/contact.html:20
 msgid ""
 "Plug into the grid, whether you’re building\n"
 "                    something bold or need a sharp mind in the system, this "
@@ -1047,50 +1146,45 @@ msgstr ""
 "¿Buscas un dev que hable en código y entienda el sistema? Transmite por "
 "aquí. <br><i>Construyamos el futuro juntos.</i>"
 
-#: .\main\templates\main\contact.html:32
+#: main/templates/main/contact.html:32
 msgid "Your Name"
 msgstr "Tu nombre"
 
-#: .\main\templates\main\contact.html:33
+#: main/templates/main/contact.html:33
 msgid "Your name"
 msgstr "Tu nombre"
 
-#: .\main\templates\main\contact.html:39 .\main\templates\main\contact.html:40
+#: main/templates/main/contact.html:39 main/templates/main/contact.html:40
 msgid "Your Email"
 msgstr "Tu correo"
 
-#: .\main\templates\main\contact.html:46 .\main\templates\main\contact.html:47
+#: main/templates/main/contact.html:46 main/templates/main/contact.html:47
 msgid "Your Message"
 msgstr "Tu mensaje"
 
-#: .\main\templates\main\contact.html:53
+#: main/templates/main/contact.html:53
 msgid "I will only use your details to reply to you."
 msgstr "Solo usaré tus datos para responderte."
 
-#: .\main\templates\main\contact.html:54 .\main\templates\main\privacy.html:11
-#: .\main\views.py:268 .\templates\lib\_main_right_sidebar.html:29
-msgid "Privacy policy"
-msgstr "Política de privacidad"
-
-#: .\main\templates\main\contact.html:57
+#: main/templates/main/contact.html:57
 msgid "Send Now"
 msgstr "Enviar ahora"
 
-#: .\main\templates\main\cv.html:15
+#: main/templates/main/cv.html:15
 msgid "AI agent-driven development"
 msgstr "Desarrollo con agentes de IA"
 
-#: .\main\templates\main\cv.html:27
+#: main/templates/main/cv.html:27
 msgid "Download PDF"
 msgstr "Descargar PDF"
 
-#: .\main\templates\main\how_i_work.html:20
+#: main/templates/main/how_i_work.html:20
 msgctxt "how I work page"
 msgid "Agents write the code. The specification and the review are mine."
 msgstr ""
 "Los agentes escriben el código. La especificación y la revisión son mías."
 
-#: .\main\templates\main\how_i_work.html:21
+#: main/templates/main/how_i_work.html:21
 msgid ""
 "I build software with AI agents in four steps: I write the specification, "
 "agents with different roles implement it, I review every plan and every "
@@ -1104,11 +1198,11 @@ msgstr ""
 "integración continua. Con este método entregué las cinco primeras épicas de "
 "un CRM, 19 historias, en dos semanas, con más de 2.000 tests automáticos."
 
-#: .\main\templates\main\how_i_work.html:35 .\main\templates\main\index.html:78
+#: main/templates/main/how_i_work.html:35 main/templates/main/index.html:78
 msgid "Specification"
 msgstr "Especificación"
 
-#: .\main\templates\main\how_i_work.html:36
+#: main/templates/main/how_i_work.html:36
 msgid ""
 "Before any code is written there is a brief, a phased scope and acceptance "
 "criteria. On larger projects that means a PRD, an architecture, epics and "
@@ -1122,11 +1216,11 @@ msgstr ""
 "junto al código, así que cualquier persona o agente que llegue después sabe "
 "qué se decidió y por qué."
 
-#: .\main\templates\main\how_i_work.html:45 .\main\templates\main\index.html:83
+#: main/templates/main/how_i_work.html:45 main/templates/main/index.html:83
 msgid "Agents with roles"
 msgstr "Agentes con roles"
 
-#: .\main\templates\main\how_i_work.html:46
+#: main/templates/main/how_i_work.html:46
 msgid ""
 "I work with Claude Code and the BMAD method. One agent plans, another "
 "implements and another reviews, each with its own instructions. I use "
@@ -1138,11 +1232,11 @@ msgstr ""
 "comandos propios, archivos de instrucciones y servidores MCP para que cada "
 "agente tenga solo el contexto que necesita."
 
-#: .\main\templates\main\how_i_work.html:54 .\main\templates\main\index.html:88
+#: main/templates/main/how_i_work.html:54 main/templates/main/index.html:88
 msgid "Human review"
 msgstr "Revisión humana"
 
-#: .\main\templates\main\how_i_work.html:55
+#: main/templates/main/how_i_work.html:55
 msgid ""
 "I approve every plan before it runs and read every change before it is "
 "merged. Agents speed up writing the code; product and architecture decisions "
@@ -1152,11 +1246,11 @@ msgstr ""
 "integrarlo. Los agentes aceleran la escritura del código; las decisiones de "
 "producto y de arquitectura no se delegan."
 
-#: .\main\templates\main\how_i_work.html:62 .\main\templates\main\index.html:93
+#: main/templates/main/how_i_work.html:62 main/templates/main/index.html:93
 msgid "Verification"
 msgstr "Verificación"
 
-#: .\main\templates\main\how_i_work.html:63
+#: main/templates/main/how_i_work.html:63
 msgid ""
 "Automated tests (pytest, Jest, Maestro), API contracts locked with OpenAPI "
 "and continuous integration on every change. If something fails, it is not "
@@ -1166,15 +1260,15 @@ msgstr ""
 "OpenAPI e integración continua en cada cambio. Si algo no pasa, no se "
 "integra."
 
-#: .\main\templates\main\how_i_work.html:75
+#: main/templates/main/how_i_work.html:75
 msgid "Real example"
 msgstr "Ejemplo real"
 
-#: .\main\templates\main\how_i_work.html:77
+#: main/templates/main/how_i_work.html:77
 msgid "A CRM in production, from spec to deployment"
 msgstr "Un CRM en producción, de la especificación al despliegue"
 
-#: .\main\templates\main\how_i_work.html:78
+#: main/templates/main/how_i_work.html:78
 msgid ""
 "For a vacation and mid-term rental management company I built a CRM inside "
 "their management system: leads created automatically from Idealista, "
@@ -1189,31 +1283,31 @@ msgstr ""
 "con agentes a partir de su especificación y pasó revisión antes de "
 "integrarse."
 
-#: .\main\templates\main\how_i_work.html:85
+#: main/templates/main/how_i_work.html:85
 msgid "19 stories in the first five epics"
 msgstr "19 historias en las cinco primeras épicas"
 
-#: .\main\templates\main\how_i_work.html:86
+#: main/templates/main/how_i_work.html:86
 msgid "2 weeks to implement those epics"
 msgstr "2 semanas de implementación para esas épicas"
 
-#: .\main\templates\main\how_i_work.html:87
+#: main/templates/main/how_i_work.html:87
 msgid "More than 2,000 automated tests in the module"
 msgstr "Más de 2.000 tests automáticos en el módulo"
 
-#: .\main\templates\main\how_i_work.html:88
+#: main/templates/main/how_i_work.html:88
 msgid "CI on PostgreSQL in GitHub Actions on every change"
 msgstr "CI sobre PostgreSQL en GitHub Actions en cada cambio"
 
-#: .\main\templates\main\how_i_work.html:89
+#: main/templates/main/how_i_work.html:89
 msgid "In production and still evolving with the rest of the team"
 msgstr "En producción y en evolución por el resto del equipo"
 
-#: .\main\templates\main\how_i_work.html:92
+#: main/templates/main/how_i_work.html:92
 msgid "See the full case"
 msgstr "Ver el caso completo"
 
-#: .\main\templates\main\how_i_work.html:94
+#: main/templates/main/how_i_work.html:97
 msgid ""
 "Other projects built this way: the offline-first participatory monitoring "
 "app for the World Bank Group, a warehouse management system for a logistics "
@@ -1223,15 +1317,15 @@ msgstr ""
 "participativo para el Grupo Banco Mundial, un sistema de gestión de almacén "
 "para una empresa de logística y este sitio."
 
-#: .\main\templates\main\how_i_work.html:102 .\main\views.py:123
+#: main/templates/main/how_i_work.html:105 main/views.py:126
 msgid "Frequently asked questions"
 msgstr "Preguntas frecuentes"
 
-#: .\main\templates\main\how_i_work.html:117
+#: main/templates/main/how_i_work.html:117
 msgid "References"
 msgstr "Referencias"
 
-#: .\main\templates\main\index.html:17
+#: main/templates/main/index.html:17
 msgid ""
 "I design and build web platforms and their backends with Python and Django, "
 "from architecture to deployment."
@@ -1239,7 +1333,7 @@ msgstr ""
 "Diseño y construyo plataformas web y sus backends con Python y Django, de la "
 "arquitectura al despliegue."
 
-#: .\main\templates\main\index.html:18
+#: main/templates/main/index.html:18
 #, python-format
 msgid ""
 "More than %(years)s years with Python and Django, three of them as an "
@@ -1252,36 +1346,36 @@ msgstr ""
 "construyo sistemas completos con agentes de IA, bajo especificación y "
 "revisión humana."
 
-#: .\main\templates\main\index.html:24
+#: main/templates/main/index.html:24
 msgid "Let’s work together"
 msgstr "Trabajemos juntos"
 
-#: .\main\templates\main\index.html:40
+#: main/templates/main/index.html:40
 msgid "Clients"
 msgstr "Clientes"
 
-#: .\main\templates\main\index.html:42
+#: main/templates/main/index.html:42
 msgid "I have worked for"
 msgstr "He trabajado para"
 
-#: .\main\templates\main\index.html:48
+#: main/templates/main/index.html:48
 msgid "IUCN"
 msgstr "UICN"
 
-#: .\main\templates\main\index.html:63
+#: main/templates/main/index.html:63
 msgid "All cases"
 msgstr "Ver todos los casos"
 
-#: .\main\templates\main\index.html:73
+#: main/templates/main/index.html:73
 msgid "Agents write the code. The specification and the review are mine."
 msgstr "Los agentes escriben. La especificación y la revisión son mías."
 
-#: .\main\templates\main\index.html:79
+#: main/templates/main/index.html:79
 msgid "Brief, phased scope and acceptance criteria before any code is written."
 msgstr ""
 "Brief, alcance por fases y criterios de aceptación antes de escribir código."
 
-#: .\main\templates\main\index.html:84
+#: main/templates/main/index.html:84
 msgid ""
 "Claude Code and the BMAD method: one agent plans, another implements and "
 "another reviews."
@@ -1289,7 +1383,7 @@ msgstr ""
 "Claude Code y el método BMAD: un agente planifica, otro implementa y otro "
 "revisa."
 
-#: .\main\templates\main\index.html:89
+#: main/templates/main/index.html:89
 msgid ""
 "I approve every plan before it runs and read every change before it is "
 "merged."
@@ -1297,7 +1391,7 @@ msgstr ""
 "Apruebo cada plan antes de que se ejecute y leo cada cambio antes de "
 "integrarlo."
 
-#: .\main\templates\main\index.html:94
+#: main/templates/main/index.html:94
 msgid ""
 "Tests, locked API contracts and continuous integration. Nothing reaches "
 "production without going through them."
@@ -1305,27 +1399,27 @@ msgstr ""
 "Tests, contratos de API fijados e integración continua. Nada llega a "
 "producción sin pasar por ahí."
 
-#: .\main\templates\main\index.html:98 .\main\templates\main\service.html:51
+#: main/templates/main/index.html:98 main/templates/main/service.html:60
 msgid "See how I work"
 msgstr "Ver cómo trabajo"
 
-#: .\main\templates\main\index.html:100
+#: main/templates/main/index.html:100
 msgid "See a real example: the mid-term rental CRM"
 msgstr "Ver un ejemplo real: el CRM de media estancia"
 
-#: .\main\templates\main\index.html:110
+#: main/templates/main/index.html:110
 msgid "What I offer"
 msgstr "Qué ofrezco"
 
-#: .\main\templates\main\index.html:111
+#: main/templates/main/index.html:111
 msgid "How I can help"
 msgstr "En qué puedo ayudarte"
 
-#: .\main\templates\main\index.html:115
+#: main/templates/main/index.html:115
 msgid "Backend architecture"
 msgstr "Arquitectura backend"
 
-#: .\main\templates\main\index.html:116
+#: main/templates/main/index.html:116
 msgid ""
 "API design, data modeling and AWS infrastructure for products that need to "
 "grow without being rebuilt."
@@ -1333,7 +1427,7 @@ msgstr ""
 "Diseño de APIs, modelo de datos e infraestructura en AWS para productos que "
 "tienen que crecer sin rehacerse."
 
-#: .\main\templates\main\index.html:120
+#: main/templates/main/index.html:120
 msgid ""
 "From specification to deployment: backend, frontend, testing and release, "
 "with one person accountable."
@@ -1341,7 +1435,7 @@ msgstr ""
 "De la especificación al despliegue: backend, frontend, pruebas y puesta en "
 "producción con una sola persona responsable."
 
-#: .\main\templates\main\index.html:124
+#: main/templates/main/index.html:124
 msgid ""
 "Integration of LLMs and Hugging Face models into systems that are already in "
 "production. Most recently: a financial analysis service that explains the "
@@ -1351,56 +1445,56 @@ msgstr ""
 "producción. Lo más reciente: un servicio de análisis financiero que explica "
 "los paneles de una plataforma de gestión de alquileres en lenguaje claro."
 
-#: .\main\templates\main\index.html:138
+#: main/templates/main/index.html:138
 msgid "From the blog"
 msgstr "Del blog"
 
-#: .\main\templates\main\index.html:139
+#: main/templates/main/index.html:139
 msgid "View all"
 msgstr "Ver todo"
 
-#: .\main\views.py:48
+#: main/views.py:48
 #, python-format
 msgid "Nestor Bracho · %(role)s, Python & Django"
 msgstr "Nestor Bracho · %(role)s, Python y Django"
 
-#: .\main\views.py:119
+#: main/views.py:121
 msgid "What I do"
 msgstr "Qué hago"
 
-#: .\main\views.py:120
+#: main/views.py:122
 msgid "Examples"
 msgstr "Ejemplos"
 
-#: .\main\views.py:124
+#: main/views.py:124
 msgid "Related reading"
 msgstr "Lecturas relacionadas"
 
-#: .\main\views.py:169
+#: main/views.py:183
 msgid "The problem"
 msgstr "El problema"
 
-#: .\main\views.py:170
+#: main/views.py:184
 msgid "What I built"
 msgstr "Lo que construí"
 
-#: .\main\views.py:172
+#: main/views.py:186
 msgid "How it was built"
 msgstr "Cómo se construyó"
 
-#: .\main\views.py:173
+#: main/views.py:187
 msgid "Stack"
 msgstr "Stack"
 
-#: .\main\views.py:174
+#: main/views.py:188
 msgid "Result"
 msgstr "Resultado"
 
-#: .\main\views.py:175
+#: main/views.py:189
 msgid "Links"
 msgstr "Enlaces"
 
-#: .\main\views.py:195
+#: main/views.py:209
 #, python-format
 msgid ""
 "Get to know Nestor Bracho, %(role)s: backend systems, Python and technology "
@@ -1409,12 +1503,12 @@ msgstr ""
 "Conoce a Nestor Bracho, %(role)s: sistemas backend, Python y tecnología con "
 "impacto social. Su trayectoria, habilidades y lo que le mueve."
 
-#: .\main\views.py:207
+#: main/views.py:221
 #, python-format
 msgid "CV · Nestor Bracho, %(role)s"
 msgstr "CV · Nestor Bracho, %(role)s"
 
-#: .\main\views.py:209
+#: main/views.py:223
 #, python-format
 msgid ""
 "CV of Nestor Bracho, %(role)s with more than %(years)s years building web "
@@ -1423,18 +1517,18 @@ msgstr ""
 "CV de Nestor Bracho, %(role)s con más de %(years)s años construyendo "
 "plataformas web con Python y Django."
 
-#: .\main\views.py:269
+#: main/views.py:293
 msgid ""
 "What personal data this site collects, why, and how to exercise your rights."
 msgstr ""
 "Qué datos personales recoge este sitio, para qué y cómo ejercer tus derechos."
 
-#: .\main\views.py:281 .\templates\lib\_main_footer.html:80
-#: .\templates\lib\_main_navbar.html:38 .\templates\lib\_site_header.html:32
+#: main/views.py:305 templates/lib/_main_footer.html:80
+#: templates/lib/_main_navbar.html:38 templates/lib/_site_header.html:33
 msgid "Contact"
 msgstr "Contacto"
 
-#: .\main\views.py:283
+#: main/views.py:307
 msgid ""
 "Plug into the grid, whether you’re building something bold or need a sharp "
 "mind in the system, this is your uplink to start working together."
@@ -1442,7 +1536,7 @@ msgstr ""
 "¿Buscas un dev que hable en código y entienda el sistema? Transmite por "
 "aquí. <br><i>Construyamos el futuro juntos.</i>"
 
-#: .\main\views.py:294
+#: main/views.py:318
 msgid ""
 "You've sent several messages in a short time. Please try again later: your "
 "message is still here."
@@ -1450,7 +1544,7 @@ msgstr ""
 "Has enviado varios mensajes en poco tiempo. Inténtalo de nuevo más tarde: tu "
 "mensaje sigue aquí."
 
-#: .\main\views.py:301
+#: main/views.py:325
 msgid ""
 "Your contact request has been successfully submitted. I'll get in touch as "
 "soon as possible!"
@@ -1458,76 +1552,197 @@ msgstr ""
 "Solicitud de contacto enviada con éxito. ¡Me pondré en contacto contigo lo "
 "antes posible!"
 
-#: .\main\views.py:308
+#: main/views.py:332
 msgid "Something went wrong. Try again later."
 msgstr "Algo salió mal. Intenta de nuevo más tarde."
 
-#: .\templates\404.html:10 .\templates\404.html:20
+#: templates/404.html:10 templates/404.html:20
 msgid "Page not found"
 msgstr "Página no encontrada"
 
-#: .\templates\404.html:21
+#: templates/404.html:21
 msgid "Well, this is embarrassing..."
 msgstr "Bueno, esto es vergonzoso..."
 
-#: .\templates\404.html:22
+#: templates/404.html:22
 msgid ""
 "The page you're looking for doesn't exist, never existed, or just rage quit."
 msgstr "La página que buscas no existe, nunca existió, o abandonó el sitio."
 
-#: .\templates\404.html:24 .\templates\500.html:18
+#: templates/404.html:24 templates/500.html:18
 msgid "Back to homepage"
 msgstr "Vuelve al inicio"
 
-#: .\templates\500.html:5 .\templates\500.html:14
+#: templates/500.html:5 templates/500.html:14
 msgid "Server Malfunction"
 msgstr "Mal funcionamiento del servidor"
 
-#: .\templates\500.html:15
+#: templates/500.html:15
 msgid "Well, this is awkward... Something went wrong on my end."
 msgstr "Bueno, esto es incómodo... Algo salió mal por aquí."
 
-#: .\templates\500.html:16
+#: templates/500.html:16
 msgid "We poked the server and it's thinking about what it did."
 msgstr "El servidor está castigado y está pensando en lo que hizo."
 
-#: .\templates\500.html:17
+#: templates/500.html:17
 msgid "Try refreshing, or come back after a coffee"
 msgstr "Trata de refrescar, o vuelve después de un café"
 
-#: .\templates\base.html:26 .\templates\site.html:31
+#: templates/base.html:30 templates/site.html:35
 msgid "Skip to content"
 msgstr "Saltar al contenido"
 
-#: .\templates\base.html:43
+#: templates/base.html:47
 msgid "Close search"
 msgstr "Cerrar búsqueda"
 
-#: .\templates\base.html:46
-msgid "Search posts"
-msgstr "Buscar publicaciones"
-
-#: .\templates\base.html:48
-msgid "Type to search..."
-msgstr "Escribe para buscar..."
-
-#: .\templates\base.html:96
+#: templates/base.html:98
 msgid "Back to top"
 msgstr "Volver arriba"
 
-#: .\templates\base.html:102
-msgid "Enlarged image"
-msgstr "Imagen ampliada"
+#: templates/lib/_clio.html:17
+msgid "Clio is thinking…"
+msgstr "Clio está pensando…"
 
-#: .\templates\base.html:103
-msgid "Enlarge image"
-msgstr "Ampliar imagen"
+#: templates/lib/_clio.html:18
+msgid "Clio can’t answer right now."
+msgstr "Clio no puede responder ahora mismo."
 
-#: .\templates\lib\_honeypot_field.html:7
+#: templates/lib/_clio.html:19
+msgid "Write to me through the contact form"
+msgstr "Escríbeme por el formulario de contacto"
+
+#: templates/lib/_clio.html:20
+msgid "You can write again in a few minutes."
+msgstr "Podrás volver a escribir en unos minutos."
+
+#: templates/lib/_clio.html:21
+msgid "Clio is off for now."
+msgstr "Clio está apagada por ahora."
+
+#: templates/lib/_clio.html:22
+msgid "Sources:"
+msgstr "Fuentes:"
+
+#: templates/lib/_clio.html:26
+msgid "Ask Clio"
+msgstr "Pregunta a Clio"
+
+#: templates/lib/_clio.html:33
+msgid "AI assistant"
+msgstr "Asistente de IA"
+
+#: templates/lib/_clio.html:36
+msgid "New chat"
+msgstr "Nueva conversación"
+
+#: templates/lib/_clio.html:37
+msgid "Close Clio"
+msgstr "Cerrar Clio"
+
+#: templates/lib/_clio.html:41
+msgid "Conversation with Clio"
+msgstr "Conversación con Clio"
+
+#: templates/lib/_clio.html:42
+msgid ""
+"Hi, I’m Clio. Ask me about Nestor’s work: his experience, his cases, the "
+"services he offers or how he works."
+msgstr ""
+"Hola, soy Clio. Pregúntame por el trabajo de Nestor: su experiencia, sus "
+"casos, los servicios que ofrece o cómo trabaja."
+
+#: templates/lib/_clio.html:44
+msgid "Suggested questions"
+msgstr "Preguntas sugeridas"
+
+#: templates/lib/_clio.html:46
+msgid "What stack did this case use?"
+msgstr "¿Qué stack se usó en este caso?"
+
+#: templates/lib/_clio.html:47
+msgid "What was the result?"
+msgstr "¿Cuál fue el resultado?"
+
+#: templates/lib/_clio.html:49
+msgid "Which cases used AI?"
+msgstr "¿Qué casos usaron IA?"
+
+#: templates/lib/_clio.html:50
+msgid "What did he build for the World Bank?"
+msgstr "¿Qué construyó para el Banco Mundial?"
+
+#: templates/lib/_clio.html:52
+msgid "Which cases show this service?"
+msgstr "¿Qué casos muestran este servicio?"
+
+#: templates/lib/_clio.html:53
+msgid "How would a project with him start?"
+msgstr "¿Cómo empezaría un proyecto con él?"
+
+#: templates/lib/_clio.html:55
+msgid "What is BMAD?"
+msgstr "¿Qué es BMAD?"
+
+#: templates/lib/_clio.html:56
+msgid "How does he review the agents’ code?"
+msgstr "¿Cómo revisa el código de los agentes?"
+
+#: templates/lib/_clio.html:58
+msgid "How many years of experience does he have?"
+msgstr "¿Cuántos años de experiencia tiene?"
+
+#: templates/lib/_clio.html:59
+msgid "Which technologies does he know best?"
+msgstr "¿Qué tecnologías domina más?"
+
+#: templates/lib/_clio.html:61
+msgid "What is this post about, in short?"
+msgstr "¿De qué trata este post, en pocas palabras?"
+
+#: templates/lib/_clio.html:62
+msgid "Which case is related to this post?"
+msgstr "¿Qué caso está relacionado con este post?"
+
+#: templates/lib/_clio.html:64
+msgid "What does Nestor do?"
+msgstr "¿A qué se dedica Nestor?"
+
+#: templates/lib/_clio.html:65
+msgid "What has he built?"
+msgstr "¿Qué ha construido?"
+
+#: templates/lib/_clio.html:67
+msgid "Is he available for new projects?"
+msgstr "¿Está disponible para nuevos proyectos?"
+
+#: templates/lib/_clio.html:73
+msgid "Your question"
+msgstr "Tu pregunta"
+
+#: templates/lib/_clio.html:76
+msgid "Ask a question…"
+msgstr "Escribe una pregunta…"
+
+#: templates/lib/_clio.html:77
+msgid "Send"
+msgstr "Enviar"
+
+#: templates/lib/_clio.html:81
+msgid ""
+"Clio is an AI and can get things wrong. Your messages are kept for 90 days:"
+msgstr "Clio es una IA y puede equivocarse. Tus mensajes se guardan 90 días:"
+
+#: templates/lib/_clio.html:84
+msgid "privacy policy"
+msgstr "política de privacidad"
+
+#: templates/lib/_honeypot_field.html:7
 msgid "Leave this field empty"
 msgstr "Deja este campo vacío"
 
-#: .\templates\lib\_main_footer.html:9
+#: templates/lib/_main_footer.html:9
 msgid ""
 "Django, APIs and AI agent-driven development. This is the personal site of "
 "Nestor Bracho, a software engineer who likes to understand how things work."
@@ -1536,153 +1751,118 @@ msgstr ""
 "Nestor Bracho, un ingeniero de software al que le gusta entender cómo "
 "funcionan las cosas."
 
-#: .\templates\lib\_main_footer.html:22
+#: templates/lib/_main_footer.html:22
 msgid "Recent Posts"
 msgstr "Publicaciones recientes"
 
-#: .\templates\lib\_main_footer.html:53 .\templates\lib\_main_navbar.html:13
+#: templates/lib/_main_footer.html:53 templates/lib/_main_navbar.html:13
 msgid "Menu"
 msgstr "Menú"
 
-#: .\templates\lib\_main_footer.html:73
+#: templates/lib/_main_footer.html:73
 msgid "Pages"
 msgstr "Páginas"
 
-#: .\templates\lib\_main_footer.html:76 .\templates\lib\_main_navbar.html:32
-#: .\templates\lib\_site_footer.html:13
+#: templates/lib/_main_footer.html:76 templates/lib/_main_navbar.html:32
+#: templates/lib/_site_footer.html:13
 msgid "About"
 msgstr "Sobre mí"
 
-#: .\templates\lib\_main_footer.html:78 .\templates\lib\_main_navbar.html:35
-#: .\templates\lib\_site_footer.html:12 .\templates\lib\_site_header.html:15
+#: templates/lib/_main_footer.html:78 templates/lib/_main_navbar.html:35
+#: templates/lib/_site_footer.html:12 templates/lib/_site_header.html:16
 msgid "CV"
 msgstr "CV"
 
-#: .\templates\lib\_main_footer.html:82 .\templates\lib\_site_footer.html:14
+#: templates/lib/_main_footer.html:82 templates/lib/_site_footer.html:14
 msgid "Privacy"
 msgstr "Privacidad"
 
-#: .\templates\lib\_main_footer.html:99
+#: templates/lib/_main_footer.html:99
 msgid "Crafted by"
 msgstr "Hecho por"
 
-#: .\templates\lib\_main_meta_seo.html:9
+#: templates/lib/_main_meta_seo.html:9
 #, python-format
 msgid "Nestor Bracho, %(role)s"
 msgstr "Nestor Bracho, %(role)s"
 
-#: .\templates\lib\_main_navbar.html:9 .\templates\lib\_site_header.html:7
+#: templates/lib/_main_navbar.html:9 templates/lib/_site_header.html:7
 msgid "Bracho, home"
 msgstr "Bracho, inicio"
 
-#: .\templates\lib\_main_navbar.html:17 .\templates\lib\_site_header.html:10
+#: templates/lib/_main_navbar.html:17 templates/lib/_site_header.html:10
 msgid "Main menu"
 msgstr "Menú principal"
 
-#: .\templates\lib\_main_navbar.html:48
+#: templates/lib/_main_navbar.html:48
 msgid "Dark mode"
 msgstr "Modo oscuro"
 
-#: .\templates\lib\_main_navbar.html:49
+#: templates/lib/_main_navbar.html:49
 msgid "Enable dark mode"
 msgstr "Activar modo oscuro"
 
-#: .\templates\lib\_main_navbar.html:56
+#: templates/lib/_main_navbar.html:56
 msgid "Enable light mode"
 msgstr "Activar modo claro"
 
-#: .\templates\lib\_main_navbar.html:71
+#: templates/lib/_main_navbar.html:71
 msgid "Language options"
 msgstr "Opciones de idioma"
 
-#: .\templates\lib\_main_navbar.html:73
+#: templates/lib/_main_navbar.html:73
 msgid "Language"
 msgstr "Idioma"
 
-#: .\templates\lib\_main_navbar.html:84
+#: templates/lib/_main_navbar.html:84
 msgid "Spanish"
 msgstr "Español"
 
-#: .\templates\lib\_main_navbar.html:88
+#: templates/lib/_main_navbar.html:88
 msgid "English"
 msgstr "Inglés"
 
-#: .\templates\lib\_main_navbar.html:100
+#: templates/lib/_main_navbar.html:100
 msgid "Search posts..."
 msgstr "Buscar publicación"
 
-#: .\templates\lib\_main_right_sidebar.html:9
-msgid "Stay inspired weekly"
-msgstr "Mantente inspirado semanalmente"
-
-#: .\templates\lib\_main_right_sidebar.html:12
-msgid ""
-"Every Sunday, I deliver actionable tips for\n"
-"                enhancing productivity, practical life advice, and top-notch "
-"insights gathered from\n"
-"                various sources, right to your email inbox."
-msgstr ""
-"Todos los domingos, envío consejos para mejorar la productividad, consejos "
-"prácticos de vida, e información de vanguardia de distintas fuentes, directo "
-"en tu bandeja de entrada."
-
-#: .\templates\lib\_main_right_sidebar.html:21
-msgid "Email address"
-msgstr "Dirección de correo"
-
-#: .\templates\lib\_main_right_sidebar.html:23
-msgid "Your email address..."
-msgstr "Tu correo aquí..."
-
-#: .\templates\lib\_main_right_sidebar.html:25
-msgid "Join Now"
-msgstr "Únete ahora"
-
-#: .\templates\lib\_main_right_sidebar.html:28
-msgid "You will receive an email to confirm your subscription."
-msgstr "Recibirás un correo para confirmar tu suscripción."
-
-#: .\templates\lib\_main_right_sidebar.html:44
+#: templates/lib/_main_right_sidebar.html:44
 msgid "Latest posts"
 msgstr "Últimas publicaciones"
 
-#: .\templates\lib\_main_right_sidebar.html:72
-msgid "Topics"
-msgstr "Temas"
-
-#: .\templates\lib\_search_result_template.html:24
+#: templates/lib/_search_result_template.html:21
 msgid "No posts match your search."
 msgstr "Ninguna publicación coincide con tu búsqueda."
 
-#: .\templates\lib\_search_result_template.html:27
+#: templates/lib/_search_result_template.html:24
 msgid "The search isn't working right now. Please try again later."
 msgstr "La búsqueda no funciona en este momento. Inténtalo de nuevo más tarde."
 
-#: .\templates\lib\_site_footer.html:5
+#: templates/lib/_site_footer.html:5
 msgid "Footer"
 msgstr "Pie"
 
-#: .\templates\lib\_site_header.html:22
+#: templates/lib/_site_header.html:23
 msgid "Switch to English"
 msgstr "Cambiar a inglés"
 
-#: .\templates\lib\_site_header.html:24
+#: templates/lib/_site_header.html:25
 msgid "Switch to Spanish"
 msgstr "Cambiar a español"
 
-#: .\templates\lib\_site_header.html:30
+#: templates/lib/_site_header.html:31
 msgid "Light theme"
 msgstr "Tema claro"
 
-#: .\templates\lib\_site_header.html:30
+#: templates/lib/_site_header.html:31
 msgid "Dark theme"
 msgstr "Tema oscuro"
 
-#: .\templates\site.html:36
+#: templates/site.html:40
 msgid "Messages"
 msgstr "Mensajes"
 
-#: .\usermanager\templates\usermanager\email\confirm_subscription.txt:1
+#: usermanager/templates/usermanager/email/confirm_subscription.txt:1
 #, python-format
 msgid ""
 "Hi!\n"
@@ -1696,7 +1876,7 @@ msgstr ""
 "newsletter de Bracho. Para confirmarlo, abre este enlace en los próximos "
 "%(days)s días:"
 
-#: .\usermanager\templates\usermanager\email\confirm_subscription.txt:7
+#: usermanager/templates/usermanager/email/confirm_subscription.txt:7
 msgid ""
 "If it wasn't you, just ignore this email: unconfirmed addresses never "
 "receive the newsletter."
@@ -1704,7 +1884,7 @@ msgstr ""
 "Si no fuiste tú, ignora este correo: las direcciones sin confirmar nunca "
 "reciben la newsletter."
 
-#: .\usermanager\views.py:36
+#: usermanager/views.py:36
 msgid ""
 "You've tried to subscribe several times in a short time. Please try again "
 "later."
@@ -1712,21 +1892,21 @@ msgstr ""
 "Has intentado suscribirte varias veces en poco tiempo. Inténtalo de nuevo "
 "más tarde."
 
-#: .\usermanager\views.py:48
+#: usermanager/views.py:48
 msgid "We couldn't send you the confirmation email. Please try again later."
 msgstr ""
 "No pudimos enviarte el correo de confirmación. Inténtalo de nuevo más tarde."
 
-#: .\usermanager\views.py:52
+#: usermanager/views.py:52
 msgid "Almost there! Check your inbox and confirm your subscription."
 msgstr "¡Ya casi está! Revisa tu correo y confirma tu suscripción."
 
-#: .\usermanager\views.py:56
+#: usermanager/views.py:56
 msgid ""
 "We were unable to subscribe you to your newsletter. Something went wrong."
 msgstr "No pude suscribirte a tu boletín informativo. Algo salió mal."
 
-#: .\usermanager\views.py:77
+#: usermanager/views.py:77
 msgid ""
 "This confirmation link is invalid or has expired. Subscribe again to get a "
 "new one."
@@ -1734,148 +1914,10 @@ msgstr ""
 "Este enlace de confirmación no es válido o ha caducado. Suscríbete de nuevo "
 "para recibir otro."
 
-#: .\usermanager\views.py:81
+#: usermanager/views.py:81
 msgid "Your subscription is confirmed. Thank you!"
 msgstr "Tu suscripción está confirmada. ¡Gracias!"
 
-#: .\usermanager\views.py:94
+#: usermanager/views.py:94
 msgid "Confirm your subscription to Bracho"
 msgstr "Confirma tu suscripción a Bracho"
-
-#: templates/lib/_clio.html
-msgid "Clio is thinking…"
-msgstr "Clio está pensando…"
-
-#: templates/lib/_clio.html
-msgid "Clio can’t answer right now."
-msgstr "Clio no puede responder ahora mismo."
-
-#: templates/lib/_clio.html
-msgid "Write to me through the contact form"
-msgstr "Escríbeme por el formulario de contacto"
-
-#: templates/lib/_clio.html
-msgid "You can write again in a few minutes."
-msgstr "Podrás volver a escribir en unos minutos."
-
-#: templates/lib/_clio.html
-msgid "Clio is off for now."
-msgstr "Clio está apagada por ahora."
-
-#: templates/lib/_clio.html
-msgid "Ask Clio"
-msgstr "Pregunta a Clio"
-
-#: templates/lib/_clio.html
-msgid "AI assistant"
-msgstr "Asistente de IA"
-
-#: templates/lib/_clio.html
-msgid "New chat"
-msgstr "Nueva conversación"
-
-#: templates/lib/_clio.html
-msgid "Close Clio"
-msgstr "Cerrar Clio"
-
-#: templates/lib/_clio.html
-msgid "Conversation with Clio"
-msgstr "Conversación con Clio"
-
-#: templates/lib/_clio.html
-msgid "Hi, I’m Clio. Ask me about Nestor’s work: his experience, his cases, the services he offers or how he works."
-msgstr "Hola, soy Clio. Pregúntame por el trabajo de Nestor: su experiencia, sus casos, los servicios que ofrece o cómo trabaja."
-
-#: templates/lib/_clio.html
-msgid "Your question"
-msgstr "Tu pregunta"
-
-#: templates/lib/_clio.html
-msgid "Ask a question…"
-msgstr "Escribe una pregunta…"
-
-#: templates/lib/_clio.html
-msgid "Send"
-msgstr "Enviar"
-
-#: templates/lib/_clio.html
-msgid "Clio is an AI and can get things wrong. Your messages are kept for 90 days:"
-msgstr "Clio es una IA y puede equivocarse. Tus mensajes se guardan 90 días:"
-
-#: templates/lib/_clio.html
-msgid "privacy policy"
-msgstr "política de privacidad"
-
-#: templates/lib/_clio.html
-msgid "Sources:"
-msgstr "Fuentes:"
-
-#: templates/lib/_clio.html
-msgid "Suggested questions"
-msgstr "Preguntas sugeridas"
-
-#: templates/lib/_clio.html
-msgid "What stack did this case use?"
-msgstr "¿Qué stack se usó en este caso?"
-
-#: templates/lib/_clio.html
-msgid "What was the result?"
-msgstr "¿Cuál fue el resultado?"
-
-#: templates/lib/_clio.html
-msgid "Which cases used AI?"
-msgstr "¿Qué casos usaron IA?"
-
-#: templates/lib/_clio.html
-msgid "What did he build for the World Bank?"
-msgstr "¿Qué construyó para el Banco Mundial?"
-
-#: templates/lib/_clio.html
-msgid "Which cases show this service?"
-msgstr "¿Qué casos muestran este servicio?"
-
-#: templates/lib/_clio.html
-msgid "How would a project with him start?"
-msgstr "¿Cómo empezaría un proyecto con él?"
-
-#: templates/lib/_clio.html
-msgid "What is BMAD?"
-msgstr "¿Qué es BMAD?"
-
-#: templates/lib/_clio.html
-msgid "How does he review the agents’ code?"
-msgstr "¿Cómo revisa el código de los agentes?"
-
-#: templates/lib/_clio.html
-msgid "How many years of experience does he have?"
-msgstr "¿Cuántos años de experiencia tiene?"
-
-#: templates/lib/_clio.html
-msgid "Which technologies does he know best?"
-msgstr "¿Qué tecnologías domina más?"
-
-#: templates/lib/_clio.html
-msgid "What is this post about, in short?"
-msgstr "¿De qué trata este post, en pocas palabras?"
-
-#: templates/lib/_clio.html
-msgid "Which case is related to this post?"
-msgstr "¿Qué caso está relacionado con este post?"
-
-#: templates/lib/_clio.html
-msgid "What does Nestor do?"
-msgstr "¿A qué se dedica Nestor?"
-
-#: templates/lib/_clio.html
-msgid "What has he built?"
-msgstr "¿Qué ha construido?"
-
-#: templates/lib/_clio.html
-msgid "Is he available for new projects?"
-msgstr "¿Está disponible para nuevos proyectos?"
-
-#~ msgid "Science, storytelling & software, by Nestor Bracho."
-#~ msgstr "Ciencia, historias y software, por Nestor Bracho."
-
-#~ msgid "Designed by"
-#~ msgstr "Diseñado por"

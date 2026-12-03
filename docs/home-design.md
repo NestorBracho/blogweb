@@ -131,7 +131,15 @@ Los rótulos se numeran según los bloques que realmente se pintan, sin saltos.
 
 CV, contacto, about y privacidad pasan al layout base nuevo (cabecera, pie, tokens y tipografía de este documento) sin cambiar su contenido. Sus estilos propios se adaptan lo justo para que no queden restos del theme anterior: titulares en Roboto Mono, esquinas rectas, mismos botones y mismos campos de formulario (borde de 1px `--line-btn`, sin radio, fondo `--bg-alt`).
 
-Las páginas del blog siguen con `templates/base.html` y el theme actual.
+Texto corrido justificado (`text-align: justify` con `hyphens: auto`): párrafos de `.prose` (CV, about, privacidad y cuerpo de los posts), de los bloques de casos, servicios y "Cómo trabajo", respuestas de las FAQ y lecturas relacionadas. Titulares, entradillas, tarjetas, botones, metadatos y citas siguen alineados a la izquierda.
+
+## 7b. Blog
+
+Las páginas del blog (lista, tema y post) usan el mismo layout (`templates/site.html`), con los estilos propios en `static/css/blog.css` hechos solo con los tokens, la tipografía y los componentes de este documento.
+
+- **Lista y tema.** Ruta (`~/home / blog` o `~/blog / tema`), h1 y una línea. En la lista, el buscador (campo como los de los formularios) y, en las dos, los temas como etiquetas de autoría y el enlace al RSS. Los posts en tarjetas en la rejilla de los casos (`auto-fill`, mínimo 320px): portada opcional con línea inferior, metadatos (fecha · minutos), título, descripción y tema. "Cargar más" es el botón secundario; la paginación del tema, también.
+- **Post.** Cabecera como la de un caso: ruta, h1, autoría y metadatos. Columna de lectura de 760px como máximo: portada con borde, "En resumen" en `--bg-alt` con la marca de acento, cuerpo con `.prose` (código sobre fondo oscuro en los dos temas, tablas con líneas de 1px, imágenes que se amplían en un `<dialog>`), y compartir con enlaces de texto. Después, el bloque de servicios de los casos, el post anterior y el siguiente al estilo de "Siguiente caso" y los relacionados como la lista del blog de la portada.
+- Sin sidebar ni etiquetas de colores: los colores de las categorías ya no se usan en la web.
 
 ## 8. Accesibilidad y comportamiento
 

@@ -99,12 +99,12 @@ class PostDetailViewTests(TestCase):
         response = self.get(self.post)
 
         self.assertNotContains(response, 'class="post-image"')
-        # Nor do the cards of its related posts, which have no cover either
-        self.assertContains(response, 'class="article__title"')
-        self.assertNotContains(response, 'src=""')
-        # Nor the previous and next post links
+        # The previous and next post links and the related posts are text alone
         self.assertContains(response, 'class="post__navigation"')
-        self.assertNotContains(response, 'data-src=""')
+        self.assertContains(response, 'class="section blog-related"')
+        # The only empty image is the enlarged image's, which static/js/blog.js fills in
+        self.assertContains(response, 'src=""', count=1)
+        self.assertContains(response, '<dialog class="image-dialog"')
 
     def test_share_links_are_named_in_each_language(self):
         for language, names in [
@@ -115,7 +115,7 @@ class PostDetailViewTests(TestCase):
                 with self.subTest(language=language, name=name):
                     response = self.client.get(reverse_in(language, 'blog:post-detail', slug=self.post.slug))
 
-                    self.assertContains(response, f'title="{name}" aria-label="{name}"')
+                    self.assertContains(response, f'rel="noopener nofollow" aria-label="{name}">')
 
     def test_unpublished_post_is_not_found(self):
         with self.assertLogs('django.request', 'WARNING'):
@@ -204,7 +204,11 @@ class PostDetailViewTests(TestCase):
         ]:
             with self.subTest(language=language):
                 content = self.client.get(reverse_in(language, 'blog:post-detail', slug=self.post.slug)).content
-                block = content.decode().split('<section class="post-services"', 1)[1].split('</section>', 1)[0]
+                block = (
+                    content.decode()
+                    .split('<section class="case-services post-services"', 1)[1]
+                    .split('</section>', 1)[0]
+                )
                 urls = [
                     *(
                         reverse_in(language, 'main:service-detail', slug=slug)
@@ -216,14 +220,15 @@ class PostDetailViewTests(TestCase):
                 self.assertIn(heading, block)
                 self.assertIn(text, block)
                 self.assertEqual(
-                    re.findall(r'<a href="([^"]+)">([^<]+)</a>', block), list(zip(urls, names, strict=True))
+                    re.findall(r'<a class="text-link" href="([^"]+)">([^<]+) <span', block),
+                    list(zip(urls, names, strict=True)),
                 )
 
     def test_the_services_come_after_the_share_links_and_before_the_other_posts(self):
         content = self.get(self.post).content.decode()
 
-        self.assertLess(content.index('<div class="share">'), content.index('class="post-services"'))
-        self.assertLess(content.index('class="post-services"'), content.index('class="post__navigation"'))
+        self.assertLess(content.index('<div class="share">'), content.index('post-services"'))
+        self.assertLess(content.index('post-services"'), content.index('class="post__navigation"'))
 
     def test_body_is_rendered_from_markdown(self):
         body = 'Some **bold** text\n\n<script>alert("hi")</script>'
@@ -255,10 +260,10 @@ class CategoryDetailViewTests(TestCase):
         def get(category, language):
             return self.client.get(reverse_in(language, 'blog:category-detail', slug=category.slug))
 
-        self.assertContains(get(one, 'en'), 'A collection of <span>1 post</span>')
-        self.assertContains(get(two, 'en'), 'A collection of <span>2 posts</span>')
-        self.assertContains(get(one, 'es'), 'Una colección de <span>1 publicación</span>')
-        self.assertContains(get(two, 'es'), 'Una colección de <span>2 publicaciones</span>')
+        self.assertContains(get(one, 'en'), 'A collection of 1 post</p>')
+        self.assertContains(get(two, 'en'), 'A collection of 2 posts</p>')
+        self.assertContains(get(one, 'es'), 'Una colección de 1 publicación</p>')
+        self.assertContains(get(two, 'es'), 'Una colección de 2 publicaciones</p>')
 
     def test_long_categories_are_paginated(self):
         category = create_category()
@@ -283,7 +288,7 @@ class CategoryDetailViewTests(TestCase):
         response = self.client.get(category.get_absolute_url())
 
         self.assertContains(response, '<h1', count=1)
-        self.assertContains(response, '<h1 class="tag__title">Rust</h1>')
+        self.assertContains(response, '<h1 class="blog-head__title" id="topic-title">Rust</h1>')
 
     def test_cards_of_posts_without_a_cover_have_no_image(self):
         category = create_category()
@@ -354,18 +359,19 @@ class PostListTests(TestCase):
         response = self.client.get(reverse_in('es', 'blog:post-list'))
 
         self.assertEqual(self.titles(response), ['Post 0', 'Post 1', 'Post 2', 'Post 3'])
-        self.assertContains(response, 'grid__post', count=4)
+        self.assertContains(response, '<h2 class="post-card__title"><a href="/es/post/', count=4)
         self.assertContains(response, self.post_link('es', 3))
         self.assertNotContains(response, self.post_link('es', 4))
         self.assertNotContains(response, 'href="/es/post/draft"')
-        # With the sidebar that used to be on the home
-        self.assertContains(response, '<aside class="sidebar">')
+        # With the topics and the feed, where the theme had a sidebar
+        self.assertContains(response, '<div class="blog-topics">')
+        self.assertContains(response, f'href="{reverse_in("es", "blog:feed")}">RSS</a>')
 
     def test_is_a_page_of_its_own_in_each_language(self):
         spanish = self.client.get(reverse_in('es', 'blog:post-list'))
         english = self.client.get(reverse_in('en', 'blog:post-list'))
 
-        self.assertContains(spanish, '<h1 class="section__title">')
+        self.assertContains(spanish, '<h1 class="blog-head__title" id="blog-title">')
         self.assertContains(spanish, '<title>Blog - Nestor Bracho</title>')
         self.assertContains(english, '<title>Blog - Nestor Bracho</title>')
         self.assertContains(spanish, '<link rel="canonical" href="http://testserver/es/blog/">')
@@ -406,13 +412,13 @@ class PostListTests(TestCase):
 
         self.assertContains(blog, f'hx-get="{reverse_in("es", "blog:more-posts")}?page=2"')
         self.assertContains(blog, 'hx-target="#posts-container"')
-        self.assertContains(blog, '<div id="posts-container" class="row grid">')
+        self.assertContains(blog, '<div id="posts-container" class="post-grid">')
         self.assertEqual(self.titles(more), ['Post 4', 'Post 5', 'Post 6', 'Post 7'])
         self.assertNotContains(more, '<html')
         # In the language of the page that asked
         self.assertContains(more, self.post_link('es', 4))
         # The block with the next link takes the place of the one that asked, and is empty after the last page
-        self.assertContains(more, '<div id="posts-load-more" class="pagination animate" hx-swap-oob="true">')
+        self.assertContains(more, '<div id="posts-load-more" class="blog-more" hx-swap-oob="true">')
         self.assertContains(more, f'hx-get="{reverse_in("es", "blog:more-posts")}?page=3"')
         self.assertNotContains(last, 'load-more-posts')
         # A piece of a page: search engines index the list's own pages instead
@@ -424,8 +430,10 @@ class PostListTests(TestCase):
         spanish = self.client.get(reverse_in('es', 'blog:post-list'))
         english = self.client.get(reverse_in('en', 'blog:post-list'))
 
-        self.assertContains(spanish, '<p class="load-more-error" role="alert" hidden>No se pudieron cargar')
-        self.assertContains(english, '<p class="load-more-error" role="alert" hidden>The posts couldn\'t be loaded.')
+        self.assertContains(spanish, 'class="form__error load-more-error" role="alert" hidden>No se pudieron cargar')
+        self.assertContains(
+            english, 'class="form__error load-more-error" role="alert" hidden>The posts couldn\'t be loaded.'
+        )
 
     def test_scripts_are_files_of_the_site(self):
         response = self.client.get(reverse_in('en', 'blog:post-list'))
@@ -444,23 +452,25 @@ class PostListTests(TestCase):
                 home = self.client.get(reverse_in(language, 'main:index'))
                 listing = self.client.get(blog)
 
-                # The main site's header and footer
+                # The main site's header and footer, which the blog shares
                 self.assertContains(home, f'<a class="site-nav__link" href="{blog}">')
-                footer = re.search(r'<nav class="site-footer__nav"[^>]*>(.*?)</nav>', home.content.decode(), re.DOTALL)
-                self.assertIn(f'<a href="{blog}">', footer.group(1))
-                self.assertContains(listing, f'<a href="{blog}" class="nav__link active-link">')
-                self.assertContains(listing, f'<a class="footer-nav__link" href="{blog}">')
+                for page in [home, listing]:
+                    footer = re.search(
+                        r'<nav class="site-footer__nav"[^>]*>(.*?)</nav>', page.content.decode(), re.DOTALL
+                    )
+                    self.assertIn(f'<a href="{blog}">', footer.group(1))
+                self.assertContains(listing, f'<a class="site-nav__link is-current" href="{blog}" aria-current="page">')
 
     def test_the_heading_is_blog(self):
         for language in ['en', 'es']:
             with self.subTest(language=language):
                 response = self.client.get(reverse_in(language, 'blog:post-list'))
 
-                self.assertContains(response, '<h1 class="section__title">Blog</h1>')
+                self.assertContains(response, '<h1 class="blog-head__title" id="blog-title">Blog</h1>')
                 self.assertContains(response, '<h1', count=1)
 
 
-class SidebarTests(TestCase):
+class TopicsTests(TestCase):
     def test_lists_only_categories_with_published_posts(self):
         published = create_category('published-topic')
         create_post('Published', category=published)
@@ -471,21 +481,6 @@ class SidebarTests(TestCase):
 
         # The data migrations' categories have no posts here, so only one is left
         self.assertEqual(list(response.context['categories']), [published])
-
-    def test_sidebar_and_footer_share_the_latest_posts(self):
-        # More than the blog's first page shows, or the sidebar leaves them out
-        for number in range(5):
-            create_post(f'Post {number}', days_ago=number)
-        create_post('Draft', is_published=False)
-
-        # A blog page that lists none of them: a category whose only post is older
-        create_post('Old one', days_ago=30, category=create_category('old-topic'))
-        response = self.client.get(reverse_in('en', 'blog:category-detail', slug='old-topic'))
-
-        latest = [post.title_en for post in response.context['latest_posts']]
-        self.assertEqual(latest, ['Post 0', 'Post 1', 'Post 2'])
-        # Same posts in both lists: the title's link in each (they have no cover, so no image links)
-        self.assertContains(response, f'href="{reverse_in("en", "blog:post-detail", slug="post-0")}"', count=2)
 
 
 class CategoryDeletionTests(TestCase):
@@ -917,9 +912,6 @@ class CoverSizesTests(TemporaryMediaMixin, TestCase):
 
     def test_pages_show_the_size_each_place_needs(self):
         post = create_post('Covered', cover=image_file(), category=create_category())
-        # Enough older posts for the sidebar to list the latest ones
-        for number in range(4):
-            create_post(f'Older {number}', days_ago=number + 1)
 
         post_page = self.client.get(post.get_absolute_url())
         category_page = self.client.get(post.category.get_absolute_url())
@@ -928,7 +920,6 @@ class CoverSizesTests(TemporaryMediaMixin, TestCase):
         urls = post.cover_urls
         self.assertContains(post_page, f'src="{urls["post"]}"')
         self.assertContains(post_page, f'<meta property="og:image" content="http://testserver{urls["social"]}">')
-        self.assertContains(post_page, f'src="{urls["thumb"]}"')  # the sidebar's latest posts
         self.assertContains(category_page, f'<img src="{urls["card"]}"')
         self.assertContains(blog, f'<img src="{urls["card"]}"')
 
@@ -1777,7 +1768,7 @@ class PostSummaryTests(TestCase):
 
                 self.assertContains(response, f'id="post-summary-title">{title}</h2>')
                 self.assertContains(response, f'<p class="post-summary__text">{text}</p>')
-                self.assertLess(content.index('class="post-summary"'), content.index('class="post__content"'))
+                self.assertLess(content.index('class="post-summary"'), content.index('class="post__content'))
                 self.assertEqual(structured_data_of_type(response, 'BlogPosting')['abstract'], text)
 
     def test_a_post_without_one_shows_no_block(self):

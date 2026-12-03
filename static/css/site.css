@@ -1,7 +1,7 @@
 /*
  * The main site's stylesheet (templates/site.html): home, cases, CV, contact, about and privacy. The design is
- * docs/home-design.md, with docs/design/*.html as the visual reference. The blog keeps the Coderon theme
- * (css/main.css), so nothing here leaks into it and nothing of it is loaded here.
+ * docs/home-design.md, with docs/design/*.html as the visual reference. The blog uses it too, with css/blog.css on
+ * top. The Coderon theme (css/main.css) is only left on the 500 page, and nothing of it is loaded here.
  *
  * Terminal, plain and precise: square corners, no shadows, gradients or animations. Hierarchy comes from type,
  * 1px lines and space. The accent colour only marks things (wordmark cursor, section labels, the profile card, the
@@ -1275,6 +1275,28 @@ a:hover {
     font-family: var(--mono);
     font-size: 0.9em;
     color: var(--text);
+}
+
+/*
+ * Running text is justified: the paragraphs of the CV, about, privacy and the posts (.prose), of the case, service
+ * and How I work blocks, and the FAQ's answers and related reading. Headings, ledes, cards, buttons and metadata keep
+ * their ragged right. Hyphenation (in the page's lang) keeps the spaces between words even on narrow screens.
+ */
+.prose p,
+.prose li,
+.case-block__content p,
+.faq__answer,
+.reading__text {
+    text-align: justify;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+}
+
+/* Quotes are set in Roboto Mono, whose fixed widths leave wide gaps when stretched */
+.prose blockquote p {
+    text-align: left;
+    -webkit-hyphens: manual;
+    hyphens: manual;
 }
 
 /* Contact page: the form beside the photo, stacked on narrow screens */

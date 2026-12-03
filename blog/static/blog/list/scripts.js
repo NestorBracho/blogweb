@@ -20,7 +20,8 @@ document.body.addEventListener('htmx:beforeRequest', function (event) {
         return;
     }
     const button = event.detail.elt;
-    button.classList.add('button--loading');
+    button.classList.add('is-loading');
+    button.setAttribute('aria-busy', 'true');
     button.parentElement.querySelector('.load-more-error').hidden = true;
     firstNewPost = posts.children.length;
 });
@@ -31,13 +32,14 @@ document.body.addEventListener('htmx:afterRequest', function (event) {
         return;
     }
     const button = event.detail.elt;
-    button.classList.remove('button--loading');
+    button.classList.remove('is-loading');
+    button.removeAttribute('aria-busy');
     button.parentElement.querySelector('.load-more-error').hidden = false;
 });
 
 posts.addEventListener('htmx:afterSettle', function () {
     const post = posts.children[firstNewPost];
     if (post) {
-        post.querySelector('.article__title a').focus();
+        post.querySelector('.post-card__title a').focus();
     }
 });

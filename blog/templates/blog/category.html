@@ -1,52 +1,48 @@
-{% extends 'base.html' %}
-{% load i18n static main_tags l10n %}
+{% extends 'site.html' %}
+{% load i18n static %}
+
+{# A topic's posts: the blog list's look (static/css/blog.css), paginated with plain links #}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/blog.css' %}">
+{% endblock %}
 
 {% block content %}
-    <section class="section tags">
-        <div class="container">
-            <div class="row">
+<section class="blog-head" aria-labelledby="topic-title">
+    <div class="container blog-head__inner">
+        <nav class="breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
+            <a href="{% url 'blog:post-list' %}"><span aria-hidden="true">~/</span>blog</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{{ category.slug }}</span>
+        </nav>
+        <h1 class="blog-head__title" id="topic-title">{{ category.name }}</h1>
+        <p class="blog-head__lede">{% blocktranslate trimmed count counter=paginator.count %}
+            A collection of {{ counter }} post
+        {% plural %}
+            A collection of {{ counter }} posts
+        {% endblocktranslate %}</p>
 
-                <div class="col col-8 col-d-12">
+        {% include 'blog/_lib/_topics.html' %}
+    </div>
+</section>
 
-
-                    <div class="tags__inner">
-                        <div class="tag__info">
-                            <div class="tag__info__box">
-                                <h1 class="tag__title">{{ category.name }}</h1>
-                                <p class="tag__description">{% blocktranslate trimmed count counter=paginator.count %}
-                                    A collection of <span>{{ counter }} post</span>
-                                {% plural %}
-                                    A collection of <span>{{ counter }} posts</span>
-                                {% endblocktranslate %}</p>
-                            </div>
-                        </div>
-                        {# Empty categories are a 404 (CategoryDetailView), so there is always at least one post #}
-                        <div class="row">
-                            {% for post in post_list %}
-                                {% include 'blog/_lib/_article_card.html' with card_class='col col-6 col-t-12 grid__post animate' %}
-                            {% endfor %}
-                        </div>
-
-                        {% if is_paginated %}
-                            <nav class="pagination" aria-label="{% translate 'More posts' %}" style="display: flex; justify-content: center; gap: 12px; margin-top: 32px;">
-                                {% if page_obj.has_previous %}
-                                    <a class="button button--secondary" href="?page={{ page_obj.previous_page_number }}" rel="prev">{% translate 'Newer posts' %}</a>
-                                {% endif %}
-                                {% if page_obj.has_next %}
-                                    <a class="button button--primary" href="?page={{ page_obj.next_page_number }}" rel="next">{% translate 'Older posts' %}</a>
-                                {% endif %}
-                            </nav>
-                        {% endif %}
-                    </div>
-
-
-                </div>
-
-                <div class="col col-4 col-d-12">
-                    {% include 'lib/_main_right_sidebar.html' %}
-                </div>
-
-            </div>
+<section class="blog-posts" aria-labelledby="topic-title">
+    <div class="container">
+        {# Empty categories are a 404 (CategoryDetailView), so there is always at least one post #}
+        <div class="post-grid">
+            {% include 'blog/_lib/_post_grid.html' %}
         </div>
-    </section>
+
+        {% if is_paginated %}
+            <nav class="buttons blog-more" aria-label="{% translate 'More posts' %}">
+                {% if page_obj.has_previous %}
+                    <a class="button" href="?page={{ page_obj.previous_page_number }}" rel="prev"><span class="arrow" aria-hidden="true">←</span> {% translate 'Newer posts' %}</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <a class="button" href="?page={{ page_obj.next_page_number }}" rel="next">{% translate 'Older posts' %} <span class="arrow" aria-hidden="true">→</span></a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </div>
+</section>
 {% endblock %}

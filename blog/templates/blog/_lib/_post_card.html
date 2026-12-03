@@ -1,0 +1,24 @@
+{% load i18n main_tags %}
+{% comment %}
+    A post in the blog's list, a topic's page and "Load more": the site's card (static/css/blog.css), with the cover on
+    top when the post has one. static/js/search.js builds the same card from templates/lib/_search_result_template.html.
+{% endcomment %}
+<article class="post-card">
+    {% if post.cover %}
+        <a class="post-card__image" href="{{ post.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+            <img src="{{ post.cover_urls.card }}" alt="" width="824" height="618" loading="lazy" decoding="async">
+        </a>
+    {% endif %}
+    <div class="post-card__body">
+        <p class="meta post-card__meta">
+            <time datetime="{{ post.published_at|iso8601 }}">{{ post.published_at|localized_date }}</time>
+            <span aria-hidden="true">·</span>
+            <span>{{ post.read_time }} {% translate 'min read' %}</span>
+        </p>
+        <h2 class="post-card__title"><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
+        {% if post.description %}<p class="post-card__excerpt">{{ post.description }}</p>{% endif %}
+        {% if post.category %}
+            <a class="tag post-card__tag" href="{{ post.category.get_absolute_url }}">{{ post.category.name }}</a>
+        {% endif %}
+    </div>
+</article>

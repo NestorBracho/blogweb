@@ -1,5 +1,11 @@
-{% extends 'base.html' %}
+{% extends 'site.html' %}
 {% load i18n static main_tags l10n %}
+
+{% comment %}
+    A post, on the main site's layout and look (static/css/blog.css): the head like a case's, the body as running
+    text, then sharing, the services, the older and newer posts and the related ones. static/js/blog.js enlarges the
+    body's images and adds a copy button to its code.
+{% endcomment %}
 
 {% block meta_seo %}
 {{ block.super }}
@@ -7,151 +13,133 @@
 <meta property="article:modified_time" content="{{ object.content_modified|iso8601 }}">
 {% endblock %}
 
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/pygments.css' %}">
+    <link rel="stylesheet" href="{% static 'css/blog.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/blog.js' %}" defer></script>
+{% endblock %}
+
 {% block content %}
-    <div class="container">
+<article class="post" aria-labelledby="post-title">
+    <header class="post-hero">
+        <div class="container post-hero__inner">
+            <nav class="breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
+                <a href="{% url 'blog:post-list' %}"><span aria-hidden="true">~/</span>blog</a>
+                {% if object.category %}
+                    <span aria-hidden="true">/</span>
+                    <a href="{{ object.category.get_absolute_url }}">{{ object.category.slug }}</a>
+                {% endif %}
+            </nav>
 
-        <div class="row">
-            <div class="col col-8 col-d-12">
+            <h1 class="post-hero__title" id="post-title">{{ object.title }}</h1>
 
-                <div class="post-head">
-
-                    {% if object.cover %}
-                        {# The sizes blog/covers.py makes, all 4:3: this place's (twice 856x642) and, for phones, the cards' #}
-                        <div class="post-image">
-                            <img class="lazy loaded" alt="{{  object.description }}" data-ll-status="loaded"
-                                 src="{{ object.cover_urls.post }}" width="1712" height="1284" fetchpriority="high"
-                                 srcset="{{ object.cover_urls.card }} 824w, {{ object.cover_urls.post }} 1712w"
-                                 sizes="(max-width: 576px) 100vw, 856px">
-                        </div>
+            {# Who wrote it and when its content last changed: Post.shows_updated_date #}
+            <div class="post-meta">
+                <p class="post-byline">
+                    <a class="post-meta__author" href="{% url 'main:about' %}" rel="author">Nestor Bracho</a>
+                    <span class="post-byline__credential">{% blocktranslate trimmed with role=owner.role years=owner.years %}
+                        {{ role }} · more than {{ years }} years with Python and Django
+                    {% endblocktranslate %}</span>
+                </p>
+                <p class="meta">
+                    <time class="post-date" datetime="{{ object.published_at|iso8601 }}">{{ object.published_at|localized_date }}</time>
+                    <span aria-hidden="true">·</span>
+                    <span class="post-minutes">{{ object.read_time }} {% translate 'min read' %}</span>
+                    {% if object.shows_updated_date %}
+                        <span aria-hidden="true">·</span>
+                        <span class="post-updated">{% translate 'Updated' context 'post update date' %} <time datetime="{{ object.content_updated|iso8601 }}">{{ object.content_updated|localized_date }}</time></span>
                     {% endif %}
-
-
-                    <div class="post-info">
-
-                        {% if object.category %}
-                            <div class="post-tags">
-                                <a href="{{ object.category.get_absolute_url }}" class="post-tag" style="background: {{ object.category.color }};">{{ object.category.name }}</a>
-                            </div>
-                        {% endif %}
-
-                        <h1 class="post-title">{{ object.title }}</h1>
-
-                        {# Who wrote it and when its content last changed: Post.shows_updated_date #}
-                        <div class="post-meta">
-                            <div class="post-meta__content">
-                                <p class="post-byline">
-                                    <a class="post-meta__author" href="{% url 'main:about' %}" rel="author">Nestor Bracho</a>
-                                    <span class="post-byline__credential">{% blocktranslate trimmed with role=owner.role years=owner.years %}
-                                        {{ role }} · more than {{ years }} years with Python and Django
-                                    {% endblocktranslate %}</span>
-                                </p>
-                                <div class="post-meta__bottom">
-                                    <time class="post-date" datetime="{{ object.published_at|iso8601 }}">{{  object.published_at|localized_date }}</time>
-                                    –
-                                    <span class="post-minutes">
-                                        {{ object.read_time }} {% translate 'min read' %}
-                                    </span>
-                                    {% if object.shows_updated_date %}
-                                        · <span class="post-updated">{% translate 'Updated' context 'post update date' %} <time datetime="{{ object.content_updated|iso8601 }}">{{ object.content_updated|localized_date }}</time></span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                <article class="post">
-                    {% with summary=object.summary %}{% if summary %}
-                        <section class="post-summary" aria-labelledby="post-summary-title">
-                            <h2 class="post-summary__title" id="post-summary-title">{% translate 'In short' %}</h2>
-                            <p class="post-summary__text">{{ summary }}</p>
-                        </section>
-                    {% endif %}{% endwith %}
-                    <div class="post__content">
-
-                        {{ post.rendered_body }}
-
-                    </div>
-                </article>
-
-                {% absolute_uri object.get_absolute_url as post_url %}
-                {% blocktranslate asvar share_on_linkedin with network='LinkedIn' %}Share on {{ network }}{% endblocktranslate %}
-                {% blocktranslate asvar share_on_x with network='X' %}Share on {{ network }}{% endblocktranslate %}
-                {% blocktranslate asvar share_on_facebook with network='Facebook' %}Share on {{ network }}{% endblocktranslate %}
-                <div class="share">
-                    <div class="share__title">{% translate 'Share this' %}:</div>
-                    <ul class="share__list list-reset">
-                        <li class="share__item">
-                            <a class="share__link share__linkedin"
-                               href="https://www.linkedin.com/sharing/share-offsite/?url={{ post_url|urlencode:'' }}"
-                               target="_blank" rel="noopener nofollow" title="{{ share_on_linkedin }}" aria-label="{{ share_on_linkedin }}"><i aria-hidden="true" class="fa-brands fa-linkedin-in"></i></a>
-                        </li>
-                        <li class="share__item">
-                            <a class="share__link share__twitter"
-                               href="https://twitter.com/intent/tweet?text={{ object.title|urlencode:'' }}&amp;url={{ post_url|urlencode:'' }}"
-                               target="_blank" rel="noopener nofollow" title="{{ share_on_x }}" aria-label="{{ share_on_x }}"><i aria-hidden="true" class="fa-brands fa-x-twitter"></i></a>
-                        </li>
-                        <li class="share__item">
-                            <a class="share__link share__facebook"
-                               href="https://www.facebook.com/sharer/sharer.php?u={{ post_url|urlencode:'' }}"
-                               target="_blank" rel="noopener nofollow" title="{{ share_on_facebook }}" aria-label="{{ share_on_facebook }}"><i aria-hidden="true" class="fa-brands fa-facebook-f"></i></a>
-                        </li>
-                    </ul>
-                </div>
-
-                {% include 'blog/_lib/_post_services.html' %}
-
-                {% if previous_post or next_post %}
-                    <div class="post__navigation">
-                        {% if previous_post %}
-                            <div class="post__prev">
-                                {% if previous_post.cover %}
-                                <a href="{{ previous_post.get_absolute_url }}" class="prev__image">
-                                    <img class="lazy" data-src="{{ previous_post.cover_urls.thumb }}" alt="{{ previous_post.title }}">
-                                </a>
-                                {% endif %}
-                                <div class="prev__box">
-                                    <span class="post__nav__prev">{% translate 'Older post' %}</span>
-                                    <h2 class="post__nav__title"><a href="{{ previous_post.get_absolute_url }}">{{ previous_post.title }}</a></h2>
-                                </div>
-                            </div>
-                        {% endif %}
-                        {% if next_post %}
-                            <div class="post__next">
-                                <div class="next__box">
-                                    <span class="post__nav__next">{% translate 'Newer post' %}</span>
-                                    <h2 class="post__nav__title"><a href="{{ next_post.get_absolute_url }}">{{ next_post.title }}</a></h2>
-                                </div>
-                                {% if next_post.cover %}
-                                <a href="{{ next_post.get_absolute_url }}" class="next__image">
-                                    <img class="lazy" data-src="{{ next_post.cover_urls.thumb }}" alt="{{ next_post.title }}">
-                                </a>
-                                {% endif %}
-                            </div>
-                        {% endif %}
-                    </div>
-                {% endif %}
-
-                {% if related_posts %}
-                    <div class="related-posts is-related">
-                        <div class="section__info">
-                            <div class="section__head">
-                                <h2 class="section__title">{% translate 'Related' %}</h2>
-                            </div>
-                        </div>
-                        <div class="view-list">
-                            {% for related_post in related_posts %}
-                                {% include 'blog/_lib/_article_card.html' with post=related_post card_class='article--flexible' %}
-                            {% endfor %}
-                        </div>
-                    </div>
-                {% endif %}
+                </p>
             </div>
+        </div>
+    </header>
 
-            <div class="col col-4 col-d-12">
-                {% include 'lib/_main_right_sidebar.html' %}
+    <div class="container post-body">
+        {% if object.cover %}
+            {# The sizes blog/covers.py makes, all 4:3: this place's (twice 856x642) and, for phones, the cards' #}
+            <figure class="post-image">
+                <img src="{{ object.cover_urls.post }}" width="1712" height="1284" fetchpriority="high"
+                     alt="{{ object.description }}" srcset="{{ object.cover_urls.card }} 824w, {{ object.cover_urls.post }} 1712w"
+                     sizes="(max-width: 576px) 100vw, 760px">
+            </figure>
+        {% endif %}
+
+        {% with summary=object.summary %}{% if summary %}
+            <section class="post-summary" aria-labelledby="post-summary-title">
+                <h2 class="post-summary__title" id="post-summary-title">{% translate 'In short' %}</h2>
+                <p class="post-summary__text">{{ summary }}</p>
+            </section>
+        {% endif %}{% endwith %}
+
+        <div class="post__content prose" data-enlarge-label="{% translate 'Enlarge image' %}"
+             data-copy-label="{% translate 'Copy' %}" data-copied-label="{% translate 'Copied' %}"
+             data-copy-name="{% translate 'Copy code to clipboard' %}">
+            {{ post.rendered_body }}
+        </div>
+
+        {% absolute_uri object.get_absolute_url as post_url %}
+        {% blocktranslate asvar share_on_linkedin with network='LinkedIn' %}Share on {{ network }}{% endblocktranslate %}
+        {% blocktranslate asvar share_on_x with network='X' %}Share on {{ network }}{% endblocktranslate %}
+        {% blocktranslate asvar share_on_facebook with network='Facebook' %}Share on {{ network }}{% endblocktranslate %}
+        <div class="share">
+            <span class="meta">{% translate 'Share this' %}</span>
+            <div class="links links--mono">
+                <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ post_url|urlencode:'' }}"
+                   target="_blank" rel="noopener nofollow" aria-label="{{ share_on_linkedin }}">LinkedIn <span class="arrow" aria-hidden="true">↗</span></a>
+                <a href="https://twitter.com/intent/tweet?text={{ object.title|urlencode:'' }}&amp;url={{ post_url|urlencode:'' }}"
+                   target="_blank" rel="noopener nofollow" aria-label="{{ share_on_x }}">X <span class="arrow" aria-hidden="true">↗</span></a>
+                <a href="https://www.facebook.com/sharer/sharer.php?u={{ post_url|urlencode:'' }}"
+                   target="_blank" rel="noopener nofollow" aria-label="{{ share_on_facebook }}">Facebook <span class="arrow" aria-hidden="true">↗</span></a>
             </div>
         </div>
     </div>
+</article>
+
+{% include 'blog/_lib/_post_services.html' %}
+
+{% if previous_post or next_post %}
+    <nav class="post__navigation" aria-label="{% translate 'More posts' %}">
+        <div class="container post__navigation__inner">
+            {% if previous_post %}
+                <a class="next-case__link post__prev" href="{{ previous_post.get_absolute_url }}" rel="prev">
+                    <span class="arrow" aria-hidden="true">←</span>
+                    <span class="next-case__text">
+                        <span class="meta">{% translate 'Older post' %}</span>
+                        <span class="next-case__title">{{ previous_post.title }}</span>
+                    </span>
+                </a>
+            {% endif %}
+            {% if next_post %}
+                <a class="next-case__link post__next" href="{{ next_post.get_absolute_url }}" rel="next">
+                    <span class="next-case__text">
+                        <span class="meta">{% translate 'Newer post' %}</span>
+                        <span class="next-case__title">{{ next_post.title }}</span>
+                    </span>
+                    <span class="arrow" aria-hidden="true">→</span>
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+{% endif %}
+
+{% if related_posts %}
+    <section class="section blog-related" aria-labelledby="related-title">
+        <div class="container">
+            <h2 class="blog-teaser__title" id="related-title">{% translate 'Related' %}</h2>
+            <ul class="post-rows">
+                {% for related_post in related_posts %}
+                    <li><a href="{{ related_post.get_absolute_url }}"><span>{{ related_post.title }}</span><time class="meta" datetime="{{ related_post.published_at|iso8601 }}">{{ related_post.published_at|localized_date }}</time></a></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+{% endif %}
+
+<dialog class="image-dialog" aria-label="{% translate 'Enlarged image' %}">
+    <form method="dialog"><button class="image-dialog__close site-nav__control" type="submit">{% translate 'Close' %} <span aria-hidden="true">×</span></button></form>
+    <img src="" alt="">
+</dialog>
 {% endblock %}

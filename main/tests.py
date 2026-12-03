@@ -2451,6 +2451,27 @@ class ServiceReadingTests(TestCase):
         self.assertNotContains(response, 'class="case-block__content reading"')
 
 
+class HowIWorkReferencesTests(TestCase):
+    """How I work links the tools it names to their own sources, as the CRM post does."""
+
+    def test_links_claude_code_and_bmad_with_a_line_each(self):
+        for language, label, names in [
+            ('en', '03 / References', ['Claude Code documentation', 'BMAD Method on GitHub']),
+            ('es', '03 / Referencias', ['Documentación de Claude Code', 'El método BMAD en GitHub']),
+        ]:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:how-i-work'))
+
+                self.assertIn(label, case_labels(response))
+                for name, url in zip(
+                    names,
+                    ['https://code.claude.com/docs/en/overview', 'https://github.com/bmad-code-org/BMAD-METHOD'],
+                    strict=True,
+                ):
+                    self.assertContains(response, f'<a class="text-link" href="{url}" rel="noopener">{name} ')
+                self.assertContains(response, '<p class="reading__text">', count=2)
+
+
 class ServicePagesProofTests(TestCase):
     """CAP-3: the pages lead to the cases, to How I work and to contact."""
 

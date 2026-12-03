@@ -159,6 +159,36 @@ def how_i_work_faq():
     return [Question(str(item.question), str(item.answer)) for item in HOW_I_WORK_FAQ]
 
 
+@dataclass(frozen=True)
+class Reference:
+    """An outside source a page names, linked: what it is and what it is for here."""
+
+    name: str
+    url: str
+    description: str
+
+
+# The tools the method is built on, linked to their own sources, as the CRM post does: the page names them, and
+# readers and AI assistants can check them there
+HOW_I_WORK_REFERENCES = (
+    Reference(
+        _('Claude Code documentation'),
+        'https://code.claude.com/docs/en/overview',
+        _("Anthropic's agentic coding tool: the agents I plan, implement and review with."),
+    ),
+    Reference(
+        _('BMAD Method on GitHub'),
+        'https://github.com/bmad-code-org/BMAD-METHOD',
+        _('The open-source method behind the specification: brief, PRD, architecture, epics, stories and agent roles.'),
+    ),
+)
+
+
+def how_i_work_references():
+    """The How I work references in the page's language."""
+    return [Reference(str(item.name), item.url, str(item.description)) for item in HOW_I_WORK_REFERENCES]
+
+
 # The cases index (main:cases), from the phase 2b copy; its H1 is the home's cases title
 CASES_INDEX_TITLE = _('Django and Python case studies · Nestor Bracho')
 CASES_INDEX_DESCRIPTION = _(

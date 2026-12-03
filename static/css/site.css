@@ -1063,6 +1063,20 @@ a:hover {
 }
 
 /* The services a case proves, between its body and the next case: the label, then a link to each */
+/* A service's "Related reading" (main/templates/main/service.html): each post's title, linked, and its description */
+.reading {
+    display: grid;
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.reading__text {
+    margin: 6px 0 0;
+    color: var(--text-2);
+}
+
 .case-services {
     padding: 32px 0;
     border-top: 1px solid var(--line);

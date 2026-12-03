@@ -81,8 +81,8 @@
 
 /*
  * The list's photo, beside the title, the line and the search once the posts take three columns: 3 x 320px cards and
- * two 24px gaps in a container with 32px sides make 1072px. A background, so smaller screens never download it. One
- * colour, the page's blues (a gradient map baked into the files).
+ * two 24px gaps in a container with 32px sides make 1072px. A background, so smaller screens never download it. In
+ * its own colours: its blues and neon pinks go with the page.
  */
 
 .blog-head__photo {

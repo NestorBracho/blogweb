@@ -24,6 +24,7 @@ from django.views.defaults import server_error
 
 from blog.covers import SOCIAL_SIZE
 from blog.listing import POSTS_PAGE_SIZE
+from blog.models import Post
 from config.context_processors import years_of_experience
 from config.middleware import ContentSecurityPolicyMiddleware
 from config.testing import (
@@ -2338,6 +2339,54 @@ class ServicePagesContentTests(TestCase):
 
                 main = [] if name == 'main:how-i-work' else ['Service']
                 self.assertEqual([block['@type'] for block in blocks], [*main, 'FAQPage', 'BreadcrumbList'])
+
+
+class ServiceReadingTests(TestCase):
+    """A service's "Related reading": the posts that go deeper into what it does, after its cases."""
+
+    def create_posts(self, slugs, **fields):
+        # Saved posts take their slug from the English title
+        return {slug: create_post(slug.replace('-', ' '), description_en=f'About {slug}', **fields) for slug in slugs}
+
+    def test_links_its_posts_in_order_with_their_description(self):
+        slugs = services.get_service('django-backend').posts
+        posts = self.create_posts(slugs)
+        for language, label in [('en', 'Related reading'), ('es', 'Lecturas relacionadas')]:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:service-detail', slug='django-backend'))
+                content = response.content.decode()
+
+                self.assertIn(label, [block.split(' / ')[1] for block in case_labels(response)])
+                links = [reverse_in(language, 'blog:post-detail', slug=posts[slug].slug) for slug in slugs]
+                positions = [content.index(f'<a class="text-link" href="{link}">') for link in links]
+                self.assertEqual(positions, sorted(positions))
+        self.assertContains(response, '<p class="reading__text">Descripción</p>', count=len(slugs))
+
+    def test_comes_after_the_cases(self):
+        self.create_posts(services.get_service('end-to-end-product').posts)
+
+        response = self.client.get(reverse_in('en', 'main:service-detail', slug='end-to-end-product'))
+
+        labels = [block.split(' / ')[1] for block in case_labels(response)]
+        self.assertEqual(labels.index('Related reading'), labels.index('Cases') + 1)
+
+    def test_drafts_and_noindex_posts_are_left_out(self):
+        first, second, third = services.get_service('django-backend').posts
+        self.create_posts([first])
+        self.create_posts([second], is_published=False)
+        self.create_posts([third], noindex=True)
+
+        response = self.client.get(reverse_in('en', 'main:service-detail', slug='django-backend'))
+
+        self.assertEqual(response.context['posts'], [Post.objects.get(slug=first)])
+
+    def test_a_service_with_no_post_has_no_reading_block(self):
+        self.create_posts(services.get_service('django-backend').posts)
+
+        response = self.client.get(reverse_in('en', 'main:service-detail', slug='ai-integration'))
+
+        self.assertNotIn('Related reading', ' '.join(case_labels(response)))
+        self.assertNotContains(response, 'class="case-block__content reading"')
 
 
 class ServicePagesProofTests(TestCase):

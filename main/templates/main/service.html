@@ -45,6 +45,15 @@
                             {% endfor %}
                         </div>
                     </div>
+                {% elif block.kind == 'reading' %}
+                    <ul class="case-block__content reading">
+                        {% for post in posts %}
+                            <li class="reading__item">
+                                <a class="text-link" href="{{ post.get_absolute_url }}">{{ post.title }} <span class="arrow" aria-hidden="true">→</span></a>
+                                <p class="reading__text">{{ post.description }}</p>
+                            </li>
+                        {% endfor %}
+                    </ul>
                 {% elif block.kind == 'how_i_work' %}
                     <div class="case-block__content case-block__content--flow">
                         <p>{{ service.how_i_work }}</p>

@@ -90,7 +90,7 @@ class CaseDetailView(generic.TemplateView):
         kwargs['next_case'] = cases.next_case(case).localized()
         # The services whose pages list this case: the way back to what it proves
         kwargs['services'] = services.services_for_case(case.slug)
-        kwargs['posts'] = case_posts(case)
+        kwargs['posts'] = linked_posts(case.posts)
         kwargs['drafts_visible'] = cases.drafts_visible()
         kwargs['page_title'] = localized.title
         # Until the summary is written (drafts, in development), the site's own description stands in
@@ -113,12 +113,15 @@ class ServiceDetailView(generic.TemplateView):
             raise Http404('No such service')
         localized = service.localized()
 
+        posts = linked_posts(service.posts)
         kwargs['service'] = localized
+        kwargs['posts'] = posts
         kwargs['blocks'] = numbered_blocks(
             [
                 ('points', _('What I do'), localized.points),
                 ('examples', _('Examples'), localized.examples),
                 ('cases', _('Cases'), localized.cases),
+                ('reading', _('Related reading'), posts),
                 ('how_i_work', _('How I work'), localized.how_i_work),
                 ('faq', _('Frequently asked questions'), localized.faq),
             ]
@@ -139,7 +142,7 @@ class HowIWorkView(generic.TemplateView):
     def get_context_data(self, **kwargs):
         example = cases.get_case(HOW_I_WORK_EXAMPLE)
         kwargs['example'] = example.localized() if example else None
-        kwargs['example_posts'] = case_posts(example) if example else []
+        kwargs['example_posts'] = linked_posts(example.posts) if example else []
         faq = services.how_i_work_faq()
         kwargs['faq'] = faq
         kwargs['full_title'] = services.HOW_I_WORK_TITLE
@@ -149,10 +152,13 @@ class HowIWorkView(generic.TemplateView):
         return super().get_context_data(**kwargs)
 
 
-def case_posts(case):
-    """The published posts that tell a case's story, in the order the case lists them; drafts are left out."""
-    posts = {post.slug: post for post in Post.objects.published().filter(slug__in=case.posts)}
-    return [posts[slug] for slug in case.posts if slug in posts]
+def linked_posts(slugs):
+    """
+    The posts a page links by slug (a case's story, a service's related reading), in that order. Only those open to
+    search engines: drafts and noindex posts are left out, as everywhere posts link each other.
+    """
+    posts = {post.slug: post for post in Post.objects.indexable().filter(slug__in=slugs)}
+    return [posts[slug] for slug in slugs if slug in posts]
 
 
 def numbered_blocks(candidates):

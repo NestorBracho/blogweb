@@ -47,6 +47,9 @@ class Service:
     faq: tuple[Question, ...]
     # "Examples", when the doc gives them
     examples: tuple[str, ...] = ()
+    # "Related reading": slugs of the blog posts that go deeper into what the service does. The page links those that
+    # are published and open to search engines (main.views.linked_posts), in this order.
+    posts: tuple[str, ...] = ()
 
     def get_absolute_url(self):
         return reverse('main:service-detail', kwargs={'slug': self.slug})
@@ -196,6 +199,7 @@ SERVICES = [
             ),
             _('Work on existing Django codebases: new features, maintenance and version upgrades.'),
         ),
+        posts=('dynamic-forms-in-django', 'sqlite-in-production-with-django', 'building-a-crm-with-ai-agents'),
         cases=('local-development-portal', 'mid-term-rental-crm', 'e3-django-dynamic-forms'),
         cases_lead=_('Three Django backends in production.'),
         how_i_work=_(
@@ -336,6 +340,11 @@ SERVICES = [
                 'Handover to the team: the code, the specification and the architecture decisions stay in the '
                 'repository.'
             ),
+        ),
+        posts=(
+            'designing-an-app-for-places-with-no-signal',
+            'building-a-crm-with-ai-agents',
+            'sqlite-in-production-with-django',
         ),
         cases=('mid-term-rental-crm', 'participatory-monitoring-app', 'this-site'),
         cases_lead=_('Three products built end to end.'),

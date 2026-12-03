@@ -1352,6 +1352,10 @@ msgstr "Qué hago"
 msgid "Examples"
 msgstr "Ejemplos"
 
+#: .\main\views.py:124
+msgid "Related reading"
+msgstr "Lecturas relacionadas"
+
 #: .\main\views.py:169
 msgid "The problem"
 msgstr "El problema"

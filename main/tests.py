@@ -2221,6 +2221,34 @@ class LlmsTxtTests(TestCase):
         self.assertIn('published-case summary', content)
         self.assertNotIn('drafted-case', content)
 
+    def test_lists_indexable_posts_newest_first_with_their_short_answer(self):
+        older = create_post('Older post', days_ago=3, description_en='What the older post covers.')
+        newer = create_post('Newer post', days_ago=1, summary_en='Built in two weeks.', summary_es='En dos semanas.')
+        create_post('Off topic', noindex=True)
+        create_post('Draft', is_published=False)
+
+        content = self.get().content.decode()
+
+        posts = content.split('## Posts\n', 1)[1]
+        self.assertEqual(
+            re.findall(r'^- \[(.+?)\]\((.+?)\): (.+)$', posts, re.MULTILINE),
+            [
+                (
+                    'Newer post',
+                    f'http://testserver{reverse_in("en", "blog:post-detail", slug=newer.slug)}',
+                    'Built in two weeks.',
+                ),
+                (
+                    'Older post',
+                    f'http://testserver{reverse_in("en", "blog:post-detail", slug=older.slug)}',
+                    'What the older post covers.',
+                ),
+            ],
+        )
+
+    def test_without_posts_there_is_no_posts_section(self):
+        self.assertNotIn('## Posts', self.get().content.decode())
+
 
 # The pages of docs/services-content.md, the only source of their text
 SERVICE_SLUGS = ['django-backend', 'ai-integration', 'end-to-end-product']

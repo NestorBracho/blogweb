@@ -1,0 +1,293 @@
+/*
+ * The chat widget for Clio (templates/lib/_clio.html), on both layouts. It brings its own tokens, the main site's
+ * (css/site.css), so it looks the same over the blog's theme: square corners, 1px lines, no shadows or animations.
+ */
+
+.clio {
+    --clio-bg: #ffffff;
+    --clio-bg-alt: #f8fafc;
+    --clio-text: #10141f;
+    --clio-muted: #5f6b7a;
+    --clio-line: #cdd3dc;
+    --clio-btn-bg: #10141f;
+    --clio-btn-text: #ffffff;
+    --clio-accent: #ae00ee;
+    --clio-error: #b42318;
+    --clio-mono: "Roboto Mono", "Courier New", monospace;
+    --clio-sans: "Poppins", "Segoe UI", Arial, sans-serif;
+
+    font-family: var(--clio-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--clio-text);
+}
+
+[dark] .clio {
+    --clio-bg: #10141f;
+    --clio-bg-alt: #0c1018;
+    --clio-text: #f0f0f0;
+    --clio-muted: #94a3b8;
+    --clio-line: #2c3446;
+    --clio-btn-bg: #f0f0f0;
+    --clio-btn-text: #10141f;
+    --clio-error: #ff8a80;
+}
+
+.clio *,
+.clio *::before,
+.clio *::after {
+    box-sizing: border-box;
+}
+
+.clio [hidden] {
+    display: none !important;
+}
+
+.clio button,
+.clio textarea {
+    font: inherit;
+    color: inherit;
+}
+
+.clio :focus-visible {
+    outline: 2px solid var(--clio-accent);
+    outline-offset: 2px;
+}
+
+/* The launcher, bottom right on every page */
+.clio__launcher {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid var(--clio-btn-bg);
+    border-radius: 0;
+    background: var(--clio-btn-bg);
+    color: var(--clio-btn-text) !important;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.clio__mark {
+    font-family: var(--clio-mono);
+    color: var(--clio-accent);
+}
+
+.clio__launcher[aria-expanded="true"] {
+    display: none;
+}
+
+/* The blog's "back to top" button sits in the same corner: lift it over the launcher */
+body:has(.clio__launcher:not([hidden])) .top.is-active {
+    bottom: 72px;
+}
+
+/* The panel */
+.clio__panel {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    width: 380px;
+    max-width: calc(100vw - 32px);
+    height: min(600px, calc(100vh - 32px));
+    height: min(600px, calc(100dvh - 32px));
+    border: 1px solid var(--clio-line);
+    background: var(--clio-bg);
+}
+
+.clio__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--clio-line);
+}
+
+.clio__title {
+    margin: 0;
+    font-family: var(--clio-mono);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--clio-text);
+}
+
+.clio__title::before {
+    content: "> ";
+    color: var(--clio-accent);
+}
+
+.clio__subtitle {
+    margin: 0;
+    font-size: 13px;
+    color: var(--clio-muted);
+}
+
+.clio__actions {
+    display: flex;
+    gap: 8px;
+}
+
+.clio__button {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 1px solid var(--clio-line);
+    border-radius: 0;
+    background: transparent;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.clio__button[data-clio-close] {
+    font-size: 20px;
+    line-height: 1;
+}
+
+/* The conversation */
+.clio__log {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--clio-bg-alt);
+}
+
+.clio__message {
+    max-width: 88%;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--clio-line);
+    background: var(--clio-bg);
+    white-space: pre-wrap;
+}
+
+.clio__message--user {
+    align-self: flex-end;
+    border-color: var(--clio-btn-bg);
+    background: var(--clio-btn-bg);
+    color: var(--clio-btn-text);
+}
+
+.clio__message--clio,
+.clio__message--notice,
+.clio__message--error,
+.clio__message--thinking {
+    align-self: flex-start;
+}
+
+.clio__message--notice,
+.clio__message--thinking {
+    color: var(--clio-muted);
+}
+
+.clio__message--thinking {
+    border-style: dashed;
+    font-family: var(--clio-mono);
+    font-size: 13px;
+}
+
+.clio__message--error {
+    border-color: var(--clio-error);
+}
+
+.clio__message a,
+.clio__notice a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* The question */
+.clio__form {
+    padding: 12px 16px;
+    border-top: 1px solid var(--clio-line);
+}
+
+.clio__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.clio__row {
+    display: flex;
+    gap: 8px;
+}
+
+.clio__input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--clio-line);
+    border-radius: 0;
+    background: var(--clio-bg);
+    resize: none;
+}
+
+.clio__input::placeholder {
+    color: var(--clio-muted);
+    opacity: 1;
+}
+
+.clio__send {
+    padding: 8px 14px;
+    border: 1px solid var(--clio-btn-bg);
+    border-radius: 0;
+    background: var(--clio-btn-bg);
+    color: var(--clio-btn-text) !important;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.clio__send:disabled,
+.clio__input:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.clio__status {
+    min-height: 1.5em;
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--clio-muted);
+}
+
+.clio__notice {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--clio-muted);
+}
+
+/* Phones: the panel takes the whole screen */
+@media (max-width: 480px) {
+    .clio__panel {
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        border: 0;
+    }
+
+    /* 16px keeps iOS from zooming into the field */
+    .clio__input {
+        font-size: 16px;
+    }
+}

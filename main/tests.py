@@ -1029,6 +1029,45 @@ class SearchAndLinkPreviewTests(TestCase):
         self.assertEqual(cv['mainEntity']['@id'], home['@id'])
 
 
+class ClioWidgetTests(TestCase):
+    def test_is_on_the_main_site_and_the_blog(self):
+        for name in ['main:index', 'main:cv', 'blog:post-list']:
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name))
+
+                self.assertContains(response, 'data-api-url="https://clio.nestorbracho.com/api/chat/"')
+                self.assertContains(response, f'<script src="{static("js/clio.js")}" defer></script>', html=True)
+                self.assertContains(response, f'href="{static("css/clio.css")}"')
+
+    def test_hides_the_launcher_until_the_script_shows_it(self):
+        response = self.client.get(reverse('main:index'))
+
+        # Without JavaScript there is nothing to talk to Clio with, so nothing of it shows
+        self.assertContains(response, 'aria-controls="clio-panel" hidden')
+        self.assertContains(response, 'id="clio-panel" role="dialog" aria-labelledby="clio-title" hidden')
+
+    def test_speaks_the_page_language_and_links_its_contact_form_and_privacy_policy(self):
+        for language, ask, contact in [('en', 'Ask Clio', 'contact form'), ('es', 'Pregunta a Clio', 'formulario')]:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:index'))
+
+                self.assertContains(response, f'data-language="{language}"')
+                self.assertContains(response, ask)
+                self.assertContains(response, contact)
+                self.assertContains(response, f'data-contact-url="{reverse_in(language, "main:contact")}"')
+                self.assertContains(response, f'href="{reverse_in(language, "main:privacy")}"')
+
+    @override_settings(CLIO_URL='')
+    def test_is_left_out_when_clio_is_off(self):
+        for name in ['main:index', 'blog:post-list']:
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name))
+
+                self.assertNotContains(response, 'data-clio')
+                self.assertNotContains(response, 'clio.js')
+                self.assertNotContains(response, 'clio.css')
+
+
 class PrivacyViewTests(TestCase):
     def test_shows_the_whole_policy_in_each_language(self):
         spanish = self.client.get(reverse_in('es', 'main:privacy'))
@@ -1071,8 +1110,8 @@ class PrivacyViewTests(TestCase):
         privacy_link = f'href="{reverse("main:privacy")}"'
 
         self.assertContains(self.client.get(reverse('main:contact')), privacy_link)
-        # The blog's list has the newsletter form and the footer
-        self.assertContains(self.client.get(reverse('blog:post-list')), privacy_link, count=2)
+        # The blog's list has the newsletter form, the footer and Clio's chat
+        self.assertContains(self.client.get(reverse('blog:post-list')), privacy_link, count=3)
         self.assertContains(self.client.get(reverse('sitemap')), f'http://testserver{reverse("main:privacy")}')
 
     @override_settings(OWNER_EMAIL='nestor@example.com')

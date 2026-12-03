@@ -1742,6 +1742,70 @@ msgstr "Tu suscripción está confirmada. ¡Gracias!"
 msgid "Confirm your subscription to Bracho"
 msgstr "Confirma tu suscripción a Bracho"
 
+#: templates/lib/_clio.html
+msgid "Clio is thinking…"
+msgstr "Clio está pensando…"
+
+#: templates/lib/_clio.html
+msgid "Clio can’t answer right now."
+msgstr "Clio no puede responder ahora mismo."
+
+#: templates/lib/_clio.html
+msgid "Write to me through the contact form"
+msgstr "Escríbeme por el formulario de contacto"
+
+#: templates/lib/_clio.html
+msgid "You can write again in a few minutes."
+msgstr "Podrás volver a escribir en unos minutos."
+
+#: templates/lib/_clio.html
+msgid "Clio is off for now."
+msgstr "Clio está apagada por ahora."
+
+#: templates/lib/_clio.html
+msgid "Ask Clio"
+msgstr "Pregunta a Clio"
+
+#: templates/lib/_clio.html
+msgid "AI assistant"
+msgstr "Asistente de IA"
+
+#: templates/lib/_clio.html
+msgid "New chat"
+msgstr "Nueva conversación"
+
+#: templates/lib/_clio.html
+msgid "Close Clio"
+msgstr "Cerrar Clio"
+
+#: templates/lib/_clio.html
+msgid "Conversation with Clio"
+msgstr "Conversación con Clio"
+
+#: templates/lib/_clio.html
+msgid "Hi, I’m Clio. Ask me about Nestor’s work: his experience, his cases, the services he offers or how he works."
+msgstr "Hola, soy Clio. Pregúntame por el trabajo de Nestor: su experiencia, sus casos, los servicios que ofrece o cómo trabaja."
+
+#: templates/lib/_clio.html
+msgid "Your question"
+msgstr "Tu pregunta"
+
+#: templates/lib/_clio.html
+msgid "Ask a question…"
+msgstr "Escribe una pregunta…"
+
+#: templates/lib/_clio.html
+msgid "Send"
+msgstr "Enviar"
+
+#: templates/lib/_clio.html
+msgid "Clio is an AI and can get things wrong. Your messages are kept for 90 days:"
+msgstr "Clio es una IA y puede equivocarse. Tus mensajes se guardan 90 días:"
+
+#: templates/lib/_clio.html
+msgid "privacy policy"
+msgstr "política de privacidad"
+
 #~ msgid "Science, storytelling & software, by Nestor Bracho."
 #~ msgstr "Ciencia, historias y software, por Nestor Bracho."
 

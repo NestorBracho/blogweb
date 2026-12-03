@@ -29,7 +29,7 @@ REST API, tests and linting in CI, and a hardened self-hosted deployment that co
 | CI/CD                                  | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)                                       |
 | Server configuration                   | [`deploy/`](deploy): nginx, a hardened systemd unit, backup and update scripts                       |
 | Why it is built this way               | [`docs/adr/`](docs/adr): architecture decision records                                               |
-| What is mine, the theme's or AI-assisted | [How this was built](#how-this-was-built)                                                          |
+| What is mine or AI-assisted            | [How this was built](#how-this-was-built)                                                            |
 
 ## Features
 
@@ -57,10 +57,10 @@ REST API, tests and linting in CI, and a hardened self-hosted deployment that co
   ([`config/throttling.py`](config/throttling.py)).
 - A Content-Security-Policy that only lets the site's own scripts run (none inline), on top of HSTS and Django's
   other security headers.
-- Fonts and icons served by the site itself, cut down to the characters and icons it uses: pages make no requests
-  to Google Fonts or a CDN.
-- Light and dark themes, dark by default. The main site and the blog share a layout and stylesheet of their own
-  ([ADR 9](docs/adr/0009-own-layout-for-the-main-site.md)).
+- Fonts served by the site itself, cut down to the characters it uses: pages make no requests to Google Fonts or a
+  CDN.
+- Light and dark themes, dark by default. The whole site, blog and error pages included, shares one layout and
+  stylesheet of its own ([ADR 9](docs/adr/0009-own-layout-for-the-main-site.md)).
 - An optional command that drafts posts with OpenAI for me to review (see [AI-assisted drafts](#ai-assisted-drafts)).
 
 ## Architecture
@@ -132,8 +132,8 @@ config/        settings, root URLs, context processors and the modules the apps 
 blog/          posts and categories: views, REST API, RSS feed, sitemaps, drafting command
 main/          home, case studies, CV, about, contact and privacy pages, template tags
 usermanager/   newsletter subscribers: sign-up and confirmation
-templates/     the site's layout (site.html, the blog's too), the 500 page's (base.html) and shared partials
-static/        theme assets, images and fonts
+templates/     the site's layout (site.html), the error pages and shared partials
+static/        stylesheets, scripts, images and fonts
 locale/        Spanish translations
 deploy/        nginx, systemd, backup and update scripts, server guide (in Spanish)
 docs/adr/      architecture decision records
@@ -259,7 +259,7 @@ the CI/CD setup, is in [`deploy/README.md`](deploy/README.md) (in Spanish).
 The "~/bracho_" identity (wordmark, "nb_" monogram, favicons and the default share image) is described in
 [`brand/BRAND.md`](brand/BRAND.md), next to the script that generates it. The site renders the wordmark as live
 text ([`templates/lib/_brand_wordmark.html`](templates/lib/_brand_wordmark.html), styled in
-[`static/css/brand.css`](static/css/brand.css)), so it follows the light and dark themes.
+[`static/css/site.css`](static/css/site.css)), so it follows the light and dark themes.
 
 ## How this was built
 
@@ -267,14 +267,9 @@ So that anyone reviewing this repository knows what to judge me on:
 
 - **Design.** The site (home, cases, CV, contact, about, privacy and, since December 2026, the blog) has a design
   of its own, specified in [`docs/home-design.md`](docs/home-design.md) and built on
-  [`static/css/site.css`](static/css/site.css) and [`static/css/blog.css`](static/css/blog.css). The blog's
-  first visual design was the Coderon Jekyll theme (see [Credits](#credits)), which only the 500 page still uses. I
-  ported its markup to Django templates. Its stylesheet and scripts are mostly as they came, with fixes where the
-  site needed them: keyboard support for the header controls, the back to top button and the image zoom ([#32](https://github.com/NestorBracho/blogweb/pull/32),
-  [#53](https://github.com/NestorBracho/blogweb/pull/53)), the icon fonts served from the site itself
-  ([#50](https://github.com/NestorBracho/blogweb/pull/50)), and a script moved out of the page for the Content-Security-Policy.
-  The styles I added live in their own files ([`static/css/brand.css`](static/css/brand.css) and
-  `main/static/main/*/styles.css`).
+  [`static/css/site.css`](static/css/site.css) and [`static/css/blog.css`](static/css/blog.css). Until then the
+  site used the Coderon Jekyll theme (see [Credits](#credits)), whose markup I had ported to Django templates; it
+  was removed in December 2026.
 - **June–July 2025: the project itself.** The apps and models, the bilingual content, the REST API, the contact and
   newsletter forms, and the first version of the article generator.
 - **September–October 2026: AI-first.** After more than a year without changes, I did the rest in about three weeks
@@ -294,18 +289,15 @@ So that anyone reviewing this repository knows what to judge me on:
 
 ## Credits
 
-The blog's first visual design, still used by the 500 page ([`static/css/main.css`](static/css/main.css) and
-[`static/js/common.js`](static/js/common.js)), comes from the Coderon Jekyll theme by
-[Artem Sheludko](https://jekyllthemes.io/developers/artem-sheludko), ported here to Django templates. Those files
-are subject to the theme's own license.
+The site's first visual design came from the Coderon Jekyll theme by
+[Artem Sheludko](https://jekyllthemes.io/developers/artem-sheludko); none of its files remain.
 
 The fonts in [`static/fonts/`](static/fonts) are [Poppins](https://github.com/itfoundry/Poppins) and
-[Roboto Mono](https://github.com/googlefonts/RobotoMono), under the SIL Open Font License, and the icons of
-[Font Awesome Free](https://fontawesome.com) 6.5.1 (font under the SIL Open Font License, icons under CC BY 4.0).
+[Roboto Mono](https://github.com/googlefonts/RobotoMono), under the SIL Open Font License.
 [`tools/subset_fonts.py`](tools/subset_fonts.py) cuts them down to what the site uses; each font's license is
 next to it.
 
 ## License
 
-The code is released under the [MIT License](LICENSE), except for the theme assets and the fonts listed
-under [Credits](#credits).
+The code is released under the [MIT License](LICENSE), except for the fonts listed under
+[Credits](#credits).

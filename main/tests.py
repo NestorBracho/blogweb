@@ -9,7 +9,6 @@ import runpy
 from pathlib import Path
 from unittest import mock
 
-from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
@@ -417,27 +416,22 @@ class HomeWithoutPostsTests(TestCase):
 
 
 class SiteLayoutTests(TestCase):
-    """The main site and the blog share a layout and stylesheet (templates/site.html), not the theme's."""
+    """The main site, the blog and the error pages share one layout and stylesheet (templates/site.html)."""
 
-    def test_main_site_pages_load_the_sites_stylesheet_not_the_themes(self):
+    def test_main_site_pages_load_the_sites_stylesheet_and_script(self):
         for name in MAIN_SITE_PAGES:
             with self.subTest(page=name):
                 response = self.client.get(reverse_in('en', name))
 
                 self.assertIn(static('css/site.css'), stylesheets(response))
-                self.assertNotIn(static('css/main.css'), stylesheets(response))
-                self.assertNotIn(static('css/brand.css'), stylesheets(response))
-                # The theme's script needs the theme's markup
-                self.assertNotIn(static('js/common.js'), scripts(response))
                 self.assertIn(static('js/site.js'), scripts(response))
 
     def test_case_pages_load_the_sites_stylesheet(self):
         response = self.client.get(reverse_in('en', 'main:case-detail', slug='this-site'))
 
         self.assertIn(static('css/site.css'), stylesheets(response))
-        self.assertNotIn(static('css/main.css'), stylesheets(response))
 
-    def test_the_blog_loads_the_sites_stylesheet_not_the_themes(self):
+    def test_the_blog_loads_the_sites_stylesheet_and_its_own(self):
         post = create_post('A post', category=create_category('rust'))
         for url in blog_urls(post):
             with self.subTest(url=url):
@@ -445,9 +439,6 @@ class SiteLayoutTests(TestCase):
 
                 self.assertIn(static('css/site.css'), stylesheets(response))
                 self.assertIn(static('css/blog.css'), stylesheets(response))
-                self.assertNotIn(static('css/main.css'), stylesheets(response))
-                self.assertNotIn(static('css/brand.css'), stylesheets(response))
-                self.assertNotIn(static('js/common.js'), scripts(response))
                 for url in stylesheets(response) + scripts(response):
                     self.assertIsNotNone(finders.find(url.removeprefix(settings.STATIC_URL)))
 
@@ -799,7 +790,7 @@ class FontTests(TestCase):
         self.assertIn("style-src 'self' 'unsafe-inline';", policy)
 
     def test_every_font_the_stylesheets_declare_is_a_file_of_the_site(self):
-        for stylesheet in ['css/fonts.css', 'css/main.css', 'css/site.css']:
+        for stylesheet in ['css/fonts.css', 'css/site.css', 'css/blog.css', 'css/clio.css']:
             for url in re.findall(r'url\(([^)]+)\)', Path(finders.find(stylesheet)).read_text()):
                 with self.subTest(stylesheet=stylesheet, url=url):
                     self.assertIsNotNone(finders.find(posixpath.normpath(posixpath.join('css', url))))
@@ -822,20 +813,6 @@ class FontTests(TestCase):
                 with self.subTest(page=page, url=url):
                     self.assertIn(f'url(../{url.removeprefix(settings.STATIC_URL)})', fonts_css)
 
-    def test_the_icon_fonts_have_every_icon_the_site_uses(self):
-        icons_file = Path(finders.find('fonts/fontawesome/icons.txt'))
-        listed = {tuple(line.split()) for line in icons_file.read_text().splitlines() if not line.startswith('#')}
-        # The templates and scripts of the project and of its apps
-        folders = [settings.BASE_DIR, *(Path(app.path) for app in apps.get_app_configs())]
-        used = set()
-        for folder in folders:
-            if folder.is_relative_to(settings.BASE_DIR):
-                for path in [*folder.glob('templates/**/*.html'), *folder.glob('static/**/*.js')]:
-                    used.update(re.findall(r'\bfa-(solid|regular|brands) fa-([a-z0-9-]+)', path.read_text()))
-
-        self.assertIn(('brands', 'github'), used)
-        self.assertEqual(used - listed, set(), f'add them to {icons_file} and run tools/subset_fonts.py')
-
 
 class FaviconTests(TestCase):
     def test_root_favicon_redirects_to_the_static_file(self):
@@ -844,7 +821,6 @@ class FaviconTests(TestCase):
         self.assertRedirects(response, static('favicon/favicon.ico'), status_code=302, fetch_redirect_response=False)
 
     def test_every_page_declares_the_icons_and_theme_color(self):
-        # The contact page doesn't extend base.html, so it gets its own check
         for url in [reverse('main:index'), reverse('main:contact')]:
             with self.subTest(url=url):
                 response = self.client.get(url)
@@ -884,7 +860,6 @@ class SocialImageTests(TestCase):
     def test_the_other_pages_use_the_brand_one(self):
         image_url = f'http://testserver{static("images/og-default.png")}'
 
-        # The contact page doesn't extend base.html, so it gets its own check
         for name in ['main:about', 'main:privacy', 'main:contact']:
             with self.subTest(page=name):
                 response = self.client.get(reverse_in('en', name))
@@ -902,6 +877,13 @@ class ErrorPageTests(TestCase):
 
         self.assertContains(response, '<title>Server Malfunction - Nestor Bracho</title>', status_code=500)
         self.assertContains(response, 'Back to homepage', status_code=500)
+        # On the site's layout, like the 404 page, without the language switch, which needs the request
+        self.assertContains(response, '<h1 class="page__title">Server Malfunction</h1>', status_code=500)
+        self.assertContains(response, static('css/site.css'), status_code=500)
+        self.assertContains(response, 'class="site-header"', status_code=500)
+        self.assertContains(response, 'class="site-footer"', status_code=500)
+        self.assertNotContains(response, 'set_language', status_code=500)
+        self.assertNotContains(response, 'name="language"', status_code=500)
 
     def test_not_found_page_has_its_own_title_and_nothing_to_index(self):
         # A path nothing matches, and a page whose view finds nothing to show
@@ -914,7 +896,6 @@ class ErrorPageTests(TestCase):
                 self.assertContains(response, 'Back to homepage', status_code=404)
                 self.assertContains(response, '<h1 class="page__title">Page not found</h1>', status_code=404)
                 self.assertContains(response, static('css/site.css'), status_code=404)
-                self.assertNotContains(response, static('css/main.css'), status_code=404)
                 self.assertContains(response, 'class="site-header"', status_code=404)
                 self.assertContains(response, 'class="site-footer"', status_code=404)
                 self.assertNotContains(response, 'name="description"', status_code=404)

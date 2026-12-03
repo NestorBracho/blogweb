@@ -294,7 +294,8 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 SECURE_CSP = {
     'default-src': ["'self'"],
     'script-src': ["'self'"],
-    # The blog's theme uses style="" attributes; the main site's own layout (templates/site.html) has none
+    # The templates have no style="" attributes, but post bodies do: Markdown tables align their columns with
+    # style="text-align: …" (blog/rendering.py keeps it)
     'style-src': ["'self'", "'unsafe-inline'"],
     # Posts can show images hosted on other sites
     'img-src': ["'self'", 'https:'],

@@ -15,7 +15,9 @@
             <a class="site-nav__link{% if url_name == 'post-list' or url_name == 'post-detail' or url_name == 'category-detail' %} is-current{% endif %}" href="{% url 'blog:post-list' %}"{% if url_name == 'post-list' %} aria-current="page"{% elif url_name == 'post-detail' or url_name == 'category-detail' %} aria-current="true"{% endif %}>{% translate 'Blog' %}</a>
             <a class="site-nav__link{% if url_name == 'cv' %} is-current{% endif %}" href="{% url 'main:cv' %}"{% if url_name == 'cv' %} aria-current="page"{% endif %}>{% translate 'CV' %}</a>
 
-            {# A plain form: switching language works without JavaScript, and lands on the same page #}
+            {# A plain form: switching language works without JavaScript, and lands on the same page. Not on the 500 page, #}
+            {# which Django renders without the request the form needs #}
+            {% if request %}
             <form class="site-language" action="{% url 'set_language' %}" method="post">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -25,6 +27,7 @@
                     <button class="site-nav__control" type="submit" name="language" value="es" aria-label="{% translate 'Switch to Spanish' %}">EN / ES</button>
                 {% endif %}
             </form>
+            {% endif %}
 
             {# static/js/site.js shows it and names it after the theme it switches to; without JavaScript it stays hidden #}
             <button class="site-nav__control site-theme" type="button" hidden

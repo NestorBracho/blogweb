@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 500" width="24" height="16">
-    <rect width="750" height="500" fill="#ad1519"/>
-    <rect y="125" width="750" height="250" fill="#fabd00"/>
-    <!-- The coat of arms, simplified: shown at 24x16 px, the detailed one was a few pixels wide and weighed 166 KB -->
-    <rect x="180" y="170" width="80" height="110" rx="20" fill="#ad1519" stroke="#c8b100" stroke-width="14"/>
-</svg>

@@ -3,7 +3,7 @@
 const defaultTheme = "dark";
 
 // The browser can refuse local storage (blocked site data, some private windows) and throw: then nothing is
-// remembered, and the page still works. common.js saves the choices with these too.
+// remembered, and the page still works. site.js saves the visitor's choice with saveSetting.
 function readSetting(key) {
     try {
         return localStorage.getItem(key);
@@ -35,8 +35,3 @@ function setTheme(mode) {
 }
 
 setTheme(readSetting("theme") || defaultTheme);
-
-if (readSetting("classView") === "list") {
-    document.documentElement.setAttribute("list", "");
-    document.documentElement.classList.add('view-list');
-}

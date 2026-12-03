@@ -21,6 +21,8 @@
         </nav>
         <h1 class="blog-head__title" id="blog-title">{% translate 'Blog' %}</h1>
         <p class="blog-head__lede">{% translate 'Notes on Django, APIs and AI agent-driven development.' %}</p>
+        {# Shown from three columns of posts up (css/blog.css), where it fills the space beside the search #}
+        <div class="blog-head__photo" aria-hidden="true"></div>
 
         {% include 'lib/_search_result_template.html' %}
         <div class="blog-search" role="search">

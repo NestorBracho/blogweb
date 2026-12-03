@@ -79,6 +79,44 @@
     color: var(--text);
 }
 
+/*
+ * The list's photo, beside the title, the line and the search once the posts take three columns: 3 x 320px cards and
+ * two 24px gaps in a container with 32px sides make 1072px. A background, so smaller screens never download it. One
+ * colour, the page's blues (a gradient map baked into the files).
+ */
+
+.blog-head__photo {
+    display: none;
+}
+
+@media (min-width: 1072px) {
+    .blog-head__inner {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 400px;
+        column-gap: 48px;
+        row-gap: 24px;
+    }
+
+    .blog-head__inner > * {
+        grid-column: 1;
+    }
+
+    .blog-head__inner > .blog-head__photo {
+        display: block;
+        grid-column: 2;
+        grid-row: 1 / span 4;
+        align-self: center;
+        aspect-ratio: 3 / 2;
+        border: 1px solid var(--line);
+        background: var(--bg-alt) center / cover no-repeat;
+        background-image: image-set(url(../images/blog/head-400.webp) 1x, url(../images/blog/head-800.webp) 2x);
+    }
+
+    .blog-head__inner > .blog-topics {
+        grid-column: 1 / -1;
+    }
+}
+
 /* The posts: cards in the cases' grid */
 
 .blog-posts {

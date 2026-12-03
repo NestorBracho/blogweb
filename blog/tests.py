@@ -469,6 +469,12 @@ class PostListTests(TestCase):
                 self.assertContains(response, '<h1 class="blog-head__title" id="blog-title">Blog</h1>')
                 self.assertContains(response, '<h1', count=1)
 
+    def test_the_head_has_the_photo_hidden_from_screen_readers(self):
+        # Decorative, and a CSS background (css/blog.css), so small screens never download it
+        response = self.client.get(reverse_in('en', 'blog:post-list'))
+
+        self.assertContains(response, '<div class="blog-head__photo" aria-hidden="true"></div>', count=1)
+
 
 class TopicsTests(TestCase):
     def test_lists_only_categories_with_published_posts(self):

@@ -1057,6 +1057,34 @@ class ClioWidgetTests(TestCase):
                 self.assertContains(response, f'data-contact-url="{reverse_in(language, "main:contact")}"')
                 self.assertContains(response, f'href="{reverse_in(language, "main:privacy")}"')
 
+    def test_suggests_questions_about_the_section_being_read(self):
+        pages = [
+            (reverse_in('en', 'main:case-detail', slug='this-site'), 'What stack did this case use?'),
+            (reverse_in('es', 'main:case-detail', slug='this-site'), '¿Qué stack se usó en este caso?'),
+            (reverse_in('en', 'main:cv'), 'How many years of experience does he have?'),
+            (reverse_in('en', 'main:how-i-work'), 'What is BMAD?'),
+            (reverse_in('en', 'main:index'), 'What does Nestor do?'),
+            (reverse_in('es', 'blog:post-list'), '¿A qué se dedica Nestor?'),
+        ]
+
+        for url, question in pages:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+
+                self.assertContains(response, f'<button type="button">{question}</button>', html=True)
+
+    def test_keeps_the_section_questions_to_their_section(self):
+        response = self.client.get(reverse_in('en', 'main:cv'))
+
+        self.assertNotContains(response, 'What stack did this case use?')
+        self.assertNotContains(response, 'What does Nestor do?')
+
+    def test_still_works_on_a_page_that_matched_no_view(self):
+        response = self.client.get('/en/no-such-page/')
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, 'What does Nestor do?', status_code=404)
+
     @override_settings(CLIO_URL='')
     def test_is_left_out_when_clio_is_off(self):
         for name in ['main:index', 'blog:post-list']:

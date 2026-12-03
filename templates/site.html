@@ -22,6 +22,10 @@
     <script src="{% static 'js/site.js' %}" defer></script>
 
     <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    {% if clio_url %}
+    <link rel="stylesheet" href="{% static 'css/clio.css' %}">
+    <script src="{% static 'js/clio.js' %}" defer></script>
+    {% endif %}
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -47,6 +51,8 @@
 </main>
 
 {% include 'lib/_site_footer.html' %}
+
+{% include 'lib/_clio.html' %}
 
 </body>
 </html>

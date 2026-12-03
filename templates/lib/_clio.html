@@ -1,0 +1,60 @@
+{% load i18n static %}
+{% comment %}
+    The chat widget for Clio, the AI assistant at CLIO_URL (config/settings.py), on both layouts. static/js/clio.js
+    shows the launcher and sends the questions straight to Clio's API, which keeps the conversation; without
+    JavaScript nothing of it shows. The texts the script writes come from the data-text-* attributes, so they are
+    translated here like the rest. Styled by static/css/clio.css.
+{% endcomment %}
+{% if clio_url %}
+{% get_current_language as LANGUAGE_CODE %}
+{% url 'main:contact' as contact_url %}
+{% url 'main:privacy' as privacy_url %}
+<div class="clio" data-clio
+     data-api-url="{{ clio_url }}/api/chat/"
+     data-language="{{ LANGUAGE_CODE }}"
+     data-contact-url="{{ contact_url }}"
+     data-text-thinking="{% translate 'Clio is thinking…' %}"
+     data-text-error="{% translate 'Clio can’t answer right now.' %}"
+     data-text-contact="{% translate 'Write to me through the contact form' %}"
+     data-text-wait="{% translate 'You can write again in a few minutes.' %}"
+     data-text-off="{% translate 'Clio is off for now.' %}">
+
+    <button type="button" class="clio__launcher" aria-expanded="false" aria-controls="clio-panel" hidden>
+        <span class="clio__mark" aria-hidden="true">&gt;_</span>
+        {% translate 'Ask Clio' %}
+    </button>
+
+    <section class="clio__panel" id="clio-panel" role="dialog" aria-labelledby="clio-title" hidden>
+        <header class="clio__head">
+            <div>
+                <h2 class="clio__title" id="clio-title">Clio</h2>
+                <p class="clio__subtitle">{% translate 'AI assistant' %}</p>
+            </div>
+            <div class="clio__actions">
+                <button type="button" class="clio__button" data-clio-reset>{% translate 'New chat' %}</button>
+                <button type="button" class="clio__button" data-clio-close aria-label="{% translate 'Close Clio' %}">×</button>
+            </div>
+        </header>
+
+        <div class="clio__log" role="log" aria-live="polite" tabindex="0" aria-label="{% translate 'Conversation with Clio' %}">
+            <p class="clio__message clio__message--clio">{% translate 'Hi, I’m Clio. Ask me about Nestor’s work: his experience, his cases, the services he offers or how he works.' %}</p>
+        </div>
+
+        <form class="clio__form" novalidate>
+            <label class="clio__label" for="clio-input">{% translate 'Your question' %}</label>
+            <div class="clio__row">
+                <textarea class="clio__input" id="clio-input" name="message" rows="2" maxlength="1000" required
+                          placeholder="{% translate 'Ask a question…' %}"></textarea>
+                <button type="submit" class="clio__send">{% translate 'Send' %}</button>
+            </div>
+            <p class="clio__status" role="status"></p>
+            <p class="clio__notice">
+                {% blocktranslate trimmed %}
+                    Clio is an AI and can get things wrong. Your messages are kept for 90 days:
+                {% endblocktranslate %}
+                <a href="{{ privacy_url }}">{% translate 'privacy policy' %}</a>.
+            </p>
+        </form>
+    </section>
+</div>
+{% endif %}

@@ -15,6 +15,8 @@ Referencia visual: `design/home.html` y `design/case-detail.html`. Ábrelos en u
 
 Terminal, sobrio y preciso. Esquinas rectas en todo. Sin sombras, sin degradados, sin iconos decorativos, sin animaciones. La jerarquía se construye con tipografía, líneas de 1 px y espacio.
 
+La única ilustración es Clio en la página 404 (`templates/lib/_clio_lost.html`): un búho chibi de formas redondeadas, en un solo color (`--illustration`: `#2b3852` en oscuro, `#dbe3ee` en claro), sin animación.
+
 ## 2. Color
 
 Variables CSS en `:root` para el tema claro y en `[dark]:root` para el oscuro, igual que hace hoy el sitio. El oscuro es el tema por defecto.

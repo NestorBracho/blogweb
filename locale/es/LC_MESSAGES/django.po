@@ -252,6 +252,22 @@ msgstr ""
 "agentes de IA bajo especificación y revisión, sobre vuestros propios "
 "proyectos."
 
+#: .\main\services.py:175
+msgid "Claude Code documentation"
+msgstr "Documentación de Claude Code"
+
+#: .\main\services.py:177
+msgid "Anthropic's agentic coding tool: the agents I plan, implement and review with."
+msgstr "La herramienta de programación con agentes de Anthropic: con ella planifico, implemento y reviso."
+
+#: .\main\services.py:180
+msgid "BMAD Method on GitHub"
+msgstr "El método BMAD en GitHub"
+
+#: .\main\services.py:182
+msgid "The open-source method behind the specification: brief, PRD, architecture, epics, stories and agent roles."
+msgstr "El método open source detrás de la especificación: brief, PRD, arquitectura, épicas, historias y roles de los agentes."
+
 #: .\main\services.py:160
 msgid "Django and Python case studies · Nestor Bracho"
 msgstr "Casos de Django y Python · Nestor Bracho"
@@ -1210,6 +1226,10 @@ msgstr ""
 #: .\main\templates\main\how_i_work.html:102 .\main\views.py:123
 msgid "Frequently asked questions"
 msgstr "Preguntas frecuentes"
+
+#: .\main\templates\main\how_i_work.html:117
+msgid "References"
+msgstr "Referencias"
 
 #: .\main\templates\main\index.html:17
 msgid ""

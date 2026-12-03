@@ -145,6 +145,7 @@ class HowIWorkView(generic.TemplateView):
         kwargs['example_posts'] = linked_posts(example.posts) if example else []
         faq = services.how_i_work_faq()
         kwargs['faq'] = faq
+        kwargs['references'] = services.how_i_work_references()
         kwargs['full_title'] = services.HOW_I_WORK_TITLE
         kwargs['meta_description'] = services.HOW_I_WORK_DESCRIPTION
         kwargs['structured_data'] = structured_data.how_i_work_page(self.request, faq)

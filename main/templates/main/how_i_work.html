@@ -112,6 +112,18 @@
                 {% endfor %}
             </div>
         </div>
+
+        <div class="case-block">
+            <h2 class="case-block__label"><span class="section-label__mark" aria-hidden="true"></span>03 / {% translate 'References' %}</h2>
+            <ul class="case-block__content reading">
+                {% for reference in references %}
+                    <li class="reading__item">
+                        <a class="text-link" href="{{ reference.url }}" rel="noopener">{{ reference.name }} <span class="arrow" aria-hidden="true">↗</span></a>
+                        <p class="reading__text">{{ reference.description }}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
     </div>
 </section>
 

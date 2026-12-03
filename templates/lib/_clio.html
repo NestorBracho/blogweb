@@ -3,7 +3,8 @@
     The chat widget for Clio, the AI assistant at CLIO_URL (config/settings.py), on both layouts. static/js/clio.js
     shows the launcher and sends the questions straight to Clio's API, which keeps the conversation; without
     JavaScript nothing of it shows. The texts the script writes come from the data-text-* attributes, so they are
-    translated here like the rest. Styled by static/css/clio.css.
+    translated here like the rest, and so are the suggested questions, which change with the section of the site.
+    Styled by static/css/clio.css.
 {% endcomment %}
 {% if clio_url %}
 {% get_current_language as LANGUAGE_CODE %}
@@ -17,7 +18,8 @@
      data-text-error="{% translate 'Clio can’t answer right now.' %}"
      data-text-contact="{% translate 'Write to me through the contact form' %}"
      data-text-wait="{% translate 'You can write again in a few minutes.' %}"
-     data-text-off="{% translate 'Clio is off for now.' %}">
+     data-text-off="{% translate 'Clio is off for now.' %}"
+     data-text-sources="{% translate 'Sources:' %}">
 
     <button type="button" class="clio__launcher" aria-expanded="false" aria-controls="clio-panel" hidden>
         <span class="clio__mark" aria-hidden="true">&gt;_</span>
@@ -37,7 +39,34 @@
         </header>
 
         <div class="clio__log" role="log" aria-live="polite" tabindex="0" aria-label="{% translate 'Conversation with Clio' %}">
-            <p class="clio__message clio__message--clio">{% translate 'Hi, I’m Clio. Ask me about Nestor’s work: his experience, his cases, the services he offers or how he works.' %}</p>
+            <p class="clio__message clio__message--clio clio__message--welcome">{% translate 'Hi, I’m Clio. Ask me about Nestor’s work: his experience, his cases, the services he offers or how he works.' %}</p>
+            {% with view=request.resolver_match.view_name %}
+            <div class="clio__suggestions" role="group" aria-label="{% translate 'Suggested questions' %}">
+                {% if view == 'main:case-detail' %}
+                    <button type="button">{% translate 'What stack did this case use?' %}</button>
+                    <button type="button">{% translate 'What was the result?' %}</button>
+                {% elif view == 'main:cases' %}
+                    <button type="button">{% translate 'Which cases used AI?' %}</button>
+                    <button type="button">{% translate 'What did he build for the World Bank?' %}</button>
+                {% elif view == 'main:service-detail' %}
+                    <button type="button">{% translate 'Which cases show this service?' %}</button>
+                    <button type="button">{% translate 'How would a project with him start?' %}</button>
+                {% elif view == 'main:how-i-work' %}
+                    <button type="button">{% translate 'What is BMAD?' %}</button>
+                    <button type="button">{% translate 'How does he review the agents’ code?' %}</button>
+                {% elif view == 'main:cv' or view == 'main:about' %}
+                    <button type="button">{% translate 'How many years of experience does he have?' %}</button>
+                    <button type="button">{% translate 'Which technologies does he know best?' %}</button>
+                {% elif view == 'blog:post-detail' %}
+                    <button type="button">{% translate 'What is this post about, in short?' %}</button>
+                    <button type="button">{% translate 'Which case is related to this post?' %}</button>
+                {% else %}
+                    <button type="button">{% translate 'What does Nestor do?' %}</button>
+                    <button type="button">{% translate 'What has he built?' %}</button>
+                {% endif %}
+                <button type="button">{% translate 'Is he available for new projects?' %}</button>
+            </div>
+            {% endwith %}
         </div>
 
         <form class="clio__form" novalidate>

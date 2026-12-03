@@ -1806,6 +1806,74 @@ msgstr "Clio es una IA y puede equivocarse. Tus mensajes se guardan 90 días:"
 msgid "privacy policy"
 msgstr "política de privacidad"
 
+#: templates/lib/_clio.html
+msgid "Sources:"
+msgstr "Fuentes:"
+
+#: templates/lib/_clio.html
+msgid "Suggested questions"
+msgstr "Preguntas sugeridas"
+
+#: templates/lib/_clio.html
+msgid "What stack did this case use?"
+msgstr "¿Qué stack se usó en este caso?"
+
+#: templates/lib/_clio.html
+msgid "What was the result?"
+msgstr "¿Cuál fue el resultado?"
+
+#: templates/lib/_clio.html
+msgid "Which cases used AI?"
+msgstr "¿Qué casos usaron IA?"
+
+#: templates/lib/_clio.html
+msgid "What did he build for the World Bank?"
+msgstr "¿Qué construyó para el Banco Mundial?"
+
+#: templates/lib/_clio.html
+msgid "Which cases show this service?"
+msgstr "¿Qué casos muestran este servicio?"
+
+#: templates/lib/_clio.html
+msgid "How would a project with him start?"
+msgstr "¿Cómo empezaría un proyecto con él?"
+
+#: templates/lib/_clio.html
+msgid "What is BMAD?"
+msgstr "¿Qué es BMAD?"
+
+#: templates/lib/_clio.html
+msgid "How does he review the agents’ code?"
+msgstr "¿Cómo revisa el código de los agentes?"
+
+#: templates/lib/_clio.html
+msgid "How many years of experience does he have?"
+msgstr "¿Cuántos años de experiencia tiene?"
+
+#: templates/lib/_clio.html
+msgid "Which technologies does he know best?"
+msgstr "¿Qué tecnologías domina más?"
+
+#: templates/lib/_clio.html
+msgid "What is this post about, in short?"
+msgstr "¿De qué trata este post, en pocas palabras?"
+
+#: templates/lib/_clio.html
+msgid "Which case is related to this post?"
+msgstr "¿Qué caso está relacionado con este post?"
+
+#: templates/lib/_clio.html
+msgid "What does Nestor do?"
+msgstr "¿A qué se dedica Nestor?"
+
+#: templates/lib/_clio.html
+msgid "What has he built?"
+msgstr "¿Qué ha construido?"
+
+#: templates/lib/_clio.html
+msgid "Is he available for new projects?"
+msgstr "¿Está disponible para nuevos proyectos?"
+
 #~ msgid "Science, storytelling & software, by Nestor Bracho."
 #~ msgstr "Ciencia, historias y software, por Nestor Bracho."
 

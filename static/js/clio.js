@@ -1,7 +1,8 @@
 // The chat widget for Clio, the AI assistant (templates/lib/_clio.html). Questions go straight from the browser to
 // Clio's API, which keeps the conversation and limits each visitor by their own IP; the page only remembers, in this
 // tab's session storage, the conversation id Clio last gave it and the messages shown, so the chat carries on from
-// page to page. Every text Clio sends is written with textContent, never as HTML.
+// page to page. Every text Clio sends is written with textContent, never as HTML: only a few marks of Markdown (bold,
+// code, links) become elements, and only links to this site become links.
 (function () {
     "use strict";
 
@@ -10,6 +11,118 @@
     const MAX_KEPT_MESSAGES = 40;
     // Clio answers in 1 to 2.5 seconds; past this it is down or stuck
     const TIMEOUT_MS = 30000;
+
+    // Clio's rules for the page fields: a request that breaks them gets a 400 and no answer, so they are left out
+    const PAGE_PATH = /^\/(?:es|en)(?:\/[a-z0-9-]+)*\/?$/;
+    const MAX_PATH = 200;
+    const MAX_TITLE = 120;
+    // Control characters and invisible ones: zero width, text direction, BOM
+    const INVISIBLE = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/;
+
+    // Marks of Markdown and addresses in Clio's text: `code`, **bold**, [text](address), https://… and /en/… or /es/…
+    const INLINE = new RegExp([
+        "`([^`\\n]+)`",
+        "\\*\\*([^*\\n]+)\\*\\*",
+        "\\[([^\\]\\n]+)\\]\\(([^)\\s]+)\\)",
+        "(https:\\/\\/[^\\s<>()]*[^\\s<>().,;:!?'\"])",
+        "(?<![\\w/.:])(\\/(?:en|es)\\/(?:[A-Za-z0-9_-]+\\/?)*)",
+    ].join("|"), "g");
+    const SITE_PATH = /^\/(?:en|es)\/(?:[A-Za-z0-9_-]+\/?)*$/;
+    const SITE_HOSTS = ["nestorbracho.com", "www.nestorbracho.com"];
+
+    // A link Clio may give: a page of this site, by path or by https address. Anything else stays text.
+    function siteHref(address) {
+        if (SITE_PATH.test(address)) {
+            return address;
+        }
+        try {
+            const url = new URL(address);
+            const ownHost = url.hostname === window.location.hostname || SITE_HOSTS.includes(url.hostname);
+            return url.protocol === "https:" && ownHost ? url.href : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function link(href, label) {
+        const element = document.createElement("a");
+        element.href = href;
+        element.textContent = label;
+        return element;
+    }
+
+    // Clio's text with its few marks turned into elements; everything else stays text
+    function appendInline(parent, text) {
+        let last = 0;
+        for (const match of text.matchAll(INLINE)) {
+            parent.append(text.slice(last, match.index));
+            last = match.index + match[0].length;
+            const [whole, code, bold, label, address, url, path] = match;
+            if (code !== undefined) {
+                const element = document.createElement("code");
+                element.textContent = code;
+                parent.append(element);
+            } else if (bold !== undefined) {
+                const element = document.createElement("strong");
+                element.textContent = bold;
+                parent.append(element);
+            } else if (label !== undefined) {
+                const href = siteHref(address);
+                parent.append(href ? link(href, label) : label);
+            } else {
+                const href = siteHref(url || path);
+                parent.append(href ? link(href, whole) : whole);
+            }
+        }
+        parent.append(text.slice(last));
+    }
+
+    // The page the visitor is on, so Clio understands "this case" or "this post"
+    function pageContext() {
+        const context = {};
+        const path = window.location.pathname;
+        if (path.length <= MAX_PATH && PAGE_PATH.test(path)) {
+            context.page_path = path;
+        }
+        const heading = document.querySelector("main h1");
+        if (heading) {
+            let title = heading.textContent.replace(/\s+/g, " ").trim();
+            if (title.length > MAX_TITLE) {
+                title = title.slice(0, MAX_TITLE - 1).trimEnd() + "…";
+            }
+            if (title && !INVISIBLE.test(title)) {
+                context.page_title = title;
+            }
+        }
+        return context;
+    }
+
+    function languageOf(href) {
+        const match = /^(?:https:\/\/[^/]+)?\/(en|es)\//.exec(href);
+        return match ? match[1] : null;
+    }
+
+    // The sections Clio read, once each, with links only to this site. Their language is the section's, which can
+    // differ from the page's (some only exist in Spanish): then it says so.
+    function cleanSources(sources, pageLanguage) {
+        const seen = new Set();
+        const clean = [];
+        (Array.isArray(sources) ? sources : []).forEach(function (source) {
+            if (!source || typeof source.url !== "string" || typeof source.title !== "string") {
+                return;
+            }
+            const href = siteHref(source.url);
+            if (!href || seen.has(href)) {
+                return;
+            }
+            seen.add(href);
+            // Clio's titles can carry the section's language, "EN › …" or "… › EN"
+            const title = source.title.replace(/^(?:EN|ES)\s*›\s*|\s*›\s*(?:EN|ES)$/g, "").trim() || href;
+            const language = languageOf(href);
+            clean.push({title: title, url: href, other: language && language !== pageLanguage ? language : null});
+        });
+        return clean;
+    }
 
     function start() {
         const root = document.querySelector("[data-clio]");
@@ -24,7 +137,8 @@
         const input = root.querySelector(".clio__input");
         const send = root.querySelector(".clio__send");
         const status = root.querySelector(".clio__status");
-        const welcome = log.firstElementChild;
+        const welcome = log.querySelector(".clio__message--welcome");
+        const suggestions = log.querySelector(".clio__suggestions");
         const text = root.dataset;
 
         let state = load();
@@ -63,8 +177,27 @@
                 link.href = text.contactUrl;
                 link.textContent = text.textContact;
                 element.append(link, ".");
-            } else {
+            } else if (message.from === "user") {
                 element.textContent = message.text;
+            } else {
+                appendInline(element, message.text);
+            }
+            if (message.sources && message.sources.length) {
+                const list = document.createElement("span");
+                list.className = "clio__sources";
+                list.append(text.textSources + " ");
+                message.sources.forEach(function (source, index) {
+                    if (index > 0) {
+                        list.append(" · ");
+                    }
+                    const anchor = link(source.url, source.title);
+                    if (source.other) {
+                        anchor.hreflang = source.other;
+                        anchor.append(" (" + source.other.toUpperCase() + ")");
+                    }
+                    list.append(anchor);
+                });
+                element.append(list);
             }
             return element;
         }
@@ -72,12 +205,15 @@
         function add(message) {
             state.messages.push(message);
             save();
+            suggestions.hidden = true;
             log.append(messageElement(message));
             log.scrollTop = log.scrollHeight;
         }
 
         function render() {
-            log.replaceChildren(welcome);
+            // The suggestions only start a conversation
+            suggestions.hidden = state.messages.length > 0 || suggestions.childElementCount === 0;
+            log.replaceChildren(welcome, suggestions);
             state.messages.forEach(function (message) {
                 log.append(messageElement(message));
             });
@@ -154,11 +290,11 @@
                 const response = await fetch(text.apiUrl, {
                     method: "POST",
                     headers: {"Content-Type": "application/json"},
-                    body: JSON.stringify({
+                    body: JSON.stringify(Object.assign({
                         message: question,
                         page_language: text.language,
                         conversation_id: state.conversationId,
-                    }),
+                    }, pageContext())),
                     credentials: "omit",
                     signal: controller.signal,
                 });
@@ -179,7 +315,10 @@
 
         async function submit(event) {
             event.preventDefault();
-            const question = input.value.trim();
+            await sendQuestion(input.value.trim());
+        }
+
+        async function sendQuestion(question) {
             if (!question || question.length > MAX_LENGTH || send.disabled) {
                 return;
             }
@@ -198,7 +337,7 @@
 
             if (reply.status === 200 && hasAnswer(data)) {
                 // "answered", and also "budget_reached", whose fixed text sends to the contact form
-                add({from: "clio", text: data.answer});
+                add({from: "clio", text: data.answer, sources: cleanSources(data.sources, text.language)});
                 if (data.reason === "disabled") {
                     off = true;
                 }
@@ -247,6 +386,13 @@
         });
 
         form.addEventListener("submit", submit);
+
+        suggestions.addEventListener("click", function (event) {
+            const button = event.target.closest("button");
+            if (button) {
+                sendQuestion(button.textContent.trim());
+            }
+        });
 
         render();
         scheduleEndOfWait();

@@ -6,6 +6,8 @@
 coverage
 pip-audit
 pip-tools
+# Drives a real browser in the widget's tests (main/tests_clio.py); its Chromium comes from `playwright install`
+playwright
 pre-commit
 # Keep in sync with .pre-commit-config.yaml
 ruff

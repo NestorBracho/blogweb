@@ -38,6 +38,7 @@ from config.testing import (
     structured_data_of_type,
 )
 from config.throttling import AnonRateThrottle, WriteRateThrottle
+from main.tests import make_case
 
 from . import covers
 from .drafting import ArticleDraft
@@ -1821,6 +1822,35 @@ class PostSummaryTests(TestCase):
 
         self.assertContains(response, 'name="summary_en"')
         self.assertContains(response, 'name="summary_es"')
+
+
+class PostAboutCaseTests(TestCase):
+    """A post that tells a case's story says so in its structured data, pointing at the case study."""
+
+    def test_points_at_the_case_it_tells_in_the_page_language(self):
+        post = create_post('A story')
+        with mock.patch('main.cases.CASES', [make_case('the-case', posts=(post.slug,)), make_case('other-case')]):
+            for language in ['en', 'es']:
+                with self.subTest(language=language):
+                    response = self.client.get(reverse_in(language, 'blog:post-detail', slug=post.slug))
+
+                    case_url = f'http://testserver{reverse_in(language, "main:case-detail", slug="the-case")}'
+                    title = 'the-case title' if language == 'en' else 'the-case título'
+                    self.assertEqual(
+                        structured_data_of_type(response, 'BlogPosting')['about'],
+                        [{'@type': 'Article', '@id': f'{case_url}#article', 'name': title, 'url': case_url}],
+                    )
+
+    def test_draft_cases_and_posts_of_no_case_have_none(self):
+        told_by_draft = create_post('Told by a draft')
+        alone = create_post('Alone')
+        draft = make_case('draft-case', published=False, posts=(told_by_draft.slug,))
+        with mock.patch('main.cases.CASES', [draft]):
+            for post in [told_by_draft, alone]:
+                with self.subTest(post=post.slug):
+                    response = self.client.get(post.get_absolute_url())
+
+                    self.assertNotIn('about', structured_data_of_type(response, 'BlogPosting'))
 
 
 class PostBreadcrumbTests(TestCase):

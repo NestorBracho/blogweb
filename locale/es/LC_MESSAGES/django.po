@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 21:17+0000\n"
+"POT-Creation-Date: 2026-12-03 21:26+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -32,12 +32,10 @@ msgid "The posts couldn't be loaded. Please try again."
 msgstr "No se pudieron cargar las publicaciones. Inténtalo de nuevo."
 
 #: blog/templates/blog/_lib/_newsletter.html:7
-#: templates/lib/_main_right_sidebar.html:9
 msgid "Stay inspired weekly"
 msgstr "Mantente inspirado semanalmente"
 
 #: blog/templates/blog/_lib/_newsletter.html:8
-#: templates/lib/_main_right_sidebar.html:12
 msgid ""
 "Every Sunday, I deliver actionable tips for\n"
 "                enhancing productivity, practical life advice, and top-notch "
@@ -49,28 +47,24 @@ msgstr ""
 "en tu bandeja de entrada."
 
 #: blog/templates/blog/_lib/_newsletter.html:15
-#: templates/lib/_main_right_sidebar.html:21
 msgid "Email address"
 msgstr "Dirección de correo"
 
 #: blog/templates/blog/_lib/_newsletter.html:17
-#: templates/lib/_main_right_sidebar.html:23
 msgid "Your email address..."
 msgstr "Tu correo aquí..."
 
 #: blog/templates/blog/_lib/_newsletter.html:18
-#: templates/lib/_main_right_sidebar.html:25
 msgid "Join Now"
 msgstr "Únete ahora"
 
 #: blog/templates/blog/_lib/_newsletter.html:20
-#: templates/lib/_main_right_sidebar.html:28
 msgid "You will receive an email to confirm your subscription."
 msgstr "Recibirás un correo para confirmar tu suscripción."
 
 #: blog/templates/blog/_lib/_newsletter.html:21
 #: main/templates/main/contact.html:54 main/templates/main/privacy.html:11
-#: main/views.py:292 templates/lib/_main_right_sidebar.html:29
+#: main/views.py:292
 msgid "Privacy policy"
 msgstr "Política de privacidad"
 
@@ -113,9 +107,8 @@ msgstr "Producto de principio a fin"
 msgid "How I work"
 msgstr "Cómo trabajo"
 
-#: blog/templates/blog/_lib/_topics.html:4
 #: blog/templates/blog/_lib/_topics.html:5
-#: templates/lib/_main_right_sidebar.html:72
+#: blog/templates/blog/_lib/_topics.html:6
 msgid "Topics"
 msgstr "Temas"
 
@@ -160,7 +153,7 @@ msgstr "Actualizado el"
 msgid "In short"
 msgstr "En resumen"
 
-#: blog/templates/blog/post.html:77 templates/base.html:105
+#: blog/templates/blog/post.html:77
 msgid "Enlarge image"
 msgstr "Ampliar imagen"
 
@@ -198,7 +191,7 @@ msgstr "Publicación siguiente"
 msgid "Related"
 msgstr "Relacionados"
 
-#: blog/templates/blog/post.html:141 templates/base.html:104
+#: blog/templates/blog/post.html:141
 msgid "Enlarged image"
 msgstr "Imagen ampliada"
 
@@ -210,14 +203,12 @@ msgstr "Cerrar"
 #: config/structured_data.py:187 config/structured_data.py:235
 #: config/structured_data.py:243 config/structured_data.py:284
 #: main/templates/main/cases.html:13 main/templates/main/how_i_work.html:14
-#: main/templates/main/service.html:14 templates/lib/_main_footer.html:57
-#: templates/lib/_main_navbar.html:23
+#: main/templates/main/service.html:14
 msgid "Home"
 msgstr "Inicio"
 
 #: blog/templates/blog/post_list.html:22 blog/views.py:24
-#: config/structured_data.py:285 templates/lib/_main_footer.html:59
-#: templates/lib/_main_navbar.html:29 templates/lib/_site_footer.html:11
+#: config/structured_data.py:285 templates/lib/_site_footer.html:11
 #: templates/lib/_site_header.html:15
 msgid "Blog"
 msgstr "Blog"
@@ -226,11 +217,11 @@ msgstr "Blog"
 msgid "Notes on Django, APIs and AI agent-driven development."
 msgstr "Notas sobre Django, APIs y desarrollo con agentes de IA."
 
-#: blog/templates/blog/post_list.html:27 templates/base.html:50
+#: blog/templates/blog/post_list.html:27
 msgid "Search posts"
 msgstr "Buscar publicaciones"
 
-#: blog/templates/blog/post_list.html:29 templates/base.html:52
+#: blog/templates/blog/post_list.html:29
 msgid "Type to search..."
 msgstr "Escribe para buscar..."
 
@@ -247,7 +238,7 @@ msgstr ""
 msgid "Posts about %(category)s by Nestor Bracho."
 msgstr "Publicaciones sobre %(category)s de Nestor Bracho."
 
-#: config/context_processors.py:20
+#: config/context_processors.py:18
 #, python-format
 msgid ""
 "%(role)s with more than %(years)s years building web platforms with Python "
@@ -264,8 +255,7 @@ msgstr "Grupo Banco Mundial"
 
 #: config/structured_data.py:153 config/structured_data.py:187
 #: main/templates/main/index.html:57 main/views.py:123
-#: templates/lib/_main_navbar.html:26 templates/lib/_site_footer.html:6
-#: templates/lib/_site_header.html:12
+#: templates/lib/_site_footer.html:6 templates/lib/_site_header.html:12
 msgid "Cases"
 msgstr "Casos"
 
@@ -1523,8 +1513,7 @@ msgid ""
 msgstr ""
 "Qué datos personales recoge este sitio, para qué y cómo ejercer tus derechos."
 
-#: main/views.py:305 templates/lib/_main_footer.html:80
-#: templates/lib/_main_navbar.html:38 templates/lib/_site_header.html:33
+#: main/views.py:305 templates/lib/_site_header.html:36
 msgid "Contact"
 msgstr "Contacto"
 
@@ -1556,50 +1545,34 @@ msgstr ""
 msgid "Something went wrong. Try again later."
 msgstr "Algo salió mal. Intenta de nuevo más tarde."
 
-#: templates/404.html:10 templates/404.html:20
+#: templates/404.html:9 templates/404.html:19
 msgid "Page not found"
 msgstr "Página no encontrada"
 
-#: templates/404.html:21
+#: templates/404.html:20
 msgid "Well, this is embarrassing..."
 msgstr "Bueno, esto es vergonzoso..."
 
-#: templates/404.html:22
+#: templates/404.html:21
 msgid ""
 "The page you're looking for doesn't exist, never existed, or just rage quit."
 msgstr "La página que buscas no existe, nunca existió, o abandonó el sitio."
 
-#: templates/404.html:24 templates/500.html:18
+#: templates/404.html:23 templates/500.html:24
 msgid "Back to homepage"
 msgstr "Vuelve al inicio"
 
-#: templates/500.html:5 templates/500.html:14
+#: templates/500.html:10 templates/500.html:20
 msgid "Server Malfunction"
 msgstr "Mal funcionamiento del servidor"
 
-#: templates/500.html:15
+#: templates/500.html:21
 msgid "Well, this is awkward... Something went wrong on my end."
 msgstr "Bueno, esto es incómodo... Algo salió mal por aquí."
 
-#: templates/500.html:16
-msgid "We poked the server and it's thinking about what it did."
-msgstr "El servidor está castigado y está pensando en lo que hizo."
-
-#: templates/500.html:17
+#: templates/500.html:22
 msgid "Try refreshing, or come back after a coffee"
 msgstr "Trata de refrescar, o vuelve después de un café"
-
-#: templates/base.html:30 templates/site.html:35
-msgid "Skip to content"
-msgstr "Saltar al contenido"
-
-#: templates/base.html:47
-msgid "Close search"
-msgstr "Cerrar búsqueda"
-
-#: templates/base.html:98
-msgid "Back to top"
-msgstr "Volver arriba"
 
 #: templates/lib/_clio.html:17
 msgid "Clio is thinking…"
@@ -1738,97 +1711,14 @@ msgstr "Clio es una IA y puede equivocarse. Tus mensajes se guardan 90 días:"
 msgid "privacy policy"
 msgstr "política de privacidad"
 
-#: templates/lib/_honeypot_field.html:7
+#: templates/lib/_honeypot_field.html:6
 msgid "Leave this field empty"
 msgstr "Deja este campo vacío"
-
-#: templates/lib/_main_footer.html:9
-msgid ""
-"Django, APIs and AI agent-driven development. This is the personal site of "
-"Nestor Bracho, a software engineer who likes to understand how things work."
-msgstr ""
-"Django, APIs y desarrollo con agentes de IA. Esta es la web personal de "
-"Nestor Bracho, un ingeniero de software al que le gusta entender cómo "
-"funcionan las cosas."
-
-#: templates/lib/_main_footer.html:22
-msgid "Recent Posts"
-msgstr "Publicaciones recientes"
-
-#: templates/lib/_main_footer.html:53 templates/lib/_main_navbar.html:13
-msgid "Menu"
-msgstr "Menú"
-
-#: templates/lib/_main_footer.html:73
-msgid "Pages"
-msgstr "Páginas"
-
-#: templates/lib/_main_footer.html:76 templates/lib/_main_navbar.html:32
-#: templates/lib/_site_footer.html:13
-msgid "About"
-msgstr "Sobre mí"
-
-#: templates/lib/_main_footer.html:78 templates/lib/_main_navbar.html:35
-#: templates/lib/_site_footer.html:12 templates/lib/_site_header.html:16
-msgid "CV"
-msgstr "CV"
-
-#: templates/lib/_main_footer.html:82 templates/lib/_site_footer.html:14
-msgid "Privacy"
-msgstr "Privacidad"
-
-#: templates/lib/_main_footer.html:99
-msgid "Crafted by"
-msgstr "Hecho por"
 
 #: templates/lib/_main_meta_seo.html:9
 #, python-format
 msgid "Nestor Bracho, %(role)s"
 msgstr "Nestor Bracho, %(role)s"
-
-#: templates/lib/_main_navbar.html:9 templates/lib/_site_header.html:7
-msgid "Bracho, home"
-msgstr "Bracho, inicio"
-
-#: templates/lib/_main_navbar.html:17 templates/lib/_site_header.html:10
-msgid "Main menu"
-msgstr "Menú principal"
-
-#: templates/lib/_main_navbar.html:48
-msgid "Dark mode"
-msgstr "Modo oscuro"
-
-#: templates/lib/_main_navbar.html:49
-msgid "Enable dark mode"
-msgstr "Activar modo oscuro"
-
-#: templates/lib/_main_navbar.html:56
-msgid "Enable light mode"
-msgstr "Activar modo claro"
-
-#: templates/lib/_main_navbar.html:71
-msgid "Language options"
-msgstr "Opciones de idioma"
-
-#: templates/lib/_main_navbar.html:73
-msgid "Language"
-msgstr "Idioma"
-
-#: templates/lib/_main_navbar.html:84
-msgid "Spanish"
-msgstr "Español"
-
-#: templates/lib/_main_navbar.html:88
-msgid "English"
-msgstr "Inglés"
-
-#: templates/lib/_main_navbar.html:100
-msgid "Search posts..."
-msgstr "Buscar publicación"
-
-#: templates/lib/_main_right_sidebar.html:44
-msgid "Latest posts"
-msgstr "Últimas publicaciones"
 
 #: templates/lib/_search_result_template.html:21
 msgid "No posts match your search."
@@ -1842,21 +1732,45 @@ msgstr "La búsqueda no funciona en este momento. Inténtalo de nuevo más tarde
 msgid "Footer"
 msgstr "Pie"
 
-#: templates/lib/_site_header.html:23
+#: templates/lib/_site_footer.html:12 templates/lib/_site_header.html:16
+msgid "CV"
+msgstr "CV"
+
+#: templates/lib/_site_footer.html:13
+msgid "About"
+msgstr "Sobre mí"
+
+#: templates/lib/_site_footer.html:14
+msgid "Privacy"
+msgstr "Privacidad"
+
+#: templates/lib/_site_header.html:7
+msgid "Bracho, home"
+msgstr "Bracho, inicio"
+
+#: templates/lib/_site_header.html:10
+msgid "Main menu"
+msgstr "Menú principal"
+
+#: templates/lib/_site_header.html:25
 msgid "Switch to English"
 msgstr "Cambiar a inglés"
 
-#: templates/lib/_site_header.html:25
+#: templates/lib/_site_header.html:27
 msgid "Switch to Spanish"
 msgstr "Cambiar a español"
 
-#: templates/lib/_site_header.html:31
+#: templates/lib/_site_header.html:34
 msgid "Light theme"
 msgstr "Tema claro"
 
-#: templates/lib/_site_header.html:31
+#: templates/lib/_site_header.html:34
 msgid "Dark theme"
 msgstr "Tema oscuro"
+
+#: templates/site.html:35
+msgid "Skip to content"
+msgstr "Saltar al contenido"
 
 #: templates/site.html:40
 msgid "Messages"

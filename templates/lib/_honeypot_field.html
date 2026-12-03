@@ -1,7 +1,6 @@
 {% load i18n %}{% comment %}
     Pairs with config.forms.HoneypotForm. Moved off-screen, skipped by the keyboard and hidden from screen
-    readers, so only bots fill it in. `id` must be unique on the page. The .honeypot class is in css/site.css and,
-    for the blog's pages, css/brand.css.
+    readers, so only bots fill it in. `id` must be unique on the page. The .honeypot class is in css/site.css.
 {% endcomment %}
 <div class="honeypot" aria-hidden="true">
     <label for="{{ id }}">{% translate 'Leave this field empty' %}</label>

@@ -46,4 +46,10 @@ The main site has its own layout and stylesheet, and the blog keeps the theme's:
 The blog moved to the main site's layout too: its list, topic and post pages extend `templates/site.html`, with
 their own styles in `static/css/blog.css` built from `site.css`'s tokens and components, so the whole site has one
 header, one footer and one look. The theme's sidebar is gone (its topics and feed link are now in the blog's head).
-`templates/base.html`, `main.css` and `common.js` only remain for the 500 page, until they are removed.
+`templates/base.html`, `main.css` and `common.js` only remained for the 500 page (see the next update).
+
+## Update (2026-12-03, later)
+
+The 500 page moved to `templates/site.html` as well (its header leaves out the language switch, which needs the
+request Django doesn't give it), and the theme was removed: `templates/base.html` and its partials, `main.css`,
+`brand.css`, `common.js`, `scripts.js`, jQuery and Font Awesome. There is one layout and one design left.

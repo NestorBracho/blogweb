@@ -1,5 +1,10 @@
-{% extends "base.html" %}
+{% extends 'site.html' %}
 {% load i18n %}
+
+{% comment %}
+    Like the 404 page, on the main site's layout. Django renders it with no request and no context processors, so the
+    header leaves out what needs the request (the language switch) and nothing here may need the context.
+{% endcomment %}
 
 {% block meta_seo %}
 {% translate 'Server Malfunction' as page_title %}
@@ -7,15 +12,17 @@
 {% endblock %}
 
 {% block content %}
-<div class="container">
-    <div class="row">
-        <div class="col col-12">
-            <div class="error">
-                <h2 class="error__title">500 - {% translate 'Server Malfunction' %}</h2>
-                <p class="error__text">{% translate 'Well, this is awkward... Something went wrong on my end.' %}</p>
-                <p class="error__text">{% translate "We poked the server and it's thinking about what it did." %} 🧠⚙️</p>
-                <p class="error__text">{% translate "Try refreshing, or come back after a coffee" %} ☕️.</p>
-                <a class="button button--primary" href="{% url 'main:index' %}">{% translate 'Back to homepage' %}</a>
+<div class="page error-page">
+    <div class="container">
+        <div class="page__inner">
+            <div class="page__head">
+                <p class="error-page__code" aria-hidden="true">500</p>
+                <h1 class="page__title">{% translate 'Server Malfunction' %}</h1>
+                <p class="error-page__text">{% translate 'Well, this is awkward... Something went wrong on my end.' %}</p>
+                <p class="error-page__text">{% translate "Try refreshing, or come back after a coffee" %}.</p>
+                <div class="buttons">
+                    <a class="button button--primary" href="{% url 'main:index' %}">{% translate 'Back to homepage' %} <span class="arrow" aria-hidden="true">→</span></a>
+                </div>
             </div>
         </div>
     </div>

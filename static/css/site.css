@@ -1,7 +1,7 @@
 /*
  * The main site's stylesheet (templates/site.html): home, cases, CV, contact, about and privacy. The design is
  * docs/home-design.md, with docs/design/*.html as the visual reference. The blog uses it too, with css/blog.css on
- * top. The Coderon theme (css/main.css) is only left on the 500 page, and nothing of it is loaded here.
+ * top.
  *
  * Terminal, plain and precise: square corners, no shadows, gradients or animations. Hierarchy comes from type,
  * 1px lines and space. The accent colour only marks things (wordmark cursor, section labels, the profile card, the
@@ -148,7 +148,7 @@ a:hover {
     font-family: system-ui, sans-serif;
 }
 
-/* Wordmark (templates/lib/_brand_wordmark.html, brand/BRAND.md). css/brand.css styles it for the blog's theme. */
+/* Wordmark (templates/lib/_brand_wordmark.html, brand/BRAND.md) */
 .brand-wordmark {
     display: inline-flex;
     align-items: baseline;

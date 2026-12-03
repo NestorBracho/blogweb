@@ -263,6 +263,16 @@ class LlmsTxtView(generic.View):
                     }
                     for service in (service.localized() for service in services.SERVICES)
                 ],
+                # The posts open to search engines, newest first: each with its "In short" when it has one (the
+                # plain answer, with its numbers), else its description
+                'posts': [
+                    {
+                        'title': post.title(),
+                        'summary': post.summary() or post.description(),
+                        'url': request.build_absolute_uri(post.get_absolute_url()),
+                    }
+                    for post in Post.objects.indexable().order_by('-published_at')
+                ],
                 'how_i_work_url': url('main:how-i-work'),
                 'how_i_work_description': services.HOW_I_WORK_DESCRIPTION,
                 'cases_url': url('main:cases'),

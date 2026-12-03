@@ -21,4 +21,8 @@ Nestor Bracho is a freelance {{ role }} based in {{ city }}, Spain. He designs a
 ## Case studies
 {% for case in cases %}
 - [{{ case.title }}]({{ case.url }}): {{ case.summary }}{% endfor %}
-{% endautoescape %}
+{% if posts %}
+## Posts
+{% for post in posts %}
+- [{{ post.title }}]({{ post.url }}): {{ post.summary }}{% endfor %}
+{% endif %}{% endautoescape %}

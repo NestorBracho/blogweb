@@ -25,6 +25,7 @@ REST API, tests and linting in CI, and a hardened self-hosted deployment that co
 | A REST API with Django REST Framework  | [`blog/api/`](blog/api): list, detail and write serializers, staff-only writes                       |
 | An LLM integration                     | [`blog/drafting.py`](blog/drafting.py): OpenAI Responses API, structured outputs parsed by Pydantic  |
 | Tests                                  | `*/tests.py`: views, API permissions, feeds, forms, open-redirect protection                         |
+| Browser tests                          | [`main/tests_clio.py`](main/tests_clio.py): the chat widget in Chromium (Playwright), API stubbed    |
 | CI/CD                                  | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)                                       |
 | Server configuration                   | [`deploy/`](deploy): nginx, a hardened systemd unit, backup and update scripts                       |
 | Why it is built this way               | [`docs/adr/`](docs/adr): architecture decision records                                               |
@@ -191,6 +192,10 @@ coverage run manage.py test && coverage report
 Tests pass whatever `DEBUG` says. They run with the production settings, less what only the server provides: HTTPS
 and the files `collectstatic` writes ([`config/test_runner.py`](config/test_runner.py)). CI also runs Django's
 deployment checklist (`manage.py check --deploy`) on the production settings, which are the defaults.
+
+The chat widget's tests drive a real browser and need Playwright's Chromium once (`playwright install chromium`);
+without it they are skipped locally. In CI they must run: `REQUIRE_BROWSER_TESTS=1` turns a missing browser into a
+failure. Playwright answers the widget's requests itself, so the tests never reach Clio.
 
 ## Dependencies
 

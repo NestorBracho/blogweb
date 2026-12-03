@@ -63,6 +63,8 @@ filelock==4.3.0
     #   cachecontrol
     #   python-discovery
     #   virtualenv
+greenlet==3.5.6
+    # via playwright
 gunicorn==26.2.0
     # via
     #   -c requirements.txt
@@ -138,6 +140,8 @@ platformdirs==4.13.0
     # via
     #   pip-audit
     #   virtualenv
+playwright==1.65.3
+    # via -r requirements-dev.in
 pre-commit==4.7.0
     # via -r requirements-dev.in
 py-serializable==2.1.0

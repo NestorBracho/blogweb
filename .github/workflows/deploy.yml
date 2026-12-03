@@ -34,6 +34,10 @@ jobs:
 
       - run: pip install -r requirements-dev.txt
 
+      # Chromium and the system libraries it needs, for the chat widget's browser tests (main/tests_clio.py)
+      - name: Browser for the tests
+        run: python -m playwright install --with-deps chromium
+
       - name: Lint
         run: ruff check --output-format=github .
 
@@ -69,6 +73,9 @@ jobs:
           coverage run manage.py test
           coverage report
           coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+        env:
+          # Here a missing browser fails the browser tests instead of skipping them
+          REQUIRE_BROWSER_TESTS: "1"
 
       - name: Static files build
         run: python manage.py collectstatic --noinput -v0

@@ -12,7 +12,7 @@
 
 {% block content %}
 <div class="page error-page">
-    <div class="container">
+    <div class="container error-page__layout">
         <div class="page__inner">
             <div class="page__head">
                 <p class="error-page__code" aria-hidden="true">404</p>
@@ -24,6 +24,7 @@
                 </div>
             </div>
         </div>
+        <div class="error-page__art">{% include 'lib/_clio_lost.html' %}</div>
     </div>
 </div>
 {% endblock %}

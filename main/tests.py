@@ -910,6 +910,8 @@ class ErrorPageTests(TestCase):
                 self.assertContains(response, 'class="site-footer"', status_code=404)
                 # Clio's drawing, decorative: hidden from screen readers
                 self.assertContains(response, '<svg class="clio-lost" viewBox="0 0 360 280"', status_code=404)
+                # The question over her head is the drawing's accent mark (css/site.css)
+                self.assertContains(response, 'class="clio-lost__mark"', count=2, status_code=404)
                 self.assertContains(response, 'aria-hidden="true" focusable="false"', status_code=404)
                 self.assertNotContains(response, 'name="description"', status_code=404)
                 self.assertNotContains(response, 'rel="canonical"', status_code=404)

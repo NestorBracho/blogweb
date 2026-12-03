@@ -239,6 +239,11 @@ class PostDetailViewTests(TestCase):
         self.assertContains(response, '<p>Some <strong>bold</strong> text</p>', html=True)
         self.assertNotContains(response, 'alert("hi")')
 
+    def test_has_a_reading_bar_that_only_javascript_shows(self):
+        response = self.get(self.post)
+
+        self.assertContains(response, '<div class="reading-bar" aria-hidden="true" hidden></div>', count=1)
+
 
 class CategoryDetailViewTests(TestCase):
     def test_title_and_description_name_the_category(self):

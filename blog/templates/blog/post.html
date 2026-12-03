@@ -23,6 +23,8 @@
 {% endblock %}
 
 {% block content %}
+{# How much of the body has been read, filled by static/js/blog.js; hidden without JavaScript #}
+<div class="reading-bar" aria-hidden="true" hidden></div>
 <article class="post" aria-labelledby="post-title">
     <header class="post-hero">
         <div class="container post-hero__inner">

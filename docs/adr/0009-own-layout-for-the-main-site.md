@@ -40,3 +40,10 @@ The main site has its own layout and stylesheet, and the blog keeps the theme's:
 - Moving the blog to its own host later touches only the blog's layout.
 - The about page and the privacy policy lose the theme's sidebar (newsletter sign-up, latest posts, topics); the
   blog's pages still have it.
+
+## Update (2026-12-03)
+
+The blog moved to the main site's layout too: its list, topic and post pages extend `templates/site.html`, with
+their own styles in `static/css/blog.css` built from `site.css`'s tokens and components, so the whole site has one
+header, one footer and one look. The theme's sidebar is gone (its topics and feed link are now in the blog's head).
+`templates/base.html`, `main.css` and `common.js` only remain for the 500 page, until they are removed.

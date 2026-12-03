@@ -1,52 +1,55 @@
-{% extends 'base.html' %}
+{% extends 'site.html' %}
 {% load i18n static %}
 
+{% comment %}
+    The blog's list of posts, on the main site's layout and look (static/css/blog.css). Searching asks the posts API
+    (static/js/search.js) and shows its results above the list; "Load more" adds the next page with htmx.
+{% endcomment %}
+
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'blog/list/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'css/blog.css' %}">
 {% endblock %}
 
 {% block content %}
-    <section class="section section-blog" id="blog">
+<section class="blog-head" aria-labelledby="blog-title">
+    <div class="container blog-head__inner">
+        <nav class="breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
+            {% translate 'Home' as home_label %}
+            <a href="{% url 'main:index' %}"><span aria-hidden="true">~/</span>{{ home_label|lower }}</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">blog</span>
+        </nav>
+        <h1 class="blog-head__title" id="blog-title">{% translate 'Blog' %}</h1>
+        <p class="blog-head__lede">{% translate 'Notes on Django, APIs and AI agent-driven development.' %}</p>
 
-        <div class="container">
-
-            <div class="row">
-                <div class="col col-12">
-                    <div class="section__head">
-
-                        <h1 class="section__title">{% translate 'Blog' %}</h1>
-
-                        <div class="blog__view">
-                            <div class="blog__toggle">
-                                <div class="icon">
-                                    <div class="icon-bar"></div>
-                                    <div class="icon-bar"></div>
-                                    <div class="icon-bar"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="col col-8 col-d-12">
-                    <div id="posts-container" class="row grid">
-                        {% include 'blog/_lib/_post_grid.html' %}
-                    </div>
-
-                    {% include 'blog/_lib/_load_more.html' %}
-                </div>
-                <div class="col col-4 col-d-12">
-                    {% include 'lib/_main_right_sidebar.html' %}
-                </div>
-            </div>
+        {% include 'lib/_search_result_template.html' %}
+        <div class="blog-search" role="search">
+            <label class="meta" for="js-search-input">{% translate 'Search posts' %}</label>
+            <input class="form__input" type="search" id="js-search-input" autocomplete="off"
+                   placeholder="{% translate 'Type to search...' %}" aria-controls="js-results-container">
         </div>
 
-    </section>
+        {% include 'blog/_lib/_topics.html' %}
+    </div>
+</section>
+
+<section class="blog-posts" aria-labelledby="blog-title">
+    <div class="container">
+        <div class="post-grid blog-results" id="js-results-container" aria-live="polite" hidden></div>
+        <div id="posts-container" class="post-grid">
+            {% include 'blog/_lib/_post_grid.html' %}
+        </div>
+
+        {% include 'blog/_lib/_load_more.html' %}
+    </div>
+</section>
+
+{% include 'blog/_lib/_newsletter.html' %}
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{% static 'js/htmx-2.0.11.min.js' %}"></script>
-    <script src="{% static 'blog/list/scripts.js' %}"></script>
+    <script src="{% static 'js/search.js' %}" data-lang="{{ LANGUAGE_CODE }}"
+            data-api-url="{% url 'api:post-list' %}" defer></script>
+    <script src="{% static 'js/htmx-2.0.11.min.js' %}" defer></script>
+    <script src="{% static 'blog/list/scripts.js' %}" defer></script>
 {% endblock %}

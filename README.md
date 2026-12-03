@@ -59,8 +59,8 @@ REST API, tests and linting in CI, and a hardened self-hosted deployment that co
   other security headers.
 - Fonts and icons served by the site itself, cut down to the characters and icons it uses: pages make no requests
   to Google Fonts or a CDN.
-- Light and dark themes, dark by default. The main site has a layout and stylesheet of its own, and the blog keeps
-  the Coderon theme ([ADR 9](docs/adr/0009-own-layout-for-the-main-site.md)).
+- Light and dark themes, dark by default. The main site and the blog share a layout and stylesheet of their own
+  ([ADR 9](docs/adr/0009-own-layout-for-the-main-site.md)).
 - An optional command that drafts posts with OpenAI for me to review (see [AI-assisted drafts](#ai-assisted-drafts)).
 
 ## Architecture
@@ -120,8 +120,8 @@ the database before running migrations. Gunicorn reloads gracefully, so a deploy
 ## Tech stack
 
 - **Backend:** Python 3.12, Django 5.2, Django REST Framework, Markdown, Pygments and nh3
-- **Frontend:** Django templates and plain CSS for the main site; htmx, jQuery and Splide on top of the Coderon
-  theme for the blog (see [Credits](#credits))
+- **Frontend:** Django templates and plain CSS, with htmx and a few small scripts for the blog's search, "Load
+  more" and image zoom
 - **Infrastructure:** Google Cloud, Ubuntu 24.04, nginx, Gunicorn, systemd, Cloudflare, SQLite
 - **Tooling:** GitHub Actions, ruff, coverage, pre-commit, pip-tools, pip-audit, Dependabot
 
@@ -132,7 +132,7 @@ config/        settings, root URLs, context processors and the modules the apps 
 blog/          posts and categories: views, REST API, RSS feed, sitemaps, drafting command
 main/          home, case studies, CV, about, contact and privacy pages, template tags
 usermanager/   newsletter subscribers: sign-up and confirmation
-templates/     the main site's layout (site.html), the blog's (base.html) and shared partials
+templates/     the site's layout (site.html, the blog's too), the 500 page's (base.html) and shared partials
 static/        theme assets, images and fonts
 locale/        Spanish translations
 deploy/        nginx, systemd, backup and update scripts, server guide (in Spanish)
@@ -265,11 +265,12 @@ text ([`templates/lib/_brand_wordmark.html`](templates/lib/_brand_wordmark.html)
 
 So that anyone reviewing this repository knows what to judge me on:
 
-- **Design.** The main site (home, cases, CV, contact, about, privacy) has a design of its own, specified in
-  [`docs/home-design.md`](docs/home-design.md) and built on [`static/css/site.css`](static/css/site.css). The
-  blog's visual design is the Coderon Jekyll theme (see [Credits](#credits)). I ported its markup to Django
-  templates. Its stylesheet and scripts are mostly as they came, with fixes where the site needed them: keyboard
-  support for the header controls, the back to top button and the image zoom ([#32](https://github.com/NestorBracho/blogweb/pull/32),
+- **Design.** The site (home, cases, CV, contact, about, privacy and, since December 2026, the blog) has a design
+  of its own, specified in [`docs/home-design.md`](docs/home-design.md) and built on
+  [`static/css/site.css`](static/css/site.css) and [`static/css/blog.css`](static/css/blog.css). The blog's
+  first visual design was the Coderon Jekyll theme (see [Credits](#credits)), which only the 500 page still uses. I
+  ported its markup to Django templates. Its stylesheet and scripts are mostly as they came, with fixes where the
+  site needed them: keyboard support for the header controls, the back to top button and the image zoom ([#32](https://github.com/NestorBracho/blogweb/pull/32),
   [#53](https://github.com/NestorBracho/blogweb/pull/53)), the icon fonts served from the site itself
   ([#50](https://github.com/NestorBracho/blogweb/pull/50)), and a script moved out of the page for the Content-Security-Policy.
   The styles I added live in their own files ([`static/css/brand.css`](static/css/brand.css) and
@@ -293,8 +294,8 @@ So that anyone reviewing this repository knows what to judge me on:
 
 ## Credits
 
-The blog's visual design (its page markup, [`static/css/main.css`](static/css/main.css) and
-[`static/js/common.js`](static/js/common.js)) comes from the Coderon Jekyll theme by
+The blog's first visual design, still used by the 500 page ([`static/css/main.css`](static/css/main.css) and
+[`static/js/common.js`](static/js/common.js)), comes from the Coderon Jekyll theme by
 [Artem Sheludko](https://jekyllthemes.io/developers/artem-sheludko), ported here to Django templates. Those files
 are subject to the theme's own license.
 

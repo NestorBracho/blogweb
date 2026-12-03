@@ -1,0 +1,26 @@
+{% load i18n %}
+{# Hidden until something sends the newsletter (NEWSLETTER_ENABLED in config/settings.py) #}
+{% if newsletter_enabled %}
+<section class="blog-newsletter" aria-labelledby="newsletter-title">
+    <div class="container blog-newsletter__inner">
+        <div class="blog-newsletter__text">
+            <h2 class="blog-newsletter__title" id="newsletter-title">{% translate 'Stay inspired weekly' %}</h2>
+            <p>{% blocktranslate %}Every Sunday, I deliver actionable tips for
+                enhancing productivity, practical life advice, and top-notch insights gathered from
+                various sources, right to your email inbox.{% endblocktranslate %}</p>
+        </div>
+        <form class="form blog-newsletter__form" action="{% url 'usermanager:newsletter-subscriber' %}?next={{ request.path }}" method="post">
+            {% csrf_token %}
+            {% include 'lib/_honeypot_field.html' with id='newsletter-honeypot' %}
+            <label class="screen-reader-text" for="newsletter-email">{% translate 'Email address' %}</label>
+            <input class="form__input" id="newsletter-email" type="email" name="email" required autocomplete="email"
+                   placeholder="{% translate 'Your email address...' %}">
+            <button class="button button--primary" type="submit">{% translate 'Join Now' %}</button>
+            <p class="form__note">
+                {% translate 'You will receive an email to confirm your subscription.' %}
+                <a href="{% url 'main:privacy' %}">{% translate 'Privacy policy' %}</a>
+            </p>
+        </form>
+    </div>
+</section>
+{% endif %}

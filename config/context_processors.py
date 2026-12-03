@@ -1,9 +1,7 @@
 from django.conf import settings
 from django.utils import timezone
-from django.utils.functional import SimpleLazyObject
 from django.utils.translation import gettext_lazy as _
 
-from blog.listing import POSTS_PAGE_SIZE
 from blog.models import Category, Post, content_language
 
 
@@ -52,14 +50,10 @@ def assistant(request):
 
 
 def sidebar(request):
-    published = Post.objects.published()
     return {
         # On every page, so only what search engines are pointed to: posts and categories kept out of results stay
         # reachable from the blog's list, not linked site-wide
         'categories': Category.objects.with_indexable_posts().order_by('-latest_post'),
-        # Shown in the blog's sidebar and footer, and in the home's "From the blog": one queryset, so one query per page
+        # The home's "From the blog" (and the 500 page's footer): one queryset, so one query per page
         'latest_posts': Post.objects.indexable().order_by('-published_at')[:3],
-        # While every post fits on the blog's first page, the sidebar's list of posts would only repeat the same ones,
-        # so it waits until there are more. Lazy: only pages with that list count.
-        'many_posts': SimpleLazyObject(lambda: published.count() > POSTS_PAGE_SIZE),
     }

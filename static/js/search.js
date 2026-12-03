@@ -1,101 +1,133 @@
-const script = document.currentScript;
-const apiUrl = script.getAttribute('data-api-url');
-const lang = script.getAttribute('data-lang');
+// The search on the blog's list (blog/post_list.html): asks the posts API as the visitor types and shows the posts it
+// finds above the list, as the same cards (lib/_search_result_template.html). An empty query brings the list back.
+(function () {
+    "use strict";
 
-$(document).ready(function () {
+    const script = document.currentScript;
+    const apiUrl = script.dataset.apiUrl;
+    const lang = script.dataset.lang;
 
-    // =====================
-    // Ajax Search
-    // =====================
+    const SEARCH_DEBOUNCE_MS = 300;
+    const SEARCH_PAGE_SIZE = 10;
 
     // The API sends dates as ISO 8601: show them like the server does (localized_date, "dd MMM, yyyy", in UTC)
-    const dateFormat = new Intl.DateTimeFormat(lang, {day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC'});
+    const dateFormat = new Intl.DateTimeFormat(lang, {day: "2-digit", month: "short", year: "numeric", timeZone: "UTC"});
 
     function formatDate(isoDate) {
         const parts = {};
         dateFormat.formatToParts(new Date(isoDate)).forEach(function (part) {
             parts[part.type] = part.value;
         });
-        return parts.day + ' ' + parts.month + ', ' + parts.year;
+        return parts.day + " " + parts.month + ", " + parts.year;
+    }
+
+    function fromTemplate(id) {
+        return document.getElementById(id).content.cloneNode(true);
     }
 
     function renderPost(post) {
-        let post_template = $($('#search-result-post-template')[0].content).clone();
+        const card = fromTemplate("search-result-post-template");
 
         // Posts without a cover have no image to show (its URLs are empty), like their cards on the server
+        const image = card.querySelector(".post-card__image");
         if (post.cover_urls.card) {
-            post_template.find('.article__image').attr('href', post.url);
-            post_template.find('.article__image__link').attr('src', post.cover_urls.card).attr('alt', post.title);
+            image.href = post.url;
+            image.querySelector("img").src = post.cover_urls.card;
         } else {
-            post_template.find('.article__head').remove();
+            image.remove();
         }
+        const tag = card.querySelector(".post-card__tag");
         if (post.category) {
-            post_template.find('.article__tag').attr('href', post.category.url).text(post.category.name);
+            tag.href = post.category.url;
+            tag.textContent = post.category.name;
         } else {
-            post_template.find('.article__tags').remove();
+            tag.remove();
         }
-        post_template.find('.article__title__link').attr('href', post.url).text(post.title);
-        post_template.find('.article__excerpt').text(post.description);
-        post_template.find('.article__date').attr('datetime', post.published_at).text(formatDate(post.published_at));
-        post_template.find('.article__read-time').text(post.read_time);
+        const title = card.querySelector(".post-card__title a");
+        title.href = post.url;
+        title.textContent = post.title;
+        const excerpt = card.querySelector(".post-card__excerpt");
+        if (post.description) {
+            excerpt.textContent = post.description;
+        } else {
+            excerpt.remove();
+        }
+        const date = card.querySelector("time");
+        date.dateTime = post.published_at;
+        date.textContent = formatDate(post.published_at);
+        card.querySelector(".post-card__read-time").textContent = post.read_time;
 
-        return post_template;
+        return card;
     }
 
-    // The messages are templates in the page (lib/_search_result_template.html), so they come translated
-    function showMessage(results_container, template_id) {
-        results_container.empty().append($($('#' + template_id)[0].content).clone());
-    }
-
-    const SEARCH_DEBOUNCE_MS = 300;
-    const SEARCH_PAGE_SIZE = 10;
-    let searchTimeout = null;
-    let searchRequest = null;
-
-    function search(query) {
-        let results_container = $('#js-results-container');
-
-        // A slow response for an older query must never overwrite a newer one
-        if (searchRequest) {
-            searchRequest.abort();
-        }
-        if (!query.trim()) {
-            results_container.empty();
+    document.addEventListener("DOMContentLoaded", function () {
+        const input = document.getElementById("js-search-input");
+        const results = document.getElementById("js-results-container");
+        const list = document.getElementById("posts-container");
+        const loadMore = document.getElementById("posts-load-more");
+        if (!input || !results) {
             return;
         }
-        searchRequest = $.ajax({
-            url: apiUrl,
-            data: {search: query, page_size: SEARCH_PAGE_SIZE},
-            headers: {
-                'X-Language': lang
-            },
-            success: function (page) {
-                if (!page.results.length) {
-                    showMessage(results_container, 'search-no-results-template');
-                    return;
-                }
-                results_container.empty();
-                page.results.forEach(function (post) {
-                    const rendered_post = renderPost(post);
-                    results_container.append(rendered_post);
+
+        let timeout = null;
+        let controller = null;
+
+        // Either the results or the list (with its "Load more"), never both
+        function show(searching) {
+            results.hidden = !searching;
+            list.hidden = searching;
+            if (loadMore) {
+                // htmx replaces this block after each page: look it up again
+                document.getElementById("posts-load-more").hidden = searching;
+            }
+        }
+
+        function showMessage(templateId) {
+            results.replaceChildren(fromTemplate(templateId));
+        }
+
+        function search(query) {
+            // A slow response for an older query must never overwrite a newer one
+            if (controller) {
+                controller.abort();
+            }
+            if (!query.trim()) {
+                results.replaceChildren();
+                show(false);
+                return;
+            }
+            controller = new AbortController();
+            const params = new URLSearchParams({search: query, page_size: SEARCH_PAGE_SIZE});
+            fetch(apiUrl + "?" + params, {headers: {"X-Language": lang}, signal: controller.signal})
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error("HTTP " + response.status);
+                    }
+                    return response.json();
+                })
+                .then(function (page) {
+                    show(true);
+                    if (!page.results.length) {
+                        showMessage("search-no-results-template");
+                        return;
+                    }
+                    results.replaceChildren.apply(results, page.results.map(renderPost));
+                })
+                .catch(function (error) {
+                    // Cancelled by a newer query, which shows its own results
+                    if (error.name === "AbortError") {
+                        return;
+                    }
+                    show(true);
+                    showMessage("search-error-template");
                 });
-            },
-            error: function (xhr, status) {
-                // Cancelled by a newer query, which shows its own results
-                if (status === 'abort') {
-                    return;
-                }
-                showMessage(results_container, 'search-error-template');
-            },
+        }
+
+        input.addEventListener("input", function () {
+            clearTimeout(timeout);
+            timeout = setTimeout(function () {
+                search(input.value);
+            }, SEARCH_DEBOUNCE_MS);
         });
-    }
-
-    $('#js-search-input').on('input', function () {
-        const query = $(this).val();
-        clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(function () {
-            search(query);
-        }, SEARCH_DEBOUNCE_MS);
-    })
-
-})
+    });
+})();

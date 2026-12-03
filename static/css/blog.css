@@ -1,0 +1,537 @@
+/*
+ * The blog (blog/templates/blog/*.html) on the main site's look: loaded after css/site.css, whose tokens, type and
+ * components it uses (docs/home-design.md, section 7). Square corners, 1px lines, no shadows, gradients or
+ * animations; the accent only as a mark.
+ */
+
+/* The list's and a topic's head: the path, the title, a line about it, the search and the topics */
+
+.blog-head {
+    padding: 56px 0 48px;
+}
+
+.blog-head__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.blog-head .breadcrumb {
+    margin-bottom: -12px;
+}
+
+.blog-head__title {
+    font-size: clamp(28px, 3.4vw, 46px);
+    line-height: 1.18;
+}
+
+.blog-head__lede {
+    max-width: 760px;
+    font-size: 19px;
+    color: var(--text-2);
+}
+
+.blog-search {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 560px;
+}
+
+.blog-topics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+}
+
+.blog-topics__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.blog-topics__feed {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.blog-topics__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.blog-topics .tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+}
+
+.blog-topics .tag[aria-current] {
+    border-color: var(--text);
+    color: var(--text);
+}
+
+/* The posts: cards in the cases' grid */
+
+.blog-posts {
+    padding: 48px 0 96px;
+    border-top: 1px solid var(--line);
+}
+
+@media (max-width: 768px) {
+    .blog-posts {
+        padding-bottom: 64px;
+    }
+}
+
+/* auto-fill, not auto-fit: a single result keeps a card's width */
+.post-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: 24px;
+}
+
+.blog-results {
+    margin-bottom: 24px;
+}
+
+.blog-results__message {
+    grid-column: 1 / -1;
+    padding: 24px 0;
+    color: var(--text-2);
+}
+
+.post-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+}
+
+.post-card__image {
+    display: block;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-alt);
+}
+
+.post-card__image img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.post-card__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px 28px 28px;
+}
+
+.post-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+}
+
+.post-card__title {
+    font-size: 19px;
+    line-height: 1.3;
+}
+
+.post-card__excerpt {
+    font-size: 15px;
+    color: var(--text-2);
+}
+
+/* The topic sits at the bottom of the card, at the same height across a row */
+.post-card__tag {
+    margin-top: auto;
+}
+
+@media (max-width: 576px) {
+    .post-card__body {
+        padding: 20px;
+    }
+}
+
+/* "Load more" and a topic's pages */
+
+.blog-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 48px;
+}
+
+.blog-more:empty {
+    display: none;
+}
+
+.button.is-loading {
+    cursor: progress;
+    opacity: 0.6;
+}
+
+/* Newsletter, only while NEWSLETTER_ENABLED */
+
+.blog-newsletter {
+    padding: 72px 0;
+    border-top: 1px solid var(--line);
+    background: var(--bg-alt);
+}
+
+.blog-newsletter__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px 64px;
+}
+
+.blog-newsletter__text {
+    display: flex;
+    flex: 1 1 320px;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--text-2);
+}
+
+.blog-newsletter__title {
+    font-size: clamp(21px, 2.2vw, 26px);
+    color: var(--text);
+}
+
+.blog-newsletter__form {
+    display: flex;
+    flex: 1 1 320px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.blog-newsletter__form .form__note a {
+    text-decoration: underline;
+}
+
+/* A post: its head like a case's */
+
+.post-hero {
+    padding: 56px 0 48px;
+}
+
+.post-hero__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.post-hero .breadcrumb {
+    margin-bottom: -12px;
+}
+
+.post-hero__title {
+    max-width: 900px;
+    font-size: clamp(28px, 3.4vw, 46px);
+    line-height: 1.18;
+}
+
+.post-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.post-meta .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+}
+
+.post-byline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    color: var(--text-2);
+}
+
+.post-meta__author {
+    font-weight: 600;
+}
+
+/* The body: one reading column */
+
+.post-body {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    padding-bottom: 72px;
+}
+
+.post-body > * {
+    width: 100%;
+    max-width: 760px;
+}
+
+.post-image {
+    margin: 0;
+    border: 1px solid var(--line);
+    background: var(--bg-alt);
+}
+
+.post-image img {
+    display: block;
+    width: 100%;
+}
+
+.post-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px 24px;
+    border: 1px solid var(--line);
+    background: var(--bg-alt);
+}
+
+.post-summary__title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--muted);
+}
+
+.post-summary__title::before {
+    content: "";
+    width: 24px;
+    height: 2px;
+    background: var(--accent);
+}
+
+.post-summary__text {
+    color: var(--text);
+}
+
+.post__content {
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+.post__content img {
+    display: block;
+    max-width: 100%;
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    cursor: zoom-in;
+}
+
+/* Code: the highlighting (css/pygments.css) is for a dark background, in both themes */
+.post__content .highlight {
+    position: relative;
+    border: 1px solid var(--line);
+    background: #0c1018;
+}
+
+.post__content pre {
+    margin: 0;
+    padding: 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.6;
+    color: #f0f0f0;
+}
+
+.post__content pre code {
+    font-size: inherit;
+    color: inherit;
+}
+
+.code-copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px 10px;
+    border: 1px solid #2c3446;
+    border-radius: 0;
+    background: #10141f;
+    color: #c3cad6;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.code-copy:hover {
+    color: #f0f0f0;
+}
+
+.code-copy:focus-visible {
+    outline-color: #f0f0f0;
+}
+
+.post__content table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 15px;
+}
+
+.post__content th,
+.post__content td {
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+}
+
+.post__content th {
+    background: var(--bg-alt);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+}
+
+/* Admonitions (!!! note): a rule on the left, the title as a label */
+.post__content .admonition {
+    padding: 4px 0 4px 20px;
+    border-left: 2px solid var(--line-btn);
+}
+
+.post__content .admonition-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.post__content .admonition > * + * {
+    margin-top: 8px;
+}
+
+.post__content h2,
+.post__content h3,
+.post__content h4 {
+    scroll-margin-top: 24px;
+}
+
+.post__content h4 {
+    margin-top: 24px;
+    font-family: var(--mono);
+    font-size: 16px;
+    color: var(--text);
+}
+
+/* Sharing: plain links */
+.share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+}
+
+/* Services, then the older and newer posts, then the related ones */
+
+.post-services__title {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: normal;
+    color: var(--text);
+}
+
+.post-services__text {
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.post-services .case-services__label {
+    align-items: flex-start;
+}
+
+.post-services .case-services__label .section-label__mark {
+    margin-top: 10px;
+}
+
+.post-services__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.post__navigation {
+    border-top: 1px solid var(--line);
+}
+
+.post__navigation__inner {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    gap: 0 48px;
+}
+
+.post__navigation .next-case__link {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 24px;
+}
+
+.post__navigation .next-case__title {
+    font-size: 18px;
+    line-height: 1.3;
+}
+
+.post__navigation .post__next {
+    justify-content: flex-end;
+    text-align: right;
+}
+
+.post__navigation .post__next:only-child {
+    grid-column: 1 / -1;
+}
+
+.blog-related {
+    padding: 72px 0;
+}
+
+.blog-related .blog-teaser__title {
+    margin-bottom: 24px;
+}
+
+/* An enlarged image (static/js/blog.js) */
+
+.image-dialog {
+    max-width: 92vw;
+    max-height: 92vh;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    cursor: zoom-out;
+}
+
+.image-dialog::backdrop {
+    background: rgb(12 16 24 / 0.85);
+}
+
+.image-dialog form {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.image-dialog img {
+    display: block;
+    max-width: 90vw;
+    max-height: calc(92vh - 46px);
+}

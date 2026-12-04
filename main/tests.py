@@ -1113,10 +1113,14 @@ class PrivacyViewTests(TestCase):
                 self.assertNotContains(response, 'Anthropic')
 
     @override_settings(OWNER_EMAIL='nestor@example.com')
-    def test_gives_the_owner_email_when_configured(self):
-        response = self.client.get(reverse('main:privacy'))
+    def test_leaves_the_owner_email_out(self):
+        # The personal address is only on the CV; for privacy matters people write through the contact form
+        for language in ['en', 'es']:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:privacy'))
 
-        self.assertContains(response, 'href="mailto:nestor@example.com"')
+                self.assertNotContains(response, 'nestor@example.com')
+                self.assertContains(response, f'href="{reverse_in(language, "main:contact")}"')
 
     @override_settings(NEWSLETTER_ENABLED=True)
     def test_is_linked_from_every_form_and_the_sitemap(self):
@@ -1126,18 +1130,6 @@ class PrivacyViewTests(TestCase):
         # The blog's list has the newsletter form, the footer and Clio's chat
         self.assertContains(self.client.get(reverse('blog:post-list')), privacy_link, count=3)
         self.assertContains(self.client.get(reverse('sitemap')), f'http://testserver{reverse("main:privacy")}')
-
-    @override_settings(OWNER_EMAIL='nestor@example.com')
-    def test_keeps_the_email_readable_without_javascript(self):
-        # Cloudflare's Email Obfuscation leaves alone what is between these comments
-        for language in ['en', 'es']:
-            with self.subTest(language=language):
-                response = self.client.get(reverse_in(language, 'main:privacy'))
-
-                self.assertContains(
-                    response,
-                    '<!--email_off--><a href="mailto:nestor@example.com">nestor@example.com</a><!--/email_off-->',
-                )
 
 
 class NewsletterTests(TestCase):
@@ -1378,18 +1370,10 @@ class CVViewTests(TestCase):
         english = self.client.get(reverse_in('en', 'main:cv'))
         spanish = self.client.get(reverse_in('es', 'main:cv'))
 
-        self.assertContains(english, 'href="mailto:nestor@example.com"')
+        self.assertNotContains(english, 'nestor@example.com')
+        self.assertNotContains(spanish, 'nestor@example.com')
         self.assertContains(english, '<li>Madrid, Spain</li>')
         self.assertContains(spanish, '<li>Madrid, España</li>')
-
-    @override_settings(OWNER_EMAIL='nestor@example.com')
-    def test_keeps_the_email_readable_for_cv_parsers(self):
-        # Cloudflare's Email Obfuscation would swap it for a link to a script; it leaves alone what is between these
-        response = self.client.get(reverse_in('en', 'main:cv'))
-
-        self.assertContains(
-            response, '<!--email_off--><a href="mailto:nestor@example.com">nestor@example.com</a><!--/email_off-->'
-        )
 
     def test_is_linked_from_the_menu_and_the_sitemap(self):
         home = self.client.get(reverse_in('en', 'main:index'))

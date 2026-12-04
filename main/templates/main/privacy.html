@@ -17,16 +17,15 @@
                         A legal text reads better whole in each language than split into translation strings.
                         Keep both versions in sync, and update the date when either changes. The newsletter parts only
                         show while NEWSLETTER_ENABLED is on, and Clio's while CLIO_URL is set
-                        (config/settings.py). The email_off comments
-                        keep Cloudflare from hiding the address behind a script, as on the CV.
+                        (config/settings.py). The owner's email stays off this page on purpose:
+                        people reach me through the contact form.
                     {% endcomment %}
                     {% if LANGUAGE_CODE == 'es' %}
-                        <p><em>Última actualización: 3 de diciembre de 2026</em></p>
+                        <p><em>Última actualización: 4 de diciembre de 2026</em></p>
 
                         <h2>Quién es responsable</h2>
                         <p>
-                            Este sitio lo gestiona Nestor Bracho. Para cualquier cuestión sobre tus datos, escríbeme
-                            {% if owner.email %}a <!--email_off--><a href="mailto:{{ owner.email }}">{{ owner.email }}</a><!--/email_off--> o {% endif %}a
+                            Este sitio lo gestiona Nestor Bracho. Para cualquier cuestión sobre tus datos, escríbeme a
                             través del <a href="{{ contact_url }}">formulario de contacto</a>.
                         </p>
 
@@ -117,20 +116,19 @@
                         <p>
                             Puedes pedirme acceso a tus datos, que los corrija o los borre, limitar u oponerte a su uso,
                             recibirlos en un formato portable y retirar tu consentimiento en cualquier momento. Basta con
-                            escribirme por los medios de arriba. Si crees que no he tratado bien tus datos, también puedes
+                            escribirme por el formulario de contacto. Si crees que no he tratado bien tus datos, también puedes
                             reclamar ante la autoridad de protección de datos de tu país.
                         </p>
 
                         <h2>Cambios</h2>
                         <p>Si esta política cambia, lo verás en la fecha de arriba.</p>
                     {% else %}
-                        <p><em>Last updated: December 3, 2026</em></p>
+                        <p><em>Last updated: December 4, 2026</em></p>
 
                         <h2>Who is responsible</h2>
                         <p>
-                            This site is run by Nestor Bracho. For anything about your data, write to me
-                            {% if owner.email %}at <!--email_off--><a href="mailto:{{ owner.email }}">{{ owner.email }}</a><!--/email_off--> or {% endif %}through
-                            the <a href="{{ contact_url }}">contact form</a>.
+                            This site is run by Nestor Bracho. For anything about your data, write to me through the
+                            <a href="{{ contact_url }}">contact form</a>.
                         </p>
 
                         <h2>What I collect and why</h2>
@@ -219,7 +217,7 @@
                         <p>
                             You can ask me for access to your data, to correct or delete it, to restrict or object to its
                             use, to receive it in a portable format, and to withdraw your consent at any time. Just write
-                            to me as described above. If you think I haven't handled your data properly, you can also
+                            to me through the contact form. If you think I haven't handled your data properly, you can also
                             complain to the data protection authority in your country.
                         </p>
 

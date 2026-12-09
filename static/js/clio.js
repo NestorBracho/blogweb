@@ -394,6 +394,14 @@
             }
         });
 
+        // Other buttons that open the chat, such as "Ask Clio" on the error pages: hidden until the chat works
+        document.querySelectorAll("[data-clio-open]").forEach(function (button) {
+            button.hidden = false;
+            button.addEventListener("click", function () {
+                setOpen(true, true);
+            });
+        });
+
         render();
         scheduleEndOfWait();
         launcher.hidden = false;

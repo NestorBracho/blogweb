@@ -53,5 +53,8 @@ urlpatterns += i18n_patterns(
     path('', include('blog.urls')),
 )
 
+# The 500 page with Clio's chat; it reads nothing but the settings (config/views.py)
+handler500 = 'config.views.server_error'
+
 # In production nginx serves media files; static() is a no-op when DEBUG is False
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

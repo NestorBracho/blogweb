@@ -1,51 +1,12 @@
+{% load static %}
 {% comment %}
-    Clio, the site's AI assistant, looking for the missing page among papers (templates/404.html). One colour,
-    --illustration in static/css/site.css: the eyes, beak and feathers are holes cut by the mask, and the papers on
-    the floor are outlined in --bg, so the drawing follows either theme. Decorative: the page's text says it all.
+    Clio's scene on the error pages (templates/404.html and 500.html), with scene="404" or "500": pixel art from
+    clio-guide, the 404 with her head tilted next to her lantern, the 500 by a fallen rack. Decorative, so alt="": the
+    page's text says it all. 1152×896 at most; two widths, for the column on wide screens and for double density.
 {% endcomment %}
-<svg class="clio-lost" viewBox="0 0 360 280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-    <defs>
-        <mask id="clio-lost-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="280">
-            <rect width="360" height="280" fill="#fff"/>
-            <g fill="#000" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="140" cy="118" r="26" stroke="none"/>
-                <circle cx="200" cy="118" r="26" stroke="none"/>
-                <path d="M163 140h14l-7 11z" stroke-width="4"/>
-                <g fill="none" stroke-width="6">
-                    <path d="M119 88q15-8 31-9M221 88q-15-8-31-9"/>
-                </g>
-                <path d="M158 196q6 7 12 0M176 196q6 7 12 0M167 212q6 7 12 0" fill="none" stroke-width="4.5"/>
-                <path d="M265 140h28M265 154h28M265 168h18" fill="none" stroke-width="5" transform="rotate(12 279 156)"/>
-            </g>
-            <circle cx="149" cy="126" r="12" fill="#fff"/>
-            <circle cx="209" cy="126" r="12" fill="#fff"/>
-            <circle cx="152" cy="121" r="4" fill="#000"/>
-            <circle cx="212" cy="121" r="4" fill="#000"/>
-        </mask>
-    </defs>
-    <g fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20 264c100-4 220-4 320 0" fill="none" stroke-width="6"/>
-        <g stroke="none">
-            <rect x="40" y="132" width="30" height="38" rx="3" transform="rotate(-18 55 151)"/>
-        </g>
-        <path class="clio-lost__mark" d="M286 52q0-11 9.5-11t9.5 10q0 7-9.5 10v6" fill="none" stroke-width="6"/>
-        <circle class="clio-lost__mark" cx="295.5" cy="80" r="3.8" stroke="none"/>
-        <g mask="url(#clio-lost-cut)" stroke="none">
-            <path d="M104 94c-12-22-14-42-4-56 15 13 30 26 44 32z"/>
-            <path d="M236 94c12-22 14-42 4-56-15 13-30 26-44 32z"/>
-            <ellipse cx="170" cy="120" rx="78" ry="64"/>
-            <ellipse cx="170" cy="202" rx="56" ry="52"/>
-            <path d="M118 178c-22 16-22 48 2 62 3-24 4-46-2-62z"/>
-            <path d="M220 182c18-6 30-14 40-26 6 16-8 34-34 46z"/>
-            <rect x="251" y="122" width="56" height="70" rx="4" transform="rotate(12 279 157)"/>
-            <ellipse cx="152" cy="254" rx="12" ry="7"/>
-            <ellipse cx="188" cy="254" rx="12" ry="7"/>
-        </g>
-        <g class="clio-lost__sheets" stroke-width="5">
-            <rect x="22" y="206" width="40" height="50" rx="3" transform="rotate(-24 42 231)"/>
-            <rect x="66" y="218" width="36" height="42" rx="3" transform="rotate(14 84 239)"/>
-            <rect x="246" y="212" width="40" height="48" rx="3" transform="rotate(18 266 236)"/>
-            <rect x="292" y="220" width="36" height="40" rx="3" transform="rotate(-10 310 240)"/>
-        </g>
-    </g>
-</svg>
+{% with base='images/clio/escena-'|add:scene %}
+<img class="error-page__scene" alt="" width="1152" height="896" decoding="async"
+     src="{% static base|add:'-576.webp' %}"
+     srcset="{% static base|add:'-576.webp' %} 576w, {% static base|add:'-1152.webp' %} 1152w"
+     sizes="(max-width: 900px) min(100vw - 48px, 440px), 440px">
+{% endwith %}

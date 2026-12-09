@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 21:26+0000\n"
+"POT-Creation-Date: 2026-12-09 17:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -68,7 +68,8 @@ msgstr "Recibirás un correo para confirmar tu suscripción."
 msgid "Privacy policy"
 msgstr "Política de privacidad"
 
-#: blog/templates/blog/_lib/_post_card.html:16 blog/templates/blog/post.html:50
+#: blog/templates/blog/_lib/_post_card.html:16
+#: blog/templates/blog/post.html:52
 #: templates/lib/_search_result_template.html:12
 msgid "min read"
 msgstr "min de lectura"
@@ -112,7 +113,7 @@ msgstr "Cómo trabajo"
 msgid "Topics"
 msgstr "Temas"
 
-#: blog/templates/blog/category.html:13 blog/templates/blog/post.html:29
+#: blog/templates/blog/category.html:13 blog/templates/blog/post.html:31
 #: blog/templates/blog/post_list.html:16 main/templates/main/case.html:15
 #: main/templates/main/cases.html:12 main/templates/main/how_i_work.html:13
 #: main/templates/main/service.html:13
@@ -127,7 +128,7 @@ msgstr[0] "Una colección de %(counter)s publicación"
 msgstr[1] "Una colección de %(counter)s publicaciones"
 msgstr[2] "Una colección de %(counter)s publicaciones"
 
-#: blog/templates/blog/category.html:37 blog/templates/blog/post.html:104
+#: blog/templates/blog/category.html:37 blog/templates/blog/post.html:106
 msgid "More posts"
 msgstr "Más publicaciones"
 
@@ -139,63 +140,63 @@ msgstr "Publicaciones más recientes"
 msgid "Older posts"
 msgstr "Publicaciones anteriores"
 
-#: blog/templates/blog/post.html:43
+#: blog/templates/blog/post.html:45
 #, python-format
 msgid "%(role)s · more than %(years)s years with Python and Django"
 msgstr "%(role)s · más de %(years)s años con Python y Django"
 
-#: blog/templates/blog/post.html:53
+#: blog/templates/blog/post.html:55
 msgctxt "post update date"
 msgid "Updated"
 msgstr "Actualizado el"
 
-#: blog/templates/blog/post.html:72
+#: blog/templates/blog/post.html:74
 msgid "In short"
 msgstr "En resumen"
 
-#: blog/templates/blog/post.html:77
+#: blog/templates/blog/post.html:79
 msgid "Enlarge image"
 msgstr "Ampliar imagen"
 
-#: blog/templates/blog/post.html:78
+#: blog/templates/blog/post.html:80
 msgid "Copy"
 msgstr "Copiar"
 
-#: blog/templates/blog/post.html:78
+#: blog/templates/blog/post.html:80
 msgid "Copied"
 msgstr "Copiado"
 
-#: blog/templates/blog/post.html:79
+#: blog/templates/blog/post.html:81
 msgid "Copy code to clipboard"
 msgstr "Copiar el código al portapapeles"
 
-#: blog/templates/blog/post.html:84 blog/templates/blog/post.html:85
-#: blog/templates/blog/post.html:86
+#: blog/templates/blog/post.html:86 blog/templates/blog/post.html:87
+#: blog/templates/blog/post.html:88
 #, python-format
 msgid "Share on %(network)s"
 msgstr "Compartir en %(network)s"
 
-#: blog/templates/blog/post.html:88
+#: blog/templates/blog/post.html:90
 msgid "Share this"
 msgstr "Compartir"
 
-#: blog/templates/blog/post.html:110
+#: blog/templates/blog/post.html:112
 msgid "Older post"
 msgstr "Publicación anterior"
 
-#: blog/templates/blog/post.html:118
+#: blog/templates/blog/post.html:120
 msgid "Newer post"
 msgstr "Publicación siguiente"
 
-#: blog/templates/blog/post.html:131
+#: blog/templates/blog/post.html:133
 msgid "Related"
 msgstr "Relacionados"
 
-#: blog/templates/blog/post.html:141
+#: blog/templates/blog/post.html:143
 msgid "Enlarged image"
 msgstr "Imagen ampliada"
 
-#: blog/templates/blog/post.html:142
+#: blog/templates/blog/post.html:144
 msgid "Close"
 msgstr "Cerrar"
 
@@ -217,11 +218,11 @@ msgstr "Blog"
 msgid "Notes on Django, APIs and AI agent-driven development."
 msgstr "Notas sobre Django, APIs y desarrollo con agentes de IA."
 
-#: blog/templates/blog/post_list.html:27
+#: blog/templates/blog/post_list.html:29
 msgid "Search posts"
 msgstr "Buscar publicaciones"
 
-#: blog/templates/blog/post_list.html:29
+#: blog/templates/blog/post_list.html:31
 msgid "Type to search..."
 msgstr "Escribe para buscar..."
 
@@ -813,7 +814,8 @@ msgstr ""
 "fases. Como referencia, las cinco primeras épicas del CRM de media estancia, "
 "19 historias, se implementaron en dos semanas."
 
-#: main/templates/main/_lib/_case_card.html:9 main/templates/main/case.html:21
+#: main/templates/main/_lib/_case_card.html:9
+#: main/templates/main/case.html:21
 msgid "Development only: not published"
 msgstr "Solo en desarrollo: no publicado"
 
@@ -1164,7 +1166,7 @@ msgstr "Enviar ahora"
 msgid "AI agent-driven development"
 msgstr "Desarrollo con agentes de IA"
 
-#: main/templates/main/cv.html:27
+#: main/templates/main/cv.html:26
 msgid "Download PDF"
 msgstr "Descargar PDF"
 
@@ -1513,7 +1515,7 @@ msgid ""
 msgstr ""
 "Qué datos personales recoge este sitio, para qué y cómo ejercer tus derechos."
 
-#: main/views.py:305 templates/lib/_site_header.html:36
+#: main/views.py:305 templates/lib/_site_header.html:37
 msgid "Contact"
 msgstr "Contacto"
 
@@ -1545,34 +1547,27 @@ msgstr ""
 msgid "Something went wrong. Try again later."
 msgstr "Algo salió mal. Intenta de nuevo más tarde."
 
-#: templates/404.html:9 templates/404.html:19
+#: templates/404.html:10 templates/404.html:20
 msgid "Page not found"
 msgstr "Página no encontrada"
 
-#: templates/404.html:20
-msgid "Well, this is embarrassing..."
-msgstr "Bueno, esto es vergonzoso..."
-
-#: templates/404.html:21
+#. Translators: Clio speaking. The English is a DRAFT, pending review.
+#: templates/404.html:22
 msgid ""
-"The page you're looking for doesn't exist, never existed, or just rage quit."
-msgstr "La página que buscas no existe, nunca existió, o abandonó el sitio."
+"This page isn't in the archive. My colleague at the Jedi Archives would say "
+"it doesn't exist. I'd say someone moved it to another directory."
+msgstr ""
+"Esta página no está en el archivo. Mi colega de los Archivos Jedi diría que "
+"no existe; yo diría que alguien la cambió de directorio."
 
-#: templates/404.html:23 templates/500.html:24
-msgid "Back to homepage"
-msgstr "Vuelve al inicio"
-
-#: templates/500.html:10 templates/500.html:20
+#: templates/500.html:11 templates/500.html:21
 msgid "Server Malfunction"
 msgstr "Mal funcionamiento del servidor"
 
-#: templates/500.html:21
-msgid "Well, this is awkward... Something went wrong on my end."
-msgstr "Bueno, esto es incómodo... Algo salió mal por aquí."
-
-#: templates/500.html:22
-msgid "Try refreshing, or come back after a coffee"
-msgstr "Trata de refrescar, o vuelve después de un café"
+#. Translators: Clio speaking. The English is a DRAFT, pending review.
+#: templates/500.html:23
+msgid "Something fell over in the archive. I'm already picking it up."
+msgstr "Se cayó algo en el archivo. Ya lo estoy recogiendo."
 
 #: templates/lib/_clio.html:17
 msgid "Clio is thinking…"
@@ -1598,9 +1593,9 @@ msgstr "Clio está apagada por ahora."
 msgid "Sources:"
 msgstr "Fuentes:"
 
-#: templates/lib/_clio.html:26
+#: templates/lib/_clio.html:26 templates/lib/_error_buttons.html:9
 msgid "Ask Clio"
-msgstr "Pregunta a Clio"
+msgstr "Pregúntale a Clío"
 
 #: templates/lib/_clio.html:33
 msgid "AI assistant"
@@ -1711,6 +1706,10 @@ msgstr "Clio es una IA y puede equivocarse. Tus mensajes se guardan 90 días:"
 msgid "privacy policy"
 msgstr "política de privacidad"
 
+#: templates/lib/_error_buttons.html:7
+msgid "Back to homepage"
+msgstr "Vuelve al inicio"
+
 #: templates/lib/_honeypot_field.html:6
 msgid "Leave this field empty"
 msgstr "Deja este campo vacío"
@@ -1732,11 +1731,11 @@ msgstr "La búsqueda no funciona en este momento. Inténtalo de nuevo más tarde
 msgid "Footer"
 msgstr "Pie"
 
-#: templates/lib/_site_footer.html:12 templates/lib/_site_header.html:16
+#: templates/lib/_site_footer.html:12 templates/lib/_site_header.html:17
 msgid "CV"
 msgstr "CV"
 
-#: templates/lib/_site_footer.html:13
+#: templates/lib/_site_footer.html:13 templates/lib/_site_header.html:16
 msgid "About"
 msgstr "Sobre mí"
 
@@ -1752,19 +1751,19 @@ msgstr "Bracho, inicio"
 msgid "Main menu"
 msgstr "Menú principal"
 
-#: templates/lib/_site_header.html:25
+#: templates/lib/_site_header.html:26
 msgid "Switch to English"
 msgstr "Cambiar a inglés"
 
-#: templates/lib/_site_header.html:27
+#: templates/lib/_site_header.html:28
 msgid "Switch to Spanish"
 msgstr "Cambiar a español"
 
-#: templates/lib/_site_header.html:34
+#: templates/lib/_site_header.html:35
 msgid "Light theme"
 msgstr "Tema claro"
 
-#: templates/lib/_site_header.html:34
+#: templates/lib/_site_header.html:35
 msgid "Dark theme"
 msgstr "Tema oscuro"
 

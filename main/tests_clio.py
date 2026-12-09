@@ -132,7 +132,7 @@ class ClioInTheBrowserTests(StaticLiveServerTestCase):
     def test_speaks_the_language_of_the_page(self):
         self.visit(reverse_in('es', 'main:index'))
 
-        expect(self.page.locator('.clio__launcher')).to_contain_text('Pregunta a Clio')
+        expect(self.page.locator('.clio__launcher')).to_contain_text('Pregúntale a Clío')
         self.open_chat()
         self.ask('¿Qué hace Nestor?')
         self.wait_for_answer()

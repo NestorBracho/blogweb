@@ -6,6 +6,6 @@
 <div class="buttons">
     <a class="button button--primary" href="{% url 'main:index' %}">{% translate 'Back to homepage' %} <span class="arrow" aria-hidden="true">→</span></a>
     {% if clio_url %}
-    <button type="button" class="button" data-clio-open aria-controls="clio-panel" hidden>{% translate 'Ask Clio' context 'error page button' %}</button>
+    <button type="button" class="button" data-clio-open aria-controls="clio-panel" hidden>{% translate 'Ask Clio' %}</button>
     {% endif %}
 </div>

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 16:42+0100\n"
+"POT-Creation-Date: 2026-12-09 17:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1593,9 +1593,9 @@ msgstr "Clio está apagada por ahora."
 msgid "Sources:"
 msgstr "Fuentes:"
 
-#: templates/lib/_clio.html:26
+#: templates/lib/_clio.html:26 templates/lib/_error_buttons.html:9
 msgid "Ask Clio"
-msgstr "Pregunta a Clio"
+msgstr "Pregúntale a Clío"
 
 #: templates/lib/_clio.html:33
 msgid "AI assistant"
@@ -1709,11 +1709,6 @@ msgstr "política de privacidad"
 #: templates/lib/_error_buttons.html:7
 msgid "Back to homepage"
 msgstr "Vuelve al inicio"
-
-#: templates/lib/_error_buttons.html:9
-msgctxt "error page button"
-msgid "Ask Clio"
-msgstr "Preguntarle a Clío"
 
 #: templates/lib/_honeypot_field.html:6
 msgid "Leave this field empty"

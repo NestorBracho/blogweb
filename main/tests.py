@@ -910,7 +910,7 @@ class ErrorPageTests(TestCase):
             response = server_error(RequestFactory().get('/'))
 
         self.assertContains(response, 'Se cayó algo en el archivo. Ya lo estoy recogiendo.', status_code=500)
-        self.assertContains(response, 'Preguntarle a Clío', status_code=500)
+        self.assertContains(response, 'Pregúntale a Clío', status_code=500)
 
     @override_settings(CLIO_URL='')
     def test_server_error_page_without_clio(self):
@@ -952,7 +952,7 @@ class ErrorPageTests(TestCase):
         self.assertContains(spanish, '<title>Página no encontrada - Nestor Bracho</title>', status_code=404)
         self.assertContains(spanish, '<h1 class="page__title">Página no encontrada</h1>', status_code=404)
         self.assertContains(spanish, 'alguien la cambió de directorio.', status_code=404)
-        self.assertContains(spanish, 'Preguntarle a Clío</button>', status_code=404)
+        self.assertContains(spanish, 'Pregúntale a Clío</button>', status_code=404)
         self.assertContains(spanish, 'class="site-header"', status_code=404)
         self.assertContains(spanish, 'class="site-footer"', status_code=404)
         self.assertNotContains(spanish, 'rel="canonical"', status_code=404)
@@ -1102,7 +1102,7 @@ class ClioWidgetTests(TestCase):
         self.assertContains(response, 'id="clio-panel" role="dialog" aria-labelledby="clio-title" hidden')
 
     def test_speaks_the_page_language_and_links_its_contact_form_and_privacy_policy(self):
-        for language, ask, contact in [('en', 'Ask Clio', 'contact form'), ('es', 'Pregunta a Clio', 'formulario')]:
+        for language, ask, contact in [('en', 'Ask Clio', 'contact form'), ('es', 'Pregúntale a Clío', 'formulario')]:
             with self.subTest(language=language):
                 response = self.client.get(reverse_in(language, 'main:index'))
 

@@ -196,7 +196,7 @@ msgstr "Relacionados"
 msgid "Enlarged image"
 msgstr "Imagen ampliada"
 
-#: blog/templates/blog/post.html:144
+#: blog/templates/blog/post.html:144 templates/lib/_clio.html:25
 msgid "Close"
 msgstr "Cerrar"
 

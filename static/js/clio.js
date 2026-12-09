@@ -12,6 +12,8 @@
 //     clio.phrase("some-id");      // the phrase in the page's language, or null; no side effect
 //     clio.say("some-id");         // the same, and remembers that Clio said it on this page
 //     clio.ids("tab-away-1-");     // the catalog's ids with that prefix
+//     clio.balloon("some-id", el); // says it and shows it in a small balloon by Clio's sprite, if one is on screen,
+//                                  // else by el; at most once per visit per id. The phrase, or null if not shown.
 //
 // What she said is kept as {id, path, at} with the chat, in session storage, until the next question carries it to
 // Clio: never a request of its own, and never the phrase's text. Without the catalog every phrase is null and nothing
@@ -178,7 +180,171 @@
         });
     }
 
-    window.clio = Object.freeze({ready: ready, phrase: phrase, ids: ids, say: say});
+    // The balloon: Clio's words on the page, by her sprite or by what she is talking about. One at a time; it closes
+    // on its button, on Escape or by itself (not while the pointer or the focus is on it), and never takes the focus.
+    // Its text is the catalog's, as text only, set just after the empty status element is attached so screen readers
+    // announce it.
+    const BALLOON_MS = 8000;
+    const BALLOONS_KEY = "clio-balloons";
+    let balloonElement = null;
+    let balloonAnchor = null;
+    let balloonTimer = null;
+    let balloonFill = null;
+
+    // The ids already shown in this visit, or null when session storage is refused: then no balloon at all, since
+    // nothing could stop it from repeating
+    function shownBalloons() {
+        try {
+            const shown = JSON.parse(sessionStorage.getItem(BALLOONS_KEY));
+            return Array.isArray(shown) ? shown : [];
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function markShown(shown, id) {
+        try {
+            sessionStorage.setItem(BALLOONS_KEY, JSON.stringify(shown.concat(id)));
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    // A sprite of Clio that is drawn and at least partly in the viewport
+    function visibleSprite() {
+        const width = document.documentElement.clientWidth;
+        const height = window.innerHeight;
+        return Array.from(document.querySelectorAll("[data-clio-sprite]")).find(function (sprite) {
+            if (sprite.hidden || sprite.getClientRects().length === 0) {
+                return false;
+            }
+            const rect = sprite.getBoundingClientRect();
+            return rect.width > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < height && rect.left < width;
+        }) || null;
+    }
+
+    function onBalloonKey(event) {
+        if (event.key === "Escape") {
+            closeBalloon();
+        }
+    }
+
+    // Focus inside the balloon goes back to what it was shown for, so it never drops to the page
+    function closeBalloon() {
+        clearTimeout(balloonTimer);
+        clearTimeout(balloonFill);
+        document.removeEventListener("keydown", onBalloonKey);
+        const element = balloonElement;
+        const anchor = balloonAnchor;
+        balloonElement = null;
+        balloonAnchor = null;
+        if (element) {
+            if (element.contains(document.activeElement) && anchor) {
+                anchor.focus();
+            }
+            element.remove();
+        }
+    }
+
+    function startBalloonTimer() {
+        clearTimeout(balloonTimer);
+        balloonTimer = setTimeout(closeBalloon, BALLOON_MS);
+    }
+
+    // The timer waits while the visitor reads with the pointer on it or works its button
+    function holdWhileUsed(element) {
+        let hovered = false;
+        function update() {
+            if (balloonElement !== element) {
+                return;
+            }
+            if (hovered || element.contains(document.activeElement)) {
+                clearTimeout(balloonTimer);
+            } else {
+                startBalloonTimer();
+            }
+        }
+        element.addEventListener("mouseenter", function () {
+            hovered = true;
+            update();
+        });
+        element.addEventListener("mouseleave", function () {
+            hovered = false;
+            update();
+        });
+        element.addEventListener("focusin", update);
+        element.addEventListener("focusout", function () {
+            setTimeout(update, 0);
+        });
+    }
+
+    // Below its target, right-aligned with it and inside the viewport. Below the whole header when the target is in
+    // it, so the header's controls stay uncovered; above the target when there is no room below (a sprite low on
+    // the screen). Without a target, in the top corner.
+    function placeBalloon(element, target) {
+        if (!target) {
+            element.classList.add("clio-balloon--corner");
+            return;
+        }
+        const gap = 8;
+        const rect = target.getBoundingClientRect();
+        const header = target.closest("header");
+        const below = header ? header.getBoundingClientRect().bottom : rect.bottom;
+        const width = element.offsetWidth;
+        const height = element.offsetHeight;
+        const viewportWidth = document.documentElement.clientWidth;
+        let top = below + gap;
+        if (!header && top + height > window.innerHeight && rect.top - gap - height >= 0) {
+            top = rect.top - gap - height;
+        }
+        const left = Math.max(gap, Math.min(rect.right - width, viewportWidth - width - gap));
+        element.style.top = (top + window.scrollY) + "px";
+        element.style.left = (left + window.scrollX) + "px";
+    }
+
+    function balloon(id, anchor) {
+        const root = document.querySelector("[data-clio]");
+        const shown = shownBalloons();
+        if (!root || phrase(id) === null || shown === null || shown.includes(id) || !markShown(shown, id)) {
+            return null;
+        }
+        const words = say(id);
+        closeBalloon();
+
+        const element = document.createElement("div");
+        element.className = "clio-balloon";
+        element.setAttribute("role", "status");
+        const text = document.createElement("p");
+        text.className = "clio-balloon__text";
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "clio-balloon__close";
+        close.setAttribute("aria-label", root.dataset.textCloseBalloon || "Close");
+        close.textContent = "×";
+        close.addEventListener("click", closeBalloon);
+        element.append(text, close);
+        // Inside the widget's root, so it has the widget's tokens and theme
+        root.append(element);
+        const target = visibleSprite() || (anchor instanceof Element ? anchor : null);
+        placeBalloon(element, target);
+
+        balloonElement = element;
+        balloonAnchor = anchor instanceof Element ? anchor : null;
+        holdWhileUsed(element);
+        document.addEventListener("keydown", onBalloonKey);
+        startBalloonTimer();
+        // The words once the live region exists, then placed again for their size
+        balloonFill = setTimeout(function () {
+            if (balloonElement === element) {
+                text.textContent = words;
+                placeBalloon(element, target);
+            }
+        }, 0);
+        return words;
+    }
+
+    window.clio = Object.freeze({ready: ready, phrase: phrase, ids: ids, say: say, balloon: balloon});
 
     // The catalog: {version, entries: [{id, phrases: {es, en}, …}]}. Anything unexpected leaves it empty or partial.
     async function loadCatalog(url, language) {

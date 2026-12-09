@@ -7,6 +7,7 @@ skipped, unless REQUIRE_BROWSER_TESTS is set, as in the CI, where a missing brow
 
 import json
 import os
+import re
 import unittest
 
 from django.conf import settings
@@ -90,6 +91,27 @@ CATALOG = {
         },
     ]
     + [
+        # The tab title phrases of catalog v4 (FR64); tab-absence-line only says the API's line was shown
+        {
+            'id': entry_id,
+            'kind': 'event',
+            'significant': True,
+            'label': entry_id,
+            'phrases': {'es': es, 'en': en},
+        }
+        for entry_id, es, en in [
+            ('tab-absence-line', 'Sobre {topic}, te decía…', 'About {topic}, I was saying…'),
+            ('tab-keeps-talking-1', 'Como te decía…', 'As I was saying…'),
+            ('tab-keeps-talking-2', '…y por eso— ¿hola?', "…and that's why— hello?"),
+            ('tab-notices-1', 'Con la palabra en la boca.', 'Left mid-sentence.'),
+            ('tab-notices-2', 'Le explico a la estantería.', 'Explaining it to the shelf.'),
+            ('tab-notices-3', 'Termino la frase para mí.', "I'll finish that myself."),
+            ('tab-accepts-1', 'No pasa nada. Estoy bien.', "It's fine. I'm fine."),
+            ('tab-accepts-2', 'Ya volverá. Siempre vuelven.', 'They always come back.'),
+            ('tab-accepts-3', 'Archivo esto como pausa.', 'Filing this under pause.'),
+        ]
+    ]
+    + [
         # Entries the widget must leave out on an English page: an id Clio refuses, no English, a blank phrase
         {'id': 'Bad_Id', 'kind': 'example', 'significant': True, 'label': 'Bad', 'phrases': {'en': 'Bad.'}},
         {'id': 'only-es', 'kind': 'example', 'significant': True, 'label': 'ES', 'phrases': {'es': 'Solo.'}},
@@ -106,8 +128,14 @@ CORS = {
 CONVERSATION = '6f1c2b8e-3a5d-4e7f-9b0a-1c2d3e4f5a6b'
 
 
-def answer(text, reason='answered', sources=(), conversation_id=CONVERSATION):
-    return {'conversation_id': conversation_id, 'answer': text, 'reason': reason, 'sources': list(sources)}
+def answer(text, reason='answered', sources=(), conversation_id=CONVERSATION, absence_line=None):
+    return {
+        'conversation_id': conversation_id,
+        'answer': text,
+        'reason': reason,
+        'sources': list(sources),
+        'absence_line': absence_line,
+    }
 
 
 class FakeClio:
@@ -297,7 +325,7 @@ class ClioInTheBrowserTests(ClioBrowserTestCase):
         self.assertEqual(self.clio_api('phrase', 'Bad_Id', 'only-es', 'blank'), [None, None, None])
         self.assertEqual(self.clio_api('say', 'Bad_Id', 'only-es', 'blank'), [None, None, None])
         known = self.clio_api('ids', '')[0]
-        self.assertEqual(len(known), 32)
+        self.assertEqual(len(known), 41)
         self.assertFalse({'Bad_Id', 'only-es', 'blank'} & set(known))
 
         self.open_chat()
@@ -863,3 +891,268 @@ class ClioAndTheThemeTests(ClioBrowserTestCase):
         box = self.balloon().bounding_box()
         self.assertAlmostEqual(box['y'], 300 + 64 + 8, delta=1)
         self.assertLess(box['x'], 100)
+
+
+def tab_phrases(prefix, language='en'):
+    """The fake catalog's tab phrases with that id prefix, by id."""
+    return {entry['id']: entry['phrases'][language] for entry in CATALOG['entries'] if entry['id'].startswith(prefix)}
+
+
+def one_of(texts):
+    return re.compile('^(?:' + '|'.join(re.escape(text) for text in texts) + ')$')
+
+
+KEEPS_TALKING = tab_phrases('tab-keeps-talking-')
+NOTICES = tab_phrases('tab-notices-')
+ACCEPTS = tab_phrases('tab-accepts-')
+
+
+class ClioInTheTabTitleTests(ClioBrowserTestCase):
+    """FR64/NFR24: while the visitor is away from the tab, Clio keeps talking in its title."""
+
+    def setUp(self):
+        super().setUp()
+        self.page.clock.install()
+
+    def set_visibility(self, state):
+        """Playwright's page never really hides, so the document says it is hidden or visible, and tells the page."""
+        self.page.evaluate(
+            """state => {
+                Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => state});
+                Object.defineProperty(document, 'hidden', {configurable: true, get: () => state === 'hidden'});
+                document.dispatchEvent(new Event('visibilitychange'));
+            }""",
+            state,
+        )
+
+    def hide(self):
+        self.set_visibility('hidden')
+
+    def show(self):
+        self.set_visibility('visible')
+
+    def visit_and_wait(self, path):
+        self.visit(path)
+        self.page.evaluate('clio.ready')
+        return self.page.title()
+
+    def ask_and_wait(self, question):
+        if self.page.locator('.clio__panel').is_hidden():
+            self.open_chat()
+        answers = self.page.locator('.clio__message--clio:not(.clio__message--welcome)').count()
+        self.ask(question)
+        self.wait_for_answer(answers + 1)
+
+    def chat(self, reply):
+        self.clio.reply(reply)
+        self.ask_and_wait('Hi')
+
+    def events_sent(self):
+        self.ask_and_wait('And now?')
+        return self.clio.requests[-1].get('events', [])
+
+    def assert_title_stays(self, title, milliseconds=1000):
+        self.page.clock.run_for(milliseconds)
+        self.assertEqual(self.page.title(), title)
+
+    def test_the_first_step_continues_the_last_answer(self):
+        path = reverse_in('es', 'main:cv')
+        self.visit_and_wait(path)
+        self.chat(answer('Te cuento.', absence_line='Sobre CV, te decía…'))
+
+        self.hide()
+
+        expect(self.page).to_have_title('Sobre CV, te decía…')
+        self.show()
+        self.assert_events(self.events_sent(), [('tab-absence-line', path)])
+
+    def test_without_a_conversation_she_keeps_talking(self):
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+
+        self.hide()
+
+        expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
+        shown = self.page.title()
+        self.show()
+        events = self.events_sent()
+        self.assertEqual(len(events), 1)
+        self.assertEqual(KEEPS_TALKING[events[0]['id']], shown)
+
+    def test_a_new_conversation_drops_the_line(self):
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.chat(answer('Sure.', absence_line='About CV, I was saying…'))
+
+        self.page.locator('[data-clio-reset]').click()
+        self.hide()
+
+        expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
+
+    def test_a_null_line_gives_the_generic_first_step(self):
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.chat(answer('Sure.', absence_line='About CV, I was saying…'))
+        self.chat(answer('And more.'))
+
+        self.hide()
+
+        expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
+
+    def test_the_arc_and_only_its_last_phrase_reach_clio(self):
+        path = reverse_in('en', 'main:case-detail', slug='this-site')
+        original = self.visit_and_wait(path)
+
+        self.hide()
+        expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
+        self.assert_title_stays(self.page.title(), 28000)
+        self.page.clock.run_for(2000)
+        expect(self.page).to_have_title(one_of(NOTICES.values()))
+        self.page.clock.run_for(90000)
+        expect(self.page).to_have_title(one_of(ACCEPTS.values()))
+        shown = self.page.title()
+        self.show()
+        expect(self.page).to_have_title(original)
+
+        events = self.events_sent()
+        self.assertEqual(self.clio.requests[-1]['page_title'], 'This site')
+        self.assert_events(events, [(events[0]['id'], path)])
+        self.assertEqual(ACCEPTS[events[0]['id']], shown)
+
+    def test_back_on_the_tab_the_title_returns_and_the_arc_stops(self):
+        original = self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.hide()
+        expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
+        shown = self.page.title()
+
+        self.show()
+
+        expect(self.page).to_have_title(original)
+        self.assert_title_stays(original, 180000)
+        # Only the phrase that was shown, none of the steps that never came
+        self.assertEqual([KEEPS_TALKING.get(event['id']) for event in self.events_sent()], [shown])
+
+    def test_pageshow_brings_the_title_back(self):
+        original = self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.hide()
+        expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
+
+        self.page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))")
+
+        expect(self.page).to_have_title(original)
+
+    def test_a_line_in_another_language_is_not_used(self):
+        self.visit_and_wait(reverse_in('es', 'main:index'))
+        self.chat(answer('Claro.', absence_line='Sobre CV, te decía…'))
+
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.hide()
+
+        expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
+
+    def test_a_line_too_long_is_skipped(self):
+        self.visit_and_wait(reverse_in('es', 'main:index'))
+        self.chat(answer('Claro.', absence_line='Sobre la experiencia profesional, te decía…'))
+
+        self.hide()
+
+        expect(self.page).to_have_title(one_of(tab_phrases('tab-keeps-talking-', 'es').values()))
+
+    def test_a_phrase_too_long_or_with_invisible_characters_is_skipped_never_cut(self):
+        catalog = json.loads(json.dumps(CATALOG))
+        for entry in catalog['entries']:
+            if entry['id'] == 'tab-keeps-talking-1':
+                entry['phrases']['en'] = 'As I was saying, before you went away…'
+            elif entry['id'] == 'tab-keeps-talking-2':
+                entry['phrases']['en'] = 'As I was\u200b saying…'
+        self.clio.catalog = (200, json.dumps(catalog))
+        original = self.visit_and_wait(reverse_in('en', 'main:index'))
+
+        self.hide()
+
+        self.assert_title_stays(original, 29000)
+        self.page.clock.run_for(1000)
+        expect(self.page).to_have_title(one_of(NOTICES.values()))
+
+    def test_without_the_catalog_the_title_never_changes(self):
+        self.clio.catalog = (503, '{"detail": "down"}')
+        original = self.visit_and_wait(reverse_in('en', 'main:index'))
+
+        self.hide()
+
+        self.assert_title_stays(original, 180000)
+        self.show()
+        self.assertEqual(self.events_sent(), [])
+
+    @override_settings(CLIO_URL='')
+    def test_without_the_widget_the_title_never_changes(self):
+        self.visit(reverse_in('en', 'main:index'))
+        original = self.page.title()
+
+        self.hide()
+
+        self.assert_title_stays(original, 180000)
+
+    def test_leaving_the_page_is_not_leaving_the_tab(self):
+        # Leaving a page hides it too, in the same task as pagehide, which may come after visibilitychange and
+        # must cancel the arc
+        original = self.visit_and_wait(reverse_in('en', 'main:index'))
+
+        self.page.evaluate(
+            """() => {
+                Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
+                Object.defineProperty(document, 'hidden', {configurable: true, get: () => true});
+                document.dispatchEvent(new Event('visibilitychange'));
+                window.dispatchEvent(new PageTransitionEvent('pagehide', {persisted: true}));
+            }"""
+        )
+
+        self.assert_title_stays(original, 180000)
+        self.page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))")
+        self.show()
+        self.assertEqual(self.events_sent(), [])
+
+    def test_only_the_last_tab_phrase_joins_the_other_events(self):
+        path = reverse_in('en', 'main:index')
+        self.visit_and_wait(path)
+        self.clio_api('say', 'example-significant')
+
+        self.hide()
+        expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
+        self.show()
+        self.hide()
+        self.page.clock.run_for(30000)
+        expect(self.page).to_have_title(one_of(NOTICES.values()))
+        shown = self.page.title()
+        self.show()
+
+        events = self.events_sent()
+        self.assert_events(events, [('example-significant', path), (events[1]['id'], path)])
+        self.assertEqual(NOTICES[events[1]['id']], shown)
+
+    def test_no_absence_line_without_its_catalog_entry(self):
+        catalog = json.loads(json.dumps(CATALOG))
+        catalog['entries'] = [entry for entry in catalog['entries'] if entry['id'] != 'tab-absence-line']
+        self.clio.catalog = (200, json.dumps(catalog))
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.chat(answer('Sure.', absence_line='About CV, I was saying…'))
+
+        self.hide()
+
+        expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
+        self.show()
+        self.assertTrue(all(event['id'].startswith('tab-keeps-talking-') for event in self.events_sent()))
+
+    def test_the_absence_line_limit_counts_characters_not_code_units(self):
+        fits = 'About \U0001f4c4 resum, I was saying…'
+        too_long = 'About \U0001f4c4 resume, I was saying…'
+        invisible = 'About C​V, I was saying…'
+        self.assertEqual((len(fits), len(too_long)), (28, 29))
+        for line, expected in [(fits, fits), (too_long, None), (invisible, None)]:
+            with self.subTest(line=line):
+                self.new_page(color_scheme='dark')
+                self.page.clock.install()
+                self.visit_and_wait(reverse_in('en', 'main:index'))
+                self.chat(answer('Sure.', absence_line=line))
+
+                self.hide()
+
+                expect(self.page).to_have_title(expected or one_of(KEEPS_TALKING.values()))
+                self.show()

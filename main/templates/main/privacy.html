@@ -21,7 +21,7 @@
                         people reach me through the contact form.
                     {% endcomment %}
                     {% if LANGUAGE_CODE == 'es' %}
-                        <p><em>Última actualización: 9 de diciembre de 2026</em></p>
+                        <p><em>Última actualización: 10 de diciembre de 2026</em></p>
 
                         <h2>Quién es responsable</h2>
                         <p>
@@ -48,8 +48,18 @@
                             <li>
                                 <strong>Clio, el asistente de IA:</strong> si le escribes, se guardan tus mensajes, sus
                                 respuestas y la dirección de la página en la que estabas, para seguir la conversación y
-                                revisar cómo responde. El texto se borra a los 90 días; después solo quedan cifras de uso
-                                sin texto (tokens, coste y tiempo de respuesta). Tu dirección IP solo se usa para limitar
+                                revisar cómo responde. Algunos turnos los empieza Clio por su cuenta, por ejemplo la
+                                primera vez que haces clic en un búho o, si dejas que te recuerde, al abrir el chat
+                                cuando vuelves; en ellos tu pregunta queda vacía. También se guardan algunas
+                                interacciones con Clio en la página (sus comentarios al cambiar el tema, en un búho o en
+                                el título de la pestaña): el nombre de la interacción, la dirección de la página y la
+                                hora, para que Clio sepa qué ha dicho. Viajan con la siguiente petición a Clio (un
+                                mensaje tuyo o un turno que empieza ella), nunca solas, así que nunca crean una
+                                conversación, y no contienen nada que hayas escrito. Cada mensaje e interacción se vacía
+                                90 días después de producirse: se borran el texto y la página de las interacciones, y
+                                solo quedan la fecha y la dirección de la página de cada mensaje, qué interacciones hubo
+                                y cuándo, y datos técnicos sin texto (como tokens, coste y tiempo de respuesta). Las
+                                copias de seguridad caducan a los 14 días. Tu dirección IP solo se usa para limitar
                                 cuántos mensajes se pueden enviar y no se guarda con la conversación; el título de la
                                 página tampoco. Para charlar, Clio no necesita datos personales, así que mejor no los
                                 compartas en el chat.
@@ -61,6 +71,30 @@
                                 conversación. Me llegan por email y se guardan en la base de datos de Clio, que los vacía a los
                                 90 días; sus copias de seguridad caducan a los 14 días. El email queda en mi bandeja como
                                 cualquier otro correo, y lo borro si me lo pides.
+                            </li>
+                            <li>
+                                <strong>Memoria de Clio entre visitas:</strong> el chat te pregunta una vez si Clio
+                                puede recordarte entre visitas. Si no dices que sí, nada cambia: el identificador de la
+                                conversación sigue en el almacenamiento de sesión y desaparece al cerrar la pestaña, sin
+                                bienvenida ni alusiones a visitas anteriores. Si dices que sí, el almacenamiento local
+                                de tu navegador guarda solo el identificador de la conversación, un contador de visitas
+                                y la fecha de la última visita, para seguir la misma conversación en el servidor,
+                                saludarte cuando vuelves y, de vez en cuando, hacerte una pregunta vaga sobre lo que
+                                hablaste con ella. Nada más personal se guarda en el navegador. Así Clio te reconoce en
+                                ese navegador, pero en el servidor no se guarda nada nuevo sobre ti: el historial que ya
+                                se guarda, con la fecha y la página de cada mensaje, pasa a estar disponible de una
+                                visita a otra. No hay cuentas ni seguimiento entre dispositivos o navegadores. Clio solo
+                                recuerda lo que aún no se ha vaciado a los 90 días; cuando ya no queda nada, el recuerdo
+                                caduca y Clio te dice que ya no lo tiene en lugar de darte la bienvenida. Puedes salir
+                                cuando quieras. «Nueva conversación» en el chat olvida el identificador en este
+                                navegador y empieza de cero; el servidor conserva la conversación anterior hasta que se
+                                vacía a los 90 días. Si le pides a Clio que te olvide, te pide confirmación y, solo si
+                                dices que sí, vacía la conversación actual en el servidor en el momento, como hace el
+                                borrado de los 90 días, dejando solo los datos que se indican arriba; el navegador
+                                olvida el identificador. Las copias de seguridad caducan igualmente a los 14 días. Para
+                                borrar una conversación anterior, o también esos datos que quedan, escríbeme por el
+                                formulario de contacto. Los datos de contacto no se tocan: siguen la regla de «Contacto
+                                a través de Clio».
                             </li>
                             {% endif %}
                             <li>
@@ -79,6 +113,7 @@
                             {% endif %}
                             {% if clio_url %}
                             Para pasarme tus datos de contacto desde Clio, la base legal es tu consentimiento.
+                            Para que Clio te recuerde entre visitas, la base legal también es tu consentimiento.
                             {% endif %}
                             No vendo ni cedo tus datos a nadie.
                         </p>
@@ -92,13 +127,21 @@
                             <li><code>sessionid</code>: solo para iniciar sesión en el panel de administración.</li>
                             <li>
                                 Almacenamiento local del navegador (no es una cookie y no sale de tu dispositivo): recuerda
-                                si prefieres el tema claro u oscuro y cómo ver la lista de artículos.
+                                si prefieres el tema claro u oscuro{% if clio_url %}, y una marca de que ya elegiste el
+                                claro, para que Clio deje de protestar{% endif %}.
                             </li>
                             {% if clio_url %}
                             <li>
-                                Almacenamiento de sesión del navegador: tu conversación con Clio (su identificador y los
-                                mensajes que se ven), para que siga al cambiar de página. No sale de tu dispositivo y se
-                                borra al cerrar la pestaña.
+                                Almacenamiento local del navegador, solo si aceptas que Clio te recuerde: el identificador
+                                de tu conversación, un contador de visitas y la fecha de la última visita. «Nueva
+                                conversación» o pedirle a Clio que te olvide quitan de ahí el identificador.
+                            </li>
+                            <li>
+                                Almacenamiento de sesión del navegador: tu conversación con Clio (su identificador, los
+                                mensajes que se ven, si el chat está abierto y las interacciones que esperan a viajar
+                                con la siguiente petición), para que siga al cambiar de página, y, durante la visita,
+                                qué globos de Clio ya se mostraron, si ya protestó por el tema y cuántas veces lo
+                                cambiaste. No sale de tu dispositivo y se borra al cerrar la pestaña.
                             </li>
                             {% endif %}
                         </ul>
@@ -113,7 +156,9 @@
                             {% if clio_url %}
                             <li>
                                 <strong>Anthropic</strong> escribe las respuestas de Clio con sus modelos Claude: recibe
-                                tus mensajes y la página en la que estás.
+                                tus mensajes, la página en la que estás y el historial reciente de la conversación, con
+                                las interacciones guardadas y, si dejas que Clio te recuerde, lo hablado en visitas
+                                anteriores.
                             </li>
                             <li>
                                 <strong>Amazon Web Services</strong> aloja el servidor y la base de datos de Clio, en Suecia.
@@ -146,7 +191,7 @@
                         <h2>Cambios</h2>
                         <p>Si esta política cambia, lo verás en la fecha de arriba.</p>
                     {% else %}
-                        <p><em>Last updated: December 9, 2026</em></p>
+                        <p><em>Last updated: December 10, 2026</em></p>
 
                         <h2>Who is responsible</h2>
                         <p>
@@ -172,12 +217,21 @@
                             {% if clio_url %}
                             <li>
                                 <strong>Clio, the AI assistant:</strong> if you write to it, your messages, its answers
-                                and the address of the page you were on are kept, so the conversation can go on and I can
-                                review how it answers. The text is deleted after 90 days; after that only usage figures
-                                without any text remain (tokens, cost and response time). Your IP address is only used to
-                                limit how many messages can be sent and isn't kept with the conversation; neither is the
-                                page title. Clio needs no personal details to chat, so it's best not to share them in the
-                                chat.
+                                and the address of the page you were on are kept, so the conversation can go on and I
+                                can review how it answers. Some turns are started by Clio itself, for example the first
+                                time you click an owl or, if you let it remember you, when you open the chat on a return
+                                visit; in those your question is empty. Some interactions with Clio on the page (its
+                                comments when the theme changes, on an owl or in the tab title) are kept too: the name
+                                of the interaction, the page address and the time, so Clio knows what it said. They
+                                travel with the next request to Clio (a message of yours or a turn it starts), never on
+                                their own, so they never create a conversation, and they hold nothing you wrote. Each
+                                message and interaction is emptied 90 days after it happened: the text and the page of
+                                each interaction are removed, and all that stays is the date and page address of each
+                                message, which interactions happened and when, and technical data without text (such as
+                                tokens, cost and response time). Backups expire after 14 days. Your IP address is only
+                                used to limit how many messages can be sent and isn't kept with the conversation;
+                                neither is the page title. Clio needs no personal details to chat, so it's best not to
+                                share them in the chat.
                             </li>
                             <li>
                                 <strong>Contact through Clio:</strong> if you want me to get in touch, Clio can pass on your
@@ -186,6 +240,28 @@
                                 reach me by email and are stored in Clio's database, which empties them after 90 days; its
                                 backups expire after 14 days. The email stays in my inbox like any other, and I delete it if
                                 you ask.
+                            </li>
+                            <li>
+                                <strong>Clio's memory between visits:</strong> the chat asks you once whether Clio may
+                                remember you between visits. Unless you say yes, nothing changes: the conversation id
+                                stays in session storage and is gone when you close the tab, with no welcome and no
+                                hints about earlier visits. If you say yes, your browser's local storage keeps only the
+                                conversation id, a visit counter and the date of your last visit, to continue the same
+                                conversation on the server, greet you when you come back and, now and then, ask you a
+                                vague question about what you talked about. Nothing else personal is kept in the
+                                browser. That way Clio recognises you in that browser, but the server keeps nothing new
+                                about you: the history it already keeps, with the date and page of each message, becomes
+                                reachable from one visit to the next. There are no accounts and no tracking across
+                                devices or browsers. Clio only remembers what the 90-day purge hasn't emptied yet; once
+                                nothing is left, the memory expires and Clio tells you the record is gone instead of
+                                welcoming you back. You can leave at any time. "New chat" in the chat drops the id in
+                                this browser and starts afresh; the server keeps the old conversation until it is
+                                emptied at 90 days. If you ask Clio to forget you, it asks you to confirm and, only if
+                                you say yes, empties the current conversation on the server right away, as the 90-day
+                                purge does, keeping only the details listed above; your browser drops the id. Backups
+                                still expire after 14 days. To erase an earlier conversation, or those remaining details
+                                too, write to me through the contact form. Contact details are not touched: they follow
+                                the "Contact through Clio" rule.
                             </li>
                             {% endif %}
                             <li>
@@ -204,6 +280,7 @@
                             {% endif %}
                             {% if clio_url %}
                             For passing on your contact details through Clio, the legal basis is your consent.
+                            For Clio remembering you between visits, the legal basis is also your consent.
                             {% endif %}
                             I don't sell or share your data with anyone.
                         </p>
@@ -217,13 +294,21 @@
                             <li><code>sessionid</code>: only for signing in to the admin.</li>
                             <li>
                                 Your browser's local storage (not a cookie, and it never leaves your device): remembers
-                                whether you prefer the light or dark theme and how to display the list of posts.
+                                whether you prefer the light or dark theme{% if clio_url %}, and a mark that you already
+                                chose light, so Clio stops protesting{% endif %}.
                             </li>
                             {% if clio_url %}
                             <li>
-                                Your browser's session storage: your conversation with Clio (its id and the messages on
-                                screen), so it carries on from page to page. It never leaves your device and is deleted
-                                when you close the tab.
+                                Your browser's local storage, only if you agree to Clio remembering you: your conversation
+                                id, a visit counter and the date of your last visit. "New chat" or asking Clio to forget
+                                you removes the id from it.
+                            </li>
+                            <li>
+                                Your browser's session storage: your conversation with Clio (its id, the messages on
+                                screen, whether the chat is open and the interactions waiting to travel with the next
+                                request), so it carries on from page to page, and, for the visit, which of Clio's
+                                balloons were already shown, whether it already protested about the theme and how many
+                                times you changed it. It never leaves your device and is deleted when you close the tab.
                             </li>
                             {% endif %}
                         </ul>
@@ -237,8 +322,10 @@
                             <li><strong>Google Cloud</strong> hosts the server and database, in the United States.</li>
                             {% if clio_url %}
                             <li>
-                                <strong>Anthropic</strong> writes Clio's answers with its Claude models: it receives your
-                                messages and the page you are on.
+                                <strong>Anthropic</strong> writes Clio's answers with its Claude models: it receives
+                                your messages, the page you are on and the recent history of the conversation, with the
+                                stored interactions and, if you let Clio remember you, what you talked about on earlier
+                                visits.
                             </li>
                             <li>
                                 <strong>Amazon Web Services</strong> hosts Clio's server and database, in Sweden.

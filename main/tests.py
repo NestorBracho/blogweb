@@ -1184,6 +1184,42 @@ class PrivacyViewTests(TestCase):
         self.assertContains(english, 'explicitly agree')
         self.assertContains(english, 'the legal basis is your consent')
 
+    def test_explains_clios_memory_between_visits_in_each_language(self):
+        # Before story 15.7 ships (NFR22, FR68-FR73): opt-in, what local storage keeps, the two ways out, the 90 days.
+        # The ways out are named as the chat's button reads in each language
+        expected = {
+            'es': [
+                'Memoria de Clio entre visitas',
+                'te pregunta una vez si Clio puede',
+                'Almacenamiento local del navegador, solo si aceptas',
+                '«Nueva conversación»',
+                'pides a Clio que te olvide',
+                'lo que aún no se ha vaciado a los 90 días',
+                'Para que Clio te recuerde entre visitas, la base legal también es tu consentimiento',
+                '10 de diciembre de 2026',
+            ],
+            'en': [
+                "Clio's memory between visits",
+                'asks you once whether Clio may',
+                "Your browser's local storage, only if you agree",
+                '"New chat"',
+                'Clio to forget you',
+                "what the 90-day purge hasn't emptied yet",
+                'the legal basis is also your consent',
+                'December 10, 2026',
+            ],
+        }
+        for language, phrases in expected.items():
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:privacy'))
+                # The template wraps its prose freely: compare with the whitespace collapsed
+                content = ' '.join(response.content.decode().split())
+
+                for phrase in phrases:
+                    self.assertIn(phrase, content)
+                self.assertNotIn('list of posts', content)
+                self.assertNotIn('lista de artículos', content)
+
     @override_settings(CLIO_URL='')
     def test_leaves_clio_out_when_it_is_off(self):
         for language in ['en', 'es']:

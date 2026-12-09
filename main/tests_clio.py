@@ -112,6 +112,35 @@ CATALOG = {
         ]
     ]
     + [
+        # The owl's entries of catalog v4 (FR67): the first click is a trigger turn, the cycles are events
+        {
+            'id': 'owl-first-click',
+            'kind': 'trigger',
+            'significant': False,
+            'label': 'The visitor clicked your owl, perched on this page, for the first time on this page',
+            'phrases': {'es': 'Le das un toque a la lechuza.', 'en': 'You poke the owl.'},
+        },
+    ]
+    + [
+        {
+            'id': f'owl-cycle-{number}',
+            'kind': 'event',
+            'significant': True,
+            'label': f'The visitor clicked your owl on this page again (round {number} of 5)',
+            'phrases': {'es': es, 'en': en},
+        }
+        for number, (es, en) in enumerate(
+            [
+                ('¿Sí?', 'Yes?'),
+                ('Eso era un ala.', 'That was a wing.'),
+                ('¿Comprobando si estoy viva? Técnicamente, no.', "Checking if I'm alive? Technically, no."),
+                ('Me doy la vuelta. Con dignidad.', "I'm turning around. With dignity."),
+                ('Me mudo de directorio.', 'Moving to another directory.'),
+            ],
+            start=1,
+        )
+    ]
+    + [
         # Entries the widget must leave out on an English page: an id Clio refuses, no English, a blank phrase
         {'id': 'Bad_Id', 'kind': 'example', 'significant': True, 'label': 'Bad', 'phrases': {'en': 'Bad.'}},
         {'id': 'only-es', 'kind': 'example', 'significant': True, 'label': 'ES', 'phrases': {'es': 'Solo.'}},
@@ -325,7 +354,7 @@ class ClioInTheBrowserTests(ClioBrowserTestCase):
         self.assertEqual(self.clio_api('phrase', 'Bad_Id', 'only-es', 'blank'), [None, None, None])
         self.assertEqual(self.clio_api('say', 'Bad_Id', 'only-es', 'blank'), [None, None, None])
         known = self.clio_api('ids', '')[0]
-        self.assertEqual(len(known), 41)
+        self.assertEqual(len(known), 47)
         self.assertFalse({'Bad_Id', 'only-es', 'blank'} & set(known))
 
         self.open_chat()
@@ -863,6 +892,8 @@ class ClioAndTheThemeTests(ClioBrowserTestCase):
 
     def test_the_balloon_sits_below_the_header(self):
         self.visit(reverse_in('en', 'main:index'))
+        # Without the owl on screen, the balloon goes by what Clio talks about
+        self.page.evaluate('document.querySelector("[data-clio-owl]").hidden = true')
         self.wait_for_catalog()
         self.toggle().click()
         expect(self.said()).to_have_text('I prefer the dark.')
@@ -878,6 +909,7 @@ class ClioAndTheThemeTests(ClioBrowserTestCase):
         self.visit(reverse_in('en', 'main:index'))
         self.page.evaluate(
             """() => {
+                document.querySelector('[data-clio-owl]').hidden = true;
                 const sprite = document.createElement('button');
                 sprite.setAttribute('data-clio-sprite', '');
                 sprite.style.cssText = 'position: fixed; left: 40px; top: 300px; width: 48px; height: 64px';
@@ -891,6 +923,22 @@ class ClioAndTheThemeTests(ClioBrowserTestCase):
         box = self.balloon().bounding_box()
         self.assertAlmostEqual(box['y'], 300 + 64 + 8, delta=1)
         self.assertLess(box['x'], 100)
+
+    def test_the_balloon_goes_by_the_owl(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+        self.toggle().click()
+        expect(self.said()).to_have_text('I prefer the dark.')
+
+        # The owl perches at the bottom, so the balloon goes above her
+        owl = self.page.locator('[data-clio-owl]').bounding_box()
+        box = self.balloon().bounding_box()
+        self.assertAlmostEqual(box['y'] + box['height'], owl['y'] - 8, delta=1)
+        self.assertLess(box['x'], 100)
+
+        # She is fixed, and so is the balloon by her
+        self.assertGreater(self.page.evaluate('() => { window.scrollBy(0, 600); return window.scrollY; }'), 0)
+        self.assertEqual(self.balloon().bounding_box(), box)
 
 
 def tab_phrases(prefix, language='en'):
@@ -1156,3 +1204,312 @@ class ClioInTheTabTitleTests(ClioBrowserTestCase):
 
                 expect(self.page).to_have_title(expected or one_of(KEEPS_TALKING.values()))
                 self.show()
+
+
+class ClioTheOwlTests(ClioBrowserTestCase):
+    """FR67/NFR24: Clio as an owl on the page (templates/lib/_clio_owl.html, static/js/clio-owl.js)."""
+
+    NAME = 'Clio, the archive’s owl'
+
+    def owl(self):
+        return self.page.get_by_role('button', name=self.NAME)
+
+    def said(self):
+        return self.page.locator('.clio-balloon__text')
+
+    def visit_and_wait(self, path):
+        self.visit(path)
+        self.page.evaluate('clio.ready')
+        expect(self.owl()).to_be_visible()
+        # Her sprite sheet is in
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+
+    def poke(self, times=1):
+        for _ in range(times):
+            self.owl().click()
+
+    def first_poke(self):
+        """The first click, its answer, and the chat closed again so the owl can be reached anywhere."""
+        self.poke()
+        self.wait_for_answer()
+        self.page.locator('[data-clio-close]').click()
+
+    def animation(self):
+        return self.owl().get_attribute('data-animation')
+
+    def settled_box(self):
+        """The owl's box once she stops moving: her landing timer and the CSS transition both take 0.6 s."""
+        box = self.owl().bounding_box()
+        for _ in range(40):
+            self.page.wait_for_timeout(50)
+            previous, box = box, self.owl().bounding_box()
+            if box == previous:
+                return box
+        self.fail('The owl never settled')
+
+    def test_is_a_button_with_a_translated_name(self):
+        for language, name in [('en', self.NAME), ('es', 'Clío, la lechuza del archivo')]:
+            with self.subTest(language=language):
+                self.visit(reverse_in(language, 'main:index'))
+                owl = self.page.get_by_role('button', name=name)
+                expect(owl).to_be_visible()
+                expect(owl).to_have_attribute('type', 'button')
+                expect(owl).to_have_count(1)
+
+    def test_the_first_click_asks_clio_with_a_trigger(self):
+        self.clio.reply(answer('Hoo. Need something?'))
+        self.visit_and_wait(reverse_in('en', 'main:cv'))
+
+        self.poke()
+
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        expect(self.last_answer()).to_have_text('Hoo. Need something?')
+        stage = self.page.locator('.clio__message--stage')
+        expect(stage).to_have_text('You poke the owl.')
+        expect(self.page.locator('.clio__message--user')).to_have_count(0)
+        self.assertEqual(
+            self.clio.requests,
+            [
+                {
+                    'trigger': 'owl-first-click',
+                    'page_language': 'en',
+                    'conversation_id': None,
+                    'page_path': '/en/cv/',
+                    'page_title': 'Nestor Bracho',
+                }
+            ],
+        )
+
+    def test_the_first_click_fails_like_a_question(self):
+        self.clio.reply({'detail': 'Clio is unavailable right now.'}, status=503)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+
+        self.poke()
+
+        expect(self.page.locator('.clio__message--error')).to_have_count(1)
+        expect(self.page.locator('.clio__message--stage')).to_have_text('You poke the owl.')
+
+    def test_the_first_click_only_opens_the_chat_when_clio_is_off(self):
+        self.clio.reply(answer('Clio is off right now.', reason='disabled'))
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.page.locator('[data-clio-close]').click()
+
+        self.poke()
+
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        expect(self.page.locator('.clio__message--stage')).to_have_count(0)
+        self.assertEqual(len(self.clio.requests), 1)
+
+    def test_a_first_click_that_only_opened_the_chat_is_still_the_first(self):
+        self.clio.reply(answer('Too many messages.', reason='rate_limited'), status=429, headers={'Retry-After': '1'})
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.ask('Hi')
+        expect(self.page.locator('.clio__send')).to_be_disabled()
+        self.page.locator('[data-clio-close]').click()
+
+        # Waiting after the 429: it opens the chat and sends nothing
+        self.poke()
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        self.assertEqual(len(self.clio.requests), 1)
+        expect(self.said()).to_have_count(0)
+
+        # Once the wait is over, the next click is the first one
+        expect(self.page.locator('.clio__send')).to_be_enabled(timeout=4000)
+        self.page.locator('[data-clio-close]').click()
+        self.poke()
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[1]['trigger'], 'owl-first-click')
+
+    def test_the_first_cycle_says_plays_and_flies(self):
+        self.visit_and_wait(reverse_in('en', 'main:cv'))
+        expect(self.owl()).to_have_attribute('data-perch', 'high')
+        self.first_poke()
+
+        self.poke()
+        expect(self.said()).to_have_text('Yes?')
+
+        self.poke()
+        self.assertEqual(self.animation(), 'ciclo1')
+
+        self.poke()
+        expect(self.owl()).to_have_attribute('data-perch', 'low')
+        self.assertEqual(self.animation(), 'vuelo')
+        # Cycle A's balloon doesn't stay behind
+        expect(self.said()).to_have_count(0)
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        box = self.settled_box()
+        self.assertAlmostEqual(box['y'] + box['height'], self.page.viewport_size['height'] - 16, delta=1)
+        self.assertAlmostEqual(box['x'], 16, delta=1)
+
+    def test_the_cycles_are_events_for_the_next_question(self):
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.first_poke()
+
+        self.poke(4)  # cycle 1, and cycle 2's first click
+        expect(self.said()).to_have_text('That was a wing.')
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer(2)
+
+        self.assertNotIn('events', self.clio.requests[0])
+        self.assert_events(self.clio.requests[1]['events'], [('owl-cycle-1', '/en/'), ('owl-cycle-2', '/en/')])
+        self.assertNotIn('message', self.clio.requests[0])
+        self.assertEqual(self.clio.requests[1]['message'], 'Hi')
+
+    def test_the_fourth_cycle_turns_her_around(self):
+        self.new_page(color_scheme='dark', reduced_motion='reduce')
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.first_poke()
+
+        self.poke(9)
+        self.poke()
+
+        expect(self.said()).to_have_text("I'm turning around. With dignity.")
+        espaldas = self.page.evaluate(
+            """async () => {
+                const sheet = await (await fetch(document.querySelector('[data-clio-owl]').dataset.sprites)).json();
+                return sheet.frames.espaldas;
+            }"""
+        )
+        frame = self.owl().locator('.clio-sprite__frame')
+        self.assertEqual(frame.evaluate('f => f.style.getPropertyValue("--x")'), str(espaldas['x']))
+        self.assertEqual(frame.evaluate('f => f.style.getPropertyValue("--y")'), str(espaldas['y']))
+
+    def test_the_fifth_cycle_moves_her_into_the_widget(self):
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.first_poke()
+
+        self.poke(12)
+        self.poke()
+
+        expect(self.said()).to_have_text('Moving to another directory.')
+        expect(self.owl()).to_have_attribute('data-perch', 'widget')
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        owl = self.settled_box()
+        launcher = self.page.locator('.clio__launcher').bounding_box()
+        self.assertAlmostEqual(owl['x'] + owl['width'], launcher['x'] + launcher['width'], delta=1)
+        self.assertLessEqual(owl['y'] + owl['height'], launcher['y'])
+        self.assertGreater(owl['y'] + owl['height'], launcher['y'] - 16)
+
+        # From now on she only opens the chat
+        self.poke()
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        self.assertEqual(len(self.clio.requests), 1)
+
+    def test_with_reduced_motion_she_does_not_fly(self):
+        self.new_page(color_scheme='dark', reduced_motion='reduce')
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.page.evaluate(
+            """() => {
+                window.owlAnimations = [];
+                const owl = document.querySelector('[data-clio-owl]');
+                new MutationObserver(() => window.owlAnimations.push(owl.dataset.animation))
+                    .observe(owl, {attributes: true, attributeFilter: ['data-animation']});
+            }"""
+        )
+        expect(self.owl()).to_have_attribute('data-perch', 'low')
+        self.first_poke()
+
+        self.poke(3)
+
+        expect(self.owl()).to_have_attribute('data-perch', 'high')
+        self.assertEqual(self.owl().evaluate('owl => getComputedStyle(owl).transitionDuration'), '0s')
+        self.assertNotIn('vuelo', self.page.evaluate('window.owlAnimations'))
+        self.assertAlmostEqual(self.owl().bounding_box()['x'], 16, delta=1)
+
+    def test_a_reload_starts_over(self):
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.first_poke()
+        self.poke(4)
+        expect(self.said()).to_have_text('That was a wing.')
+
+        self.page.reload()
+        self.page.evaluate('clio.ready')
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        self.poke()
+        self.wait_for_answer(2)
+        self.page.locator('[data-clio-close]').click()
+        self.poke()
+
+        self.assertEqual(self.clio.requests[1]['trigger'], 'owl-first-click')
+        expect(self.said()).to_have_text('Yes?')
+
+    def test_without_the_catalog_she_moves_in_silence(self):
+        self.clio.catalog = (503, '{"detail": "down"}')
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+
+        self.first_poke()
+        self.poke()
+        self.poke()
+
+        self.assertEqual(self.clio.requests[0]['trigger'], 'owl-first-click')
+        expect(self.page.locator('.clio__message--stage')).to_have_count(0)
+        self.assertEqual(self.animation(), 'ciclo1')
+        expect(self.said()).to_have_count(0)
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer(2)
+        self.assertNotIn('events', self.clio.requests[1])
+
+    def test_works_from_the_keyboard_without_moving_the_focus(self):
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.owl().focus()
+        self.page.keyboard.press('Enter')
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[0]['trigger'], 'owl-first-click')
+        self.page.keyboard.press('Escape')
+
+        self.owl().focus()
+        self.page.keyboard.press('Space')
+        expect(self.said()).to_have_text('Yes?')
+        expect(self.owl()).to_be_focused()
+        self.page.keyboard.press('Enter')
+        self.page.keyboard.press('Enter')
+        expect(self.owl()).to_have_attribute('data-perch', 'high')
+        expect(self.owl()).to_be_focused()
+
+    def test_perches_by_page_and_scales_with_the_screen(self):
+        for page in [
+            reverse_in('en', 'main:case-detail', slug='this-site'),
+            reverse_in('en', 'main:service-detail', slug='django-backend'),
+        ]:
+            with self.subTest(page=page):
+                self.visit_and_wait(page)
+                expect(self.owl()).to_have_attribute('data-perch', 'high')
+
+        self.visit_and_wait(reverse_in('en', 'main:cases'))
+        expect(self.owl()).to_have_attribute('data-perch', 'high')
+        header = self.page.locator('.site-header').bounding_box()
+        box = self.owl().bounding_box()
+        self.assertGreaterEqual(box['y'], header['y'] + header['height'])
+        self.assertEqual((box['x'], box['width'], box['height']), (16, 96, 128))
+
+        self.page.set_viewport_size({'width': 800, 'height': 600})
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        expect(self.owl()).to_have_attribute('data-perch', 'low')
+        box = self.owl().bounding_box()
+        self.assertEqual((box['x'], box['y'], box['width'], box['height']), (16, 600 - 16 - 64, 48, 64))
+        z_index = self.owl().evaluate('owl => Number(getComputedStyle(owl).zIndex)')
+        self.assertLess(z_index, 900)
+
+        # On a phone the header wraps, and the high perch stays under it
+        self.page.set_viewport_size({'width': 375, 'height': 812})
+        self.visit_and_wait(reverse_in('en', 'main:cv'))
+        header = self.page.locator('.site-header').bounding_box()
+        self.assertGreaterEqual(self.owl().bounding_box()['y'], header['y'] + header['height'])
+
+    def test_no_owl_on_the_error_pages(self):
+        self.visit('/en/no-such-page/')
+        self.page.evaluate('clio.ready')
+
+        self.assertEqual(self.page.locator('[data-clio-owl]').count(), 0)
+
+    @override_settings(CLIO_URL='')
+    def test_no_owl_without_clio(self):
+        self.visit(reverse_in('en', 'main:index'))
+
+        self.assertEqual(self.page.locator('[data-clio-owl]').count(), 0)

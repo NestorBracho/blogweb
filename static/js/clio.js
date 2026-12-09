@@ -14,6 +14,13 @@
 //     clio.ids("tab-away-1-");     // the catalog's ids with that prefix
 //     clio.balloon("some-id", el); // says it and shows it in a small balloon by Clio's sprite, if one is on screen,
 //                                  // else by el; at most once per visit per id. The phrase, or null if not shown.
+//     clio.balloon("id", el, {repeat: true}); // the same, every time it is asked (the owl's answers to a click)
+//     clio.closeBalloon();         // closes the balloon on screen, if any (the owl flying away from it)
+//     clio.open();                 // opens the chat, as the launcher does
+//     clio.trigger("some-id");     // opens the chat and sends Clio a trigger turn instead of a question (the owl's
+//                                  // first click): the catalog's phrase shows as a stage line, then her answer.
+//                                  // Only opens it when it can't be sent (no valid page path, chat off or waiting,
+//                                  // a request in flight). True if sent.
 //
 // What she said is kept as {id, path, at} with the chat, in session storage, until the next question carries it to
 // Clio: never a request of its own, and never the phrase's text. Without the catalog every phrase is null and nothing
@@ -176,6 +183,9 @@
     const phrases = new Map();
     // Set by start() once the chat's storage is ready: keeps an event for the next question
     let remember = null;
+    // Set by start() once the chat works: open it, and send it a trigger turn
+    let openChat = null;
+    let sendTrigger = null;
     let catalogDone;
     const ready = new Promise(function (resolve) {
         catalogDone = resolve;
@@ -328,15 +338,24 @@
             top = rect.top - gap - height;
         }
         const left = Math.max(gap, Math.min(rect.right - width, viewportWidth - width - gap));
-        element.style.top = (top + window.scrollY) + "px";
-        element.style.left = (left + window.scrollX) + "px";
+        // By a fixed target (the owl), fixed too, so it doesn't scroll away from her
+        const fixed = getComputedStyle(target).position === "fixed";
+        element.style.position = fixed ? "fixed" : "";
+        element.style.top = (top + (fixed ? 0 : window.scrollY)) + "px";
+        element.style.left = (left + (fixed ? 0 : window.scrollX)) + "px";
     }
 
-    function balloon(id, anchor) {
+    function balloon(id, anchor, options) {
         const root = document.querySelector("[data-clio]");
-        const shown = shownBalloons();
-        if (!root || phrase(id) === null || shown === null || shown.includes(id) || !markShown(shown, id)) {
+        if (!root || phrase(id) === null) {
             return null;
+        }
+        // A repeatable balloon answers something the visitor just did, so it skips the once-per-visit list
+        if (!(options && options.repeat)) {
+            const shown = shownBalloons();
+            if (shown === null || shown.includes(id) || !markShown(shown, id)) {
+                return null;
+            }
         }
         const words = say(id);
         closeBalloon();
@@ -373,7 +392,26 @@
         return words;
     }
 
-    window.clio = Object.freeze({ready: ready, phrase: phrase, ids: ids, say: say, balloon: balloon});
+    function open() {
+        if (openChat) {
+            openChat();
+        }
+    }
+
+    function trigger(id) {
+        return sendTrigger ? sendTrigger(id) : false;
+    }
+
+    window.clio = Object.freeze({
+        ready: ready,
+        phrase: phrase,
+        ids: ids,
+        say: say,
+        balloon: balloon,
+        closeBalloon: closeBalloon,
+        open: open,
+        trigger: trigger,
+    });
 
     // The catalog: {version, entries: [{id, phrases: {es, en}, …}]}. Anything unexpected leaves it empty or partial.
     async function loadCatalog(url, language) {
@@ -477,7 +515,7 @@
                 link.href = text.contactUrl;
                 link.textContent = text.textContact;
                 element.append(link, ".");
-            } else if (message.from === "user") {
+            } else if (message.from === "user" || message.from === "stage") {
                 element.textContent = message.text;
             } else {
                 appendInline(element, message.text);
@@ -581,13 +619,13 @@
             updateSend();
         }
 
-        async function ask(question) {
+        // A turn is {message} (a question) or {trigger} (something the visitor did, such as poking the owl)
+        async function ask(turn) {
             const controller = new AbortController();
             const timeout = setTimeout(function () {
                 controller.abort();
             }, TIMEOUT_MS);
-            const body = Object.assign({
-                message: question,
+            const body = Object.assign({}, turn, {
                 page_language: text.language,
                 conversation_id: state.conversationId,
             }, pageContext());
@@ -637,9 +675,28 @@
             }
             input.value = "";
             add({from: "user", text: question});
+            await sendTurn({message: question});
+        }
+
+        // A trigger turn: it needs the page's path, and goes only when a question could
+        function triggerTurn(id) {
+            setOpen(true, true);
+            if (typeof id !== "string" || !EVENT_ID.test(id) || !pagePath() || send.disabled) {
+                return false;
+            }
+            // The catalog's line for what the visitor did stands where their message would; none without the catalog
+            const stage = phrase(id);
+            if (stage !== null) {
+                add({from: "stage", text: stage});
+            }
+            sendTurn({trigger: id});
+            return true;
+        }
+
+        async function sendTurn(turn) {
             thinking(true);
 
-            const reply = await ask(question);
+            const reply = await ask(turn);
             thinking(false);
 
             const data = reply.data;
@@ -673,6 +730,11 @@
                 input.focus();
             }
         }
+
+        openChat = function () {
+            setOpen(true, true);
+        };
+        sendTrigger = triggerTurn;
 
         launcher.addEventListener("click", function () {
             setOpen(panel.hidden, true);

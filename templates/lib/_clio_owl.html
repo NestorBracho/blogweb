@@ -1,0 +1,14 @@
+{% load i18n static %}
+{% comment %}
+    Clio as an owl (FR67), on every page of templates/site.html but the error pages, whose scene already is her: her
+    sprite (static/js/clio-sprite.js) at the page's perch, perch="low" (bottom left, the default) or "high" (left,
+    under the header). static/js/clio-owl.js shows it once the chat works and answers the clicks: the first opens the
+    chat with a trigger turn, the next ones run her cycles. Styled by static/css/clio.css (.clio-owl).
+{% endcomment %}
+{% if clio_url %}
+<button type="button" class="clio-sprite clio-owl" data-clio-sprite data-clio-owl
+        data-sprites="{% static 'images/clio/clio-sprites.json' %}" data-perch="{{ perch|default:'low' }}"
+        aria-label="{% translate 'Clio, the archive’s owl' %}" hidden>
+    <span class="clio-sprite__frame" aria-hidden="true"></span>
+</button>
+{% endif %}

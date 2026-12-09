@@ -1706,6 +1706,10 @@ msgstr "Clio es una IA y puede equivocarse. Tus mensajes se guardan 90 días:"
 msgid "privacy policy"
 msgstr "política de privacidad"
 
+#: templates/lib/_clio_owl.html:11
+msgid "Clio, the archive’s owl"
+msgstr "Clío, la lechuza del archivo"
+
 #: templates/lib/_error_buttons.html:7
 msgid "Back to homepage"
 msgstr "Vuelve al inicio"

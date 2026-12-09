@@ -6,10 +6,12 @@
 //       <span class="clio-sprite__frame" aria-hidden="true"></span>
 //   </button>
 //
-// static/css/clio.css draws the atlas (so its hashed name is right) at a whole scale, pixelated, and shows the first
-// cell without JavaScript. This script only moves the atlas from frame to frame. With prefers-reduced-motion it
-// never runs a timer: it shows the animation's last frame, or the first one of a loop. Clicking replays the animation;
-// other scripts can call element.clioSprite.play("ciclo2") and listen for "clio-sprite:end".
+// static/css/clio-sprite.css draws the atlas (so its hashed name is right) at a whole scale, pixelated, and shows the
+// first cell without JavaScript. This script only moves the atlas from frame to frame. With prefers-reduced-motion it
+// never runs a timer: it shows the animation's last frame, or the first one of a loop. Clicking replays the animation,
+// except on the owl (data-clio-owl), which static/js/clio-owl.js drives; other scripts can call
+// element.clioSprite.play("ciclo2") or .show("espaldas") and listen for "clio-sprite:end". Loaded twice on a page
+// (the layout's and a page's own), each sprite is still set up once.
 (function () {
     "use strict";
 
@@ -96,9 +98,11 @@
             step();
         }
 
-        button.addEventListener("click", function () {
-            play(button.dataset.animation || DEFAULT_ANIMATION);
-        });
+        if (!button.hasAttribute("data-clio-owl")) {
+            button.addEventListener("click", function () {
+                play(button.dataset.animation || DEFAULT_ANIMATION);
+            });
+        }
         reducedMotion.addEventListener("change", function () {
             play(current);
         });
@@ -109,6 +113,10 @@
 
     function start() {
         document.querySelectorAll("[data-clio-sprite]").forEach(function (button) {
+            if (button.hasAttribute("data-clio-sprite-ready")) {
+                return;
+            }
+            button.setAttribute("data-clio-sprite-ready", "");
             loadSheet(button.dataset.sprites).then(function (sheet) {
                 sprite(button, sheet);
             }).catch(function (error) {

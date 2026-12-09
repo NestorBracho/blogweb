@@ -1103,6 +1103,17 @@ class PrivacyViewTests(TestCase):
         self.assertContains(english, '90 days')
         self.assertContains(english, 'Anthropic')
 
+    def test_explains_the_contact_details_clio_passes_on_in_each_language(self):
+        spanish = self.client.get(reverse_in('es', 'main:privacy'))
+        english = self.client.get(reverse_in('en', 'main:privacy'))
+
+        self.assertContains(spanish, 'Contacto a través de Clio')
+        self.assertContains(spanish, 'aceptes expresamente')
+        self.assertContains(spanish, 'la base legal es tu consentimiento')
+        self.assertContains(english, 'Contact through Clio')
+        self.assertContains(english, 'explicitly agree')
+        self.assertContains(english, 'the legal basis is your consent')
+
     @override_settings(CLIO_URL='')
     def test_leaves_clio_out_when_it_is_off(self):
         for language in ['en', 'es']:

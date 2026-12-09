@@ -4,6 +4,7 @@
     shows the launcher and sends the questions straight to Clio's API, which keeps the conversation; without
     JavaScript nothing of it shows. The texts the script writes come from the data-text-* attributes, so they are
     translated here like the rest, and so are the suggested questions, which change with the section of the site.
+    The phrases Clio says on the page itself come from her catalog (data-catalog-url), in the page's language.
     Styled by static/css/clio.css.
 {% endcomment %}
 {% if clio_url %}
@@ -12,6 +13,7 @@
 {% url 'main:privacy' as privacy_url %}
 <div class="clio" data-clio
      data-api-url="{{ clio_url }}/api/chat/"
+     data-catalog-url="{{ clio_url }}/api/catalog/"
      data-language="{{ LANGUAGE_CODE }}"
      data-contact-url="{{ contact_url }}"
      data-text-thinking="{% translate 'Clio is thinking…' %}"

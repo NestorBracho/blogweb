@@ -1,0 +1,36 @@
+/* The development page for Clio's sprite (main/templates/main/dev_clio_sprite.html) */
+
+.dev-sprite__heading {
+    margin: 40px 0 16px;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.dev-sprite__grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin: 0;
+    padding: 16px;
+    list-style: none;
+    border: 1px solid var(--line);
+}
+
+.dev-sprite__grid li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+/* The other theme's page colour: #10141f is dark's --bg, #ffffff light's */
+.dev-sprite__grid--inverse {
+    background: #10141f;
+    color: #f0f0f0;
+}
+
+[dark] .dev-sprite__grid--inverse {
+    background: #ffffff;
+    color: #10141f;
+}

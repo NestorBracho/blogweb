@@ -336,3 +336,19 @@ class ContactFormView(generic.CreateView):
 
     def get_success_url(self):
         return reverse('main:index')
+
+
+class ClioSpriteDevView(generic.TemplateView):
+    """A page to look at Clio's sprite (static/js/clio-sprite.js) while building it: only with DEBUG on."""
+
+    template_name = 'main/dev_clio_sprite.html'
+    # The animations in clio-sprites.json, in the order the page shows them
+    animations = ['posada', 'vuelo', 'vuelo-farol', 'ciclo1', 'ciclo2', 'ciclo3', 'ciclo4', 'tu-ficha']
+
+    def dispatch(self, request, *args, **kwargs):
+        if not settings.DEBUG:
+            raise Http404
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(animations=self.animations, scales=[1, 2, 3, 4], **kwargs)

@@ -3,6 +3,7 @@
 
 {% comment %}
     On the main site's layout, so a mistyped address still shows the site's header and footer. So is the 500 page.
+    Clio speaks here, next to her scene, and offers the chat (templates/lib/_error_buttons.html).
 {% endcomment %}
 
 {% block meta_seo %}
@@ -17,14 +18,12 @@
             <div class="page__head">
                 <p class="error-page__code" aria-hidden="true">404</p>
                 <h1 class="page__title">{% translate 'Page not found' %}</h1>
-                <p class="error-page__text">{% translate "Well, this is embarrassing..." %}</p>
-                <p class="error-page__text">{% translate "The page you're looking for doesn't exist, never existed, or just rage quit." %}</p>
-                <div class="buttons">
-                    <a class="button button--primary" href="{% url 'main:index' %}">{% translate 'Back to homepage' %} <span class="arrow" aria-hidden="true">→</span></a>
-                </div>
+                {# Translators: Clio speaking. The English is a DRAFT, pending review. #}
+                <p class="error-page__text">{% translate "This page isn't in the archive. My colleague at the Jedi Archives would say it doesn't exist. I'd say someone moved it to another directory." %}</p>
+                {% include 'lib/_error_buttons.html' %}
             </div>
         </div>
-        <div class="error-page__art">{% include 'lib/_clio_lost.html' %}</div>
+        <div class="error-page__art">{% include 'lib/_clio_lost.html' with scene='404' %}</div>
     </div>
 </div>
 {% endblock %}

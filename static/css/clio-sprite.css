@@ -1,0 +1,43 @@
+/*
+ * Clio's pixel-art sprite (static/js/clio-sprite.js): one 48×64 cell of images/clio/clio-atlas.png, drawn at a whole
+ * scale (data-scale 1 to 4, 2 by default) so every pixel stays square and sharp. The script sets --x and --y, the
+ * frame's place in the atlas; without it the first cell, Clio perched, shows. The atlas is transparent and its dark
+ * outline and white face read on both themes, so the button has no background of its own.
+ */
+
+.clio-sprite {
+    --scale: 2;
+    --cell-w: 48;
+    --cell-h: 64;
+    --atlas-w: 624;
+
+    display: inline-block;
+    padding: 0;
+    border: 0;
+    background: none;
+    line-height: 0;
+    cursor: pointer;
+}
+
+.clio-sprite[data-scale="1"] { --scale: 1; }
+.clio-sprite[data-scale="3"] { --scale: 3; }
+.clio-sprite[data-scale="4"] { --scale: 4; }
+
+.clio-sprite__frame {
+    --x: 0;
+    --y: 0;
+
+    display: block;
+    width: calc(var(--cell-w) * var(--scale) * 1px);
+    height: calc(var(--cell-h) * var(--scale) * 1px);
+    background-image: url("../images/clio/clio-atlas.png");
+    background-repeat: no-repeat;
+    background-size: calc(var(--atlas-w) * var(--scale) * 1px) auto;
+    background-position: calc(var(--x) * var(--scale) * -1px) calc(var(--y) * var(--scale) * -1px);
+    image-rendering: pixelated;
+}
+
+.clio-sprite:focus-visible {
+    outline: 2px solid var(--accent, #ae00ee);
+    outline-offset: 2px;
+}

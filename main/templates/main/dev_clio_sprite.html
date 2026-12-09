@@ -1,0 +1,73 @@
+{% extends 'site.html' %}
+{% load static %}
+
+{% comment %}
+    Development only (main.views.ClioSpriteDevView answers 404 unless DEBUG is on), so not translated: every animation
+    of Clio's sprite, the four scales, and the same on the other theme's background. Click a sprite to replay it.
+{% endcomment %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/clio-sprite.css' %}">
+<link rel="stylesheet" href="{% static 'css/dev-clio-sprite.css' %}">
+<meta name="robots" content="noindex">
+{% endblock %}
+
+{% block content %}
+{% static 'images/clio/clio-sprites.json' as sprites_url %}
+<div class="page">
+    <div class="container">
+        <div class="page__inner">
+            <div class="page__head">
+                <h1 class="page__title">Clio's sprite</h1>
+                <p class="error-page__text">
+                    Development page. Click a sprite to replay its animation. With reduced motion on, each shows only
+                    its last frame (the first one for loops).
+                </p>
+            </div>
+
+            <h2 class="dev-sprite__heading">Animations, ×2</h2>
+            <ul class="dev-sprite__grid">
+                {% for animation in animations %}
+                <li>
+                    <button type="button" class="clio-sprite" data-clio-sprite data-sprites="{{ sprites_url }}"
+                            data-animation="{{ animation }}" data-scale="2" aria-label="Clio: {{ animation }}">
+                        <span class="clio-sprite__frame" aria-hidden="true"></span>
+                    </button>
+                    <code>{{ animation }}</code>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <h2 class="dev-sprite__heading">Scales, flying</h2>
+            <ul class="dev-sprite__grid">
+                {% for scale in scales %}
+                <li>
+                    <button type="button" class="clio-sprite" data-clio-sprite data-sprites="{{ sprites_url }}"
+                            data-animation="vuelo" data-scale="{{ scale }}" aria-label="Clio flying, ×{{ scale }}">
+                        <span class="clio-sprite__frame" aria-hidden="true"></span>
+                    </button>
+                    <code>×{{ scale }}</code>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <h2 class="dev-sprite__heading">On the other theme's background</h2>
+            <ul class="dev-sprite__grid dev-sprite__grid--inverse">
+                {% for animation in animations %}
+                <li>
+                    <button type="button" class="clio-sprite" data-clio-sprite data-sprites="{{ sprites_url }}"
+                            data-animation="{{ animation }}" data-scale="2" aria-label="Clio: {{ animation }}">
+                        <span class="clio-sprite__frame" aria-hidden="true"></span>
+                    </button>
+                    <code>{{ animation }}</code>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/clio-sprite.js' %}" defer></script>
+{% endblock %}

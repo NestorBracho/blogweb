@@ -1,0 +1,178 @@
+{
+  "image": "clio-atlas.png",
+  "cell": {
+    "w": 48,
+    "h": 64
+  },
+  "anchor": "top-left; 48x48 poses fill the top of the cell, feet at y=40",
+  "frames": {
+    "posada": {
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "ahuecada": {
+      "x": 48,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "ala": {
+      "x": 96,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "ladeada": {
+      "x": 144,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "espaldas": {
+      "x": 192,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "hombro": {
+      "x": 240,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "disquete": {
+      "x": 288,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "vuelo-arriba": {
+      "x": 336,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "vuelo-medio": {
+      "x": 384,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "vuelo-abajo": {
+      "x": 432,
+      "y": 0,
+      "w": 48,
+      "h": 48
+    },
+    "farol-arriba": {
+      "x": 480,
+      "y": 0,
+      "w": 48,
+      "h": 64
+    },
+    "farol-medio": {
+      "x": 528,
+      "y": 0,
+      "w": 48,
+      "h": 64
+    },
+    "farol-abajo": {
+      "x": 576,
+      "y": 0,
+      "w": 48,
+      "h": 64
+    }
+  },
+  "animations": {
+    "posada": {
+      "frames": [
+        "posada"
+      ],
+      "loop": true
+    },
+    "ciclo1": {
+      "frames": [
+        "posada",
+        "ahuecada",
+        "posada"
+      ],
+      "ms": [
+        200,
+        900,
+        0
+      ],
+      "loop": false
+    },
+    "ciclo2": {
+      "frames": [
+        "posada",
+        "ala",
+        "posada"
+      ],
+      "ms": [
+        200,
+        700,
+        0
+      ],
+      "loop": false
+    },
+    "ciclo3": {
+      "frames": [
+        "posada",
+        "ladeada",
+        "posada"
+      ],
+      "ms": [
+        200,
+        1400,
+        0
+      ],
+      "loop": false
+    },
+    "ciclo4": {
+      "frames": [
+        "posada",
+        "espaldas",
+        "hombro",
+        "espaldas"
+      ],
+      "ms": [
+        200,
+        1100,
+        1500,
+        0
+      ],
+      "loop": false,
+      "note": "queda de espaldas hasta el siguiente clic"
+    },
+    "vuelo": {
+      "frames": [
+        "vuelo-medio",
+        "vuelo-arriba",
+        "vuelo-medio",
+        "vuelo-abajo"
+      ],
+      "ms": 110,
+      "loop": true
+    },
+    "vuelo-farol": {
+      "frames": [
+        "farol-medio",
+        "farol-arriba",
+        "farol-medio",
+        "farol-abajo"
+      ],
+      "ms": 120,
+      "loop": true
+    },
+    "tu-ficha": {
+      "frames": [
+        "disquete"
+      ],
+      "loop": false
+    }
+  },
+  "reduced_motion": "sin vuelo ni ciclos: mostrar solo el fotograma final (fundido)"
+}

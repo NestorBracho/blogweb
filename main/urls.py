@@ -5,6 +5,7 @@ from .views import (
     AboutView,
     CaseDetailView,
     CasesView,
+    ClioSpriteDevView,
     ContactFormView,
     CVView,
     HowIWorkView,
@@ -26,4 +27,6 @@ urlpatterns = [
     path('cv/', CVView.as_view(), name='cv'),
     path('contact/', ContactFormView.as_view(), name='contact'),
     path('privacy/', PrivacyView.as_view(), name='privacy'),
+    # Clio's sprite on its own, for development: answers 404 unless DEBUG is on
+    path('dev/clio-sprite/', ClioSpriteDevView.as_view(), name='dev-clio-sprite'),
 ]

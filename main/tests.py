@@ -19,7 +19,6 @@ from django.templatetags.static import static
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import resolve, reverse
 from django.utils import translation
-from django.views.defaults import server_error
 
 from blog.covers import SOCIAL_SIZE
 from blog.listing import POSTS_PAGE_SIZE
@@ -36,6 +35,7 @@ from config.testing import (
     structured_data_of_type,
 )
 from config.throttling import FormThrottle
+from config.views import server_error
 
 from . import cases, seo, services
 from .models import ContactRequest
@@ -880,9 +880,12 @@ class SocialImageTests(TestCase):
 
 
 class ErrorPageTests(TestCase):
-    def test_server_error_page_renders_without_a_request(self):
-        # Django renders 500.html with no context at all: no request and no context processors
-        with translation.override('en'):
+    def test_server_error_page_renders_without_a_request_or_the_database(self):
+        # Like Django's own, config.views.server_error renders 500.html with no request and no context processors
+        from config import urls as root_urls
+
+        self.assertEqual(root_urls.handler500, 'config.views.server_error')
+        with translation.override('en'), self.assertNumQueries(0):
             response = server_error(RequestFactory().get('/'))
 
         self.assertContains(response, '<title>Server Malfunction - Nestor Bracho</title>', status_code=500)
@@ -894,6 +897,28 @@ class ErrorPageTests(TestCase):
         self.assertContains(response, 'class="site-footer"', status_code=500)
         self.assertNotContains(response, 'set_language', status_code=500)
         self.assertNotContains(response, 'name="language"', status_code=500)
+        # Clio's scene and her line, and the chat she offers
+        self.assertContains(response, static('images/clio/escena-500-576.webp'), status_code=500)
+        self.assertContains(response, static('images/clio/escena-500-1152.webp') + ' 1152w', status_code=500)
+        self.assertContains(response, 'Something fell over in the archive.', status_code=500)
+        self.assertContains(response, 'data-clio-open', status_code=500)
+        self.assertContains(response, static('js/clio.js'), status_code=500)
+        self.assertContains(response, f'data-api-url="{settings.CLIO_URL}/api/chat/"', status_code=500)
+
+    def test_server_error_page_in_spanish(self):
+        with translation.override('es'):
+            response = server_error(RequestFactory().get('/'))
+
+        self.assertContains(response, 'Se cayó algo en el archivo. Ya lo estoy recogiendo.', status_code=500)
+        self.assertContains(response, 'Preguntarle a Clío', status_code=500)
+
+    @override_settings(CLIO_URL='')
+    def test_server_error_page_without_clio(self):
+        with translation.override('en'):
+            response = server_error(RequestFactory().get('/'))
+
+        self.assertContains(response, 'Back to homepage', status_code=500)
+        self.assertNotContains(response, 'data-clio', status_code=500)
 
     def test_not_found_page_has_its_own_title_and_nothing_to_index(self):
         # A path nothing matches, and a page whose view finds nothing to show
@@ -908,11 +933,15 @@ class ErrorPageTests(TestCase):
                 self.assertContains(response, static('css/site.css'), status_code=404)
                 self.assertContains(response, 'class="site-header"', status_code=404)
                 self.assertContains(response, 'class="site-footer"', status_code=404)
-                # Clio's drawing, decorative: hidden from screen readers
-                self.assertContains(response, '<svg class="clio-lost" viewBox="0 0 360 280"', status_code=404)
-                # The question over her head is the drawing's accent mark (css/site.css)
-                self.assertContains(response, 'class="clio-lost__mark"', count=2, status_code=404)
-                self.assertContains(response, 'aria-hidden="true" focusable="false"', status_code=404)
+                # Clio's scene, decorative: the text says it all
+                self.assertContains(response, f'src="{static("images/clio/escena-404-576.webp")}"', status_code=404)
+                self.assertContains(response, 'class="error-page__scene" alt=""', status_code=404)
+                self.assertContains(response, "I'd say someone moved it to another directory.", status_code=404)
+                # "Ask Clio" opens the chat, hidden until static/js/clio.js has started it
+                self.assertContains(
+                    response, 'data-clio-open aria-controls="clio-panel" hidden>Ask Clio</button>', status_code=404
+                )
+                self.assertNotContains(response, 'clio-lost', status_code=404)
                 self.assertNotContains(response, 'name="description"', status_code=404)
                 self.assertNotContains(response, 'rel="canonical"', status_code=404)
                 self.assertNotContains(response, 'hreflang', status_code=404)
@@ -922,9 +951,50 @@ class ErrorPageTests(TestCase):
             spanish = self.client.get('/es/no-such-page/')
         self.assertContains(spanish, '<title>Página no encontrada - Nestor Bracho</title>', status_code=404)
         self.assertContains(spanish, '<h1 class="page__title">Página no encontrada</h1>', status_code=404)
+        self.assertContains(spanish, 'alguien la cambió de directorio.', status_code=404)
+        self.assertContains(spanish, 'Preguntarle a Clío</button>', status_code=404)
         self.assertContains(spanish, 'class="site-header"', status_code=404)
         self.assertContains(spanish, 'class="site-footer"', status_code=404)
         self.assertNotContains(spanish, 'rel="canonical"', status_code=404)
+
+    @override_settings(CLIO_URL='')
+    def test_not_found_page_without_clio(self):
+        with self.assertLogs('django.request', 'WARNING'):
+            response = self.client.get('/en/no-such-page/')
+
+        self.assertContains(response, 'Back to homepage', status_code=404)
+        self.assertNotContains(response, 'data-clio-open', status_code=404)
+
+    def test_the_scenes_and_the_sprite_are_in_the_static_files(self):
+        for path in [
+            'images/clio/escena-404-576.webp',
+            'images/clio/escena-404-1152.webp',
+            'images/clio/escena-500-576.webp',
+            'images/clio/escena-500-1152.webp',
+            'images/clio/clio-atlas.png',
+            'images/clio/clio-sprites.json',
+        ]:
+            with self.subTest(path=path):
+                self.assertTrue(finders.find(path))
+
+
+class ClioSpriteDevPageTests(TestCase):
+    def test_is_not_there_without_debug(self):
+        with self.assertLogs('django.request', 'WARNING'):
+            response = self.client.get(reverse_in('en', 'main:dev-clio-sprite'))
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_shows_every_animation_with_debug(self):
+        with override_settings(DEBUG=True):
+            response = self.client.get(reverse_in('en', 'main:dev-clio-sprite'))
+
+        sheet = json.loads(Path(finders.find('images/clio/clio-sprites.json')).read_text(encoding='utf-8'))
+        for animation in sheet['animations']:
+            self.assertContains(response, f'data-animation="{animation}"')
+        self.assertContains(response, static('js/clio-sprite.js'))
+        self.assertContains(response, static('css/clio-sprite.css'))
+        self.assertContains(response, 'aria-label="Clio: vuelo"', count=2)
 
 
 class OwnerLocationSettingTests(SimpleTestCase):

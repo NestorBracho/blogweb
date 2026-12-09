@@ -4,7 +4,7 @@
  * top.
  *
  * Terminal, plain and precise: square corners, no shadows, gradients or animations. Hierarchy comes from type,
- * 1px lines and space. The one illustration is Clio on the 404 page, in a single colour (--illustration). The accent
+ * 1px lines and space. The one illustration is Clio on the error pages, a pixel-art scene. The accent
  * colour marks things (wordmark cursor, section labels, the profile card, the footer strip, a post's reading bar) and
  * shows on interaction (link underlines, card and button edges, focus rings, the selection); it is never the colour of
  * text, a button's fill or a section's background.
@@ -26,8 +26,6 @@
     --btn-text: #ffffff;
     --accent: #ae00ee;
     --error: #b42318;
-    /* The one colour of the 404's drawing (templates/lib/_clio_lost.html): a touch darker than the page */
-    --illustration: #dbe3ee;
 
     --mono: "Roboto Mono", "Courier New", monospace;
     --sans: "Poppins", "Segoe UI", Arial, sans-serif;
@@ -48,7 +46,6 @@
     --btn-bg: #f0f0f0;
     --btn-text: #10141f;
     --error: #ff8a80;
-    --illustration: #2b3852;
 
     color-scheme: dark;
 }
@@ -1435,7 +1432,7 @@ a:hover {
     left: -10000px;
 }
 
-/* 404 page: templates/404.html, the page head and Clio's drawing (the one illustration on the site) */
+/* Error pages: templates/404.html and 500.html, the page head and Clio's scene (templates/lib/_clio_lost.html) */
 
 .error-page__layout {
     display: grid;
@@ -1448,23 +1445,11 @@ a:hover {
     margin-bottom: 0;
 }
 
-.error-page__art {
-    color: var(--illustration);
-}
-
-.error-page__art svg {
+.error-page__scene {
     display: block;
     width: 100%;
     height: auto;
-}
-
-.error-page__art .clio-lost__sheets {
-    stroke: var(--bg);
-}
-
-/* The question over Clio's head: the drawing's one accent mark */
-.error-page__art .clio-lost__mark {
-    color: var(--accent);
+    border: 1px solid var(--line);
 }
 
 @media (max-width: 900px) {
@@ -1473,7 +1458,7 @@ a:hover {
     }
 
     .error-page__art {
-        max-width: 320px;
+        max-width: 440px;
     }
 }
 

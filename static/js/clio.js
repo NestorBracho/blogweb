@@ -3,6 +3,19 @@
 // tab's session storage, the conversation id Clio last gave it and the messages shown, so the chat carries on from
 // page to page. Every text Clio sends is written with textContent, never as HTML: only a few marks of Markdown (bold,
 // code, links) become elements, and only links to this site become links.
+//
+// Clio also speaks on the page itself (tab titles, the theme switch…). Her phrases come from her catalog, loaded once
+// per page, and other scripts reach them through window.clio. It only exists once this script has run (it loads with
+// defer), so callers must be deferred scripts loaded after it, or wait for DOMContentLoaded:
+//
+//     await clio.ready;            // resolves, never rejects, once the catalog loaded or failed
+//     clio.phrase("some-id");      // the phrase in the page's language, or null; no side effect
+//     clio.say("some-id");         // the same, and remembers that Clio said it on this page
+//     clio.ids("tab-away-1-");     // the catalog's ids with that prefix
+//
+// What she said is kept as {id, path, at} with the chat, in session storage, until the next question carries it to
+// Clio: never a request of its own, and never the phrase's text. Without the catalog every phrase is null and nothing
+// is remembered, so the page's animations simply run without words.
 (function () {
     "use strict";
 
@@ -11,6 +24,11 @@
     const MAX_KEPT_MESSAGES = 40;
     // Clio answers in 1 to 2.5 seconds; past this it is down or stuck
     const TIMEOUT_MS = 30000;
+    const CATALOG_TIMEOUT_MS = 10000;
+    // Clio's limit of events in one request (MAX_EVENTS): more is a 400, so only the latest are kept
+    const MAX_EVENTS = 20;
+    // Clio's rule for an event's id: lowercase words joined by hyphens, at most 64 characters
+    const EVENT_ID = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
     // Clio's rules for the page fields: a request that breaks them gets a 400 and no answer, so they are left out
     const PAGE_PATH = /^\/(?:es|en)(?:\/[a-z0-9-]+)*\/?$/;
@@ -80,8 +98,8 @@
     // The page the visitor is on, so Clio understands "this case" or "this post"
     function pageContext() {
         const context = {};
-        const path = window.location.pathname;
-        if (path.length <= MAX_PATH && PAGE_PATH.test(path)) {
+        const path = pagePath();
+        if (path) {
             context.page_path = path;
         }
         const heading = document.querySelector("main h1");
@@ -124,9 +142,80 @@
         return clean;
     }
 
+    // The page's path as Clio accepts it, or null
+    function pagePath() {
+        const path = window.location.pathname;
+        return path.length <= MAX_PATH && PAGE_PATH.test(path) ? path : null;
+    }
+
+    // Clio's phrases in the page's language, by id; empty until the catalog loads, and if it never does
+    const phrases = new Map();
+    // Set by start() once the chat's storage is ready: keeps an event for the next question
+    let remember = null;
+    let catalogDone;
+    const ready = new Promise(function (resolve) {
+        catalogDone = resolve;
+    });
+
+    function phrase(id) {
+        return typeof id === "string" && phrases.has(id) ? phrases.get(id) : null;
+    }
+
+    function say(id) {
+        const shown = phrase(id);
+        const path = pagePath();
+        // Only what was actually said, on a page Clio would accept: a bad path would cost the whole question
+        if (shown !== null && path && remember) {
+            remember({id: id, path: path, at: new Date().toISOString()});
+        }
+        return shown;
+    }
+
+    function ids(prefix) {
+        const head = typeof prefix === "string" ? prefix : "";
+        return Array.from(phrases.keys()).filter(function (id) {
+            return id.startsWith(head);
+        });
+    }
+
+    window.clio = Object.freeze({ready: ready, phrase: phrase, ids: ids, say: say});
+
+    // The catalog: {version, entries: [{id, phrases: {es, en}, …}]}. Anything unexpected leaves it empty or partial.
+    async function loadCatalog(url, language) {
+        if (!url) {
+            return;
+        }
+        const controller = new AbortController();
+        const timeout = setTimeout(function () {
+            controller.abort();
+        }, CATALOG_TIMEOUT_MS);
+        try {
+            // The browser's own cache keeps it for the hour Clio says
+            const response = await fetch(url, {credentials: "omit", signal: controller.signal});
+            if (response.status !== 200) {
+                return;
+            }
+            const data = await response.json();
+            (data && Array.isArray(data.entries) ? data.entries : []).forEach(function (entry) {
+                if (!entry || typeof entry.id !== "string" || !EVENT_ID.test(entry.id) || !entry.phrases) {
+                    return;
+                }
+                const text = entry.phrases[language];
+                if (typeof text === "string" && text.trim() !== "") {
+                    phrases.set(entry.id, text);
+                }
+            });
+        } catch (error) {
+            // No catalog: no phrases
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+
     function start() {
         const root = document.querySelector("[data-clio]");
         if (!root || !window.fetch || !window.AbortController) {
+            catalogDone();
             return;
         }
 
@@ -142,6 +231,12 @@
         const text = root.dataset;
 
         let state = load();
+        // Before the chat's wiring, so clio.ready settles even if something below fails
+        remember = function (event) {
+            state.events.push(event);
+            save();
+        };
+        loadCatalog(text.catalogUrl, text.language).then(catalogDone);
         let sending = false;
         let off = false;
         let waitTimer = null;
@@ -151,16 +246,20 @@
             try {
                 const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
                 if (saved && Array.isArray(saved.messages)) {
+                    if (!Array.isArray(saved.events)) {
+                        saved.events = [];
+                    }
                     return saved;
                 }
             } catch (error) {
                 // Nothing saved, or nothing readable
             }
-            return {conversationId: null, messages: [], open: false, waitUntil: 0};
+            return {conversationId: null, messages: [], open: false, waitUntil: 0, events: []};
         }
 
         function save() {
             state.messages = state.messages.slice(-MAX_KEPT_MESSAGES);
+            state.events = state.events.slice(-MAX_EVENTS);
             try {
                 sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             } catch (error) {
@@ -286,18 +385,31 @@
             const timeout = setTimeout(function () {
                 controller.abort();
             }, TIMEOUT_MS);
+            const body = Object.assign({
+                message: question,
+                page_language: text.language,
+                conversation_id: state.conversationId,
+            }, pageContext());
+            // What Clio said on the pages since the last question; left out when there is nothing
+            const carried = state.events.slice();
+            if (carried.length) {
+                body.events = carried;
+            }
             try {
                 const response = await fetch(text.apiUrl, {
                     method: "POST",
                     headers: {"Content-Type": "application/json"},
-                    body: JSON.stringify(Object.assign({
-                        message: question,
-                        page_language: text.language,
-                        conversation_id: state.conversationId,
-                    }, pageContext())),
+                    body: JSON.stringify(body),
                     credentials: "omit",
                     signal: controller.signal,
                 });
+                // Any answer, even a refusal, ends them; only a request that never got one keeps them for the next
+                if (carried.length) {
+                    state.events = state.events.filter(function (event) {
+                        return !carried.includes(event);
+                    });
+                    save();
+                }
                 const data = await response.json().catch(function () {
                     return null;
                 });

@@ -4,7 +4,7 @@
     The main site's layout (home, cases, CV, contact, about, privacy): docs/home-design.md, styled by
     static/css/site.css, and of the blog (with static/css/blog.css) and the error pages. No inline scripts or styles:
     the Content-Security-Policy only allows the site's own files. Dark is the default theme; static/js/theme.js
-    applies the visitor's choice before the page is drawn.
+    applies the visitor's stored choice before the page is drawn or, without one, light when the system asks for it.
 {% endcomment %}
 <!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}" dark="" class="dark-mode">

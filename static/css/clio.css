@@ -316,6 +316,61 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
     color: var(--clio-muted);
 }
 
+/*
+ * Clio's balloon (clio.balloon in static/js/clio.js): a phrase of hers by her sprite or by what she talks about, such
+ * as the theme button. It lives inside .clio for the tokens, and clio.js places it in page coordinates. No animation,
+ * so nothing moves for prefers-reduced-motion either.
+ */
+.clio-balloon {
+    position: absolute;
+    /* Under the launcher and the chat panel (900), which it must never cover */
+    z-index: 850;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: max-content;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 8px 8px 8px 12px;
+    border: 1px solid var(--clio-line);
+    border-left: 3px solid var(--clio-accent);
+    background: var(--clio-bg);
+    color: var(--clio-text);
+    font-size: 14px;
+}
+
+.clio-balloon--corner {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+}
+
+.clio-balloon__text {
+    margin: 0;
+    padding-top: 4px;
+}
+
+.clio-balloon__close {
+    flex: none;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 1px solid var(--clio-line);
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clio-balloon {
+        animation: none;
+        transition: none;
+    }
+}
+
 /* Phones: the panel takes the whole screen */
 @media (max-width: 480px) {
     .clio__panel {

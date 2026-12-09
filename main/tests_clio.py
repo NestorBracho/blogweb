@@ -11,6 +11,7 @@ import unittest
 
 from django.conf import settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import override_settings
 
 from config.testing import reverse_in
 
@@ -51,6 +52,44 @@ CATALOG = {
         for number in range(1, 26)
     ]
     + [
+        # The theme phrases of catalog v2 (FR65)
+        {
+            'id': 'theme-protest',
+            'kind': 'theme',
+            'significant': True,
+            'label': 'Protest',
+            'phrases': {'es': 'Prefiero lo oscuro.', 'en': 'I prefer the dark.'},
+        },
+        {
+            'id': 'theme-give-in',
+            'kind': 'theme',
+            'significant': False,
+            'label': 'Give in',
+            'phrases': {'es': 'Bueno, luz.', 'en': 'Fine, light.'},
+        },
+        {
+            'id': 'theme-back-to-dark',
+            'kind': 'theme',
+            'significant': False,
+            'label': 'Back to dark',
+            'phrases': {'es': 'Mucho mejor.', 'en': 'Much better.'},
+        },
+        {
+            'id': 'theme-keeps-changing',
+            'kind': 'theme',
+            'significant': False,
+            'label': 'Keeps changing',
+            'phrases': {'es': '¿Decidimos?', 'en': 'Make up your mind?'},
+        },
+        {
+            'id': 'theme-system-light',
+            'kind': 'theme',
+            'significant': False,
+            'label': 'System light',
+            'phrases': {'es': 'Tu sistema pidió luz.', 'en': 'Your system asked for light.'},
+        },
+    ]
+    + [
         # Entries the widget must leave out on an English page: an id Clio refuses, no English, a blank phrase
         {'id': 'Bad_Id', 'kind': 'example', 'significant': True, 'label': 'Bad', 'phrases': {'en': 'Bad.'}},
         {'id': 'only-es', 'kind': 'example', 'significant': True, 'label': 'ES', 'phrases': {'es': 'Solo.'}},
@@ -80,6 +119,9 @@ class FakeClio:
 
         self.catalog = (200, json.dumps(CATALOG))
         self.catalog_requests = 0
+        # When set, the catalog requests wait in held until release_catalog()
+        self.hold_catalog = False
+        self.held = []
 
     def reply(self, body, status=200, headers=None):
         self.replies.append((status, body, headers or {}))
@@ -104,11 +146,22 @@ class FakeClio:
 
     def handle_catalog(self, route):
         self.catalog_requests += 1
+        if self.hold_catalog:
+            self.held.append(route)
+            return
         status, body = self.catalog
         route.fulfill(status=status, headers=CORS, content_type='application/json', body=body)
 
+    def release_catalog(self):
+        self.hold_catalog = False
+        status, body = self.catalog
+        while self.held:
+            self.held.pop(0).fulfill(status=status, headers=CORS, content_type='application/json', body=body)
 
-class ClioInTheBrowserTests(StaticLiveServerTestCase):
+
+class ClioBrowserTestCase(StaticLiveServerTestCase):
+    """A real browser against FakeClio; the tests are in the classes below."""
+
     @classmethod
     def setUpClass(cls):
         # Playwright's sync API runs an event loop in this thread, where Django otherwise refuses database calls
@@ -135,10 +188,17 @@ class ClioInTheBrowserTests(StaticLiveServerTestCase):
         cls.playwright.stop()
 
     def setUp(self):
-        self.context = self.browser.new_context()
+        self.clio = FakeClio()
+        # Playwright's Chromium asks for light by default, and treats no-preference the same; a system that asks for
+        # dark gets what one that doesn't say gets, the default dark theme
+        self.new_page(color_scheme='dark')
+
+    def new_page(self, **options):
+        if getattr(self, 'context', None):
+            self.context.close()
+        self.context = self.browser.new_context(**options)
         self.page = self.context.new_page()
         self.page.set_default_timeout(5000)
-        self.clio = FakeClio()
         self.page.route(API_URL, self.clio.handle)
         self.page.route(CATALOG_URL, self.clio.handle_catalog)
 
@@ -174,6 +234,8 @@ class ClioInTheBrowserTests(StaticLiveServerTestCase):
             self.assertEqual(set(event), {'id', 'path', 'at'})
             self.assertRegex(event['at'], ISO_UTC)
 
+
+class ClioInTheBrowserTests(ClioBrowserTestCase):
     def test_gives_the_catalogs_phrases_in_the_language_of_the_page(self):
         self.visit(reverse_in('es', 'main:index'))
 
@@ -235,7 +297,7 @@ class ClioInTheBrowserTests(StaticLiveServerTestCase):
         self.assertEqual(self.clio_api('phrase', 'Bad_Id', 'only-es', 'blank'), [None, None, None])
         self.assertEqual(self.clio_api('say', 'Bad_Id', 'only-es', 'blank'), [None, None, None])
         known = self.clio_api('ids', '')[0]
-        self.assertEqual(len(known), 27)
+        self.assertEqual(len(known), 32)
         self.assertFalse({'Bad_Id', 'only-es', 'blank'} & set(known))
 
         self.open_chat()
@@ -494,3 +556,310 @@ class ClioInTheBrowserTests(StaticLiveServerTestCase):
         box = self.page.locator('.clio__panel').bounding_box()
 
         self.assertEqual((box['x'], box['y'], box['width'], box['height']), (0, 0, 375, 812))
+
+
+class ClioAndTheThemeTests(ClioBrowserTestCase):
+    """FR65: Clio prefers the dark theme, and says so in a balloon by the theme button (static/js/site.js)."""
+
+    def toggle(self):
+        return self.page.locator('.site-theme')
+
+    def balloon(self):
+        return self.page.locator('.clio-balloon')
+
+    def said(self):
+        return self.page.locator('.clio-balloon__text')
+
+    def is_dark(self):
+        return self.page.evaluate('document.documentElement.hasAttribute("dark")')
+
+    def stored(self, key):
+        return self.page.evaluate('key => localStorage.getItem(key)', key)
+
+    def store(self, **settings):
+        """Sets local storage as an earlier visit left it, and reloads."""
+        self.page.evaluate(
+            'settings => Object.entries(settings).forEach(([k, v]) => localStorage.setItem(k, v))', settings
+        )
+        self.page.reload()
+
+    def wait_for_catalog(self):
+        self.page.evaluate('clio.ready')
+
+    def events_sent(self):
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer()
+        return self.clio.requests[-1].get('events', [])
+
+    def test_protests_once_and_gives_in_on_the_next_click(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+
+        self.toggle().click()
+
+        self.assertTrue(self.is_dark())
+        expect(self.said()).to_have_text('I prefer the dark.')
+        expect(self.balloon()).to_have_attribute('role', 'status')
+        self.assertIsNone(self.stored('theme'))
+
+        self.toggle().click()
+
+        self.assertFalse(self.is_dark())
+        expect(self.said()).to_have_text('Fine, light.')
+        self.assertEqual(self.stored('theme'), 'light')
+        self.assertEqual(self.stored('clio-light-chosen'), '1')
+        self.assert_events(self.events_sent(), [('theme-protest', '/en/'), ('theme-give-in', '/en/')])
+
+    def test_gives_in_on_a_later_page_of_the_visit(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+        self.toggle().click()
+        expect(self.said()).to_have_text('I prefer the dark.')
+
+        self.visit(reverse_in('en', 'main:cv'))
+        self.wait_for_catalog()
+        self.toggle().click()
+
+        self.assertFalse(self.is_dark())
+        expect(self.said()).to_have_text('Fine, light.')
+
+    def test_a_returning_light_visitor_opens_light_in_silence(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.store(theme='light', **{'clio-light-chosen': '1'})
+        self.wait_for_catalog()
+
+        self.assertFalse(self.is_dark())
+        expect(self.balloon()).to_have_count(0)
+        self.assertEqual(self.events_sent(), [])
+
+    def test_no_protest_for_a_visitor_who_chose_light_before(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.store(theme='dark', **{'clio-light-chosen': '1'})
+        self.wait_for_catalog()
+
+        self.toggle().click()
+
+        self.assertFalse(self.is_dark())
+        expect(self.balloon()).to_have_count(0)
+
+    def test_going_back_to_dark(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.store(theme='light', **{'clio-light-chosen': '1'})
+        self.wait_for_catalog()
+
+        self.toggle().click()
+
+        self.assertTrue(self.is_dark())
+        expect(self.said()).to_have_text('Much better.')
+        self.assert_events(self.events_sent(), [('theme-back-to-dark', '/en/')])
+
+    def test_the_third_change_of_the_visit_says_it_keeps_changing(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.store(theme='dark', **{'clio-light-chosen': '1'})
+        self.wait_for_catalog()
+
+        self.toggle().click()
+        expect(self.balloon()).to_have_count(0)
+        self.toggle().click()
+        expect(self.said()).to_have_text('Much better.')
+        self.toggle().click()
+
+        self.assertFalse(self.is_dark())
+        expect(self.said()).to_have_text('Make up your mind?')
+
+    def test_the_protest_is_not_a_change(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+
+        self.toggle().click()  # protest
+        self.toggle().click()  # light, change 1
+        expect(self.said()).to_have_text('Fine, light.')
+        self.toggle().click()  # dark, change 2
+
+        expect(self.said()).to_have_text('Much better.')
+
+    def test_a_system_that_asks_for_light_opens_light(self):
+        self.new_page(color_scheme='light')
+        self.visit(reverse_in('en', 'main:index'))
+
+        self.assertFalse(self.is_dark())
+        expect(self.said()).to_have_text('Your system asked for light.')
+
+        # Once per visit
+        self.page.reload()
+        self.wait_for_catalog()
+        expect(self.balloon()).to_have_count(0)
+
+        # And no protest on the way back to light
+        self.toggle().click()
+        self.assertTrue(self.is_dark())
+        expect(self.said()).to_have_text('Much better.')
+        self.toggle().click()
+        self.assertFalse(self.is_dark())
+
+    def test_a_stored_theme_wins_over_the_system(self):
+        self.new_page(color_scheme='light')
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate('sessionStorage.clear()')
+        self.store(theme='dark')
+        self.wait_for_catalog()
+
+        self.assertTrue(self.is_dark())
+        expect(self.balloon()).to_have_count(0)
+
+    def test_without_the_catalog_the_toggle_just_switches(self):
+        self.clio.catalog = (503, '{"detail": "down"}')
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+
+        self.toggle().click()
+
+        self.assertFalse(self.is_dark())
+        self.assertEqual(self.stored('theme'), 'light')
+        expect(self.balloon()).to_have_count(0)
+        self.assertEqual(self.events_sent(), [])
+
+    def test_a_click_before_the_catalog_is_not_a_choice_of_light(self):
+        self.clio.hold_catalog = True
+        self.visit(reverse_in('en', 'main:index'))
+
+        self.toggle().click()
+
+        self.assertFalse(self.is_dark())
+        self.assertEqual(self.stored('theme'), 'light')
+        self.assertIsNone(self.stored('clio-light-chosen'))
+        expect(self.balloon()).to_have_count(0)
+
+        # So the one protest is still to come
+        self.clio.release_catalog()
+        self.wait_for_catalog()
+        self.toggle().click()
+        expect(self.said()).to_have_text('Much better.')
+        self.toggle().click()
+        self.assertTrue(self.is_dark())
+        expect(self.said()).to_have_text('I prefer the dark.')
+
+    @override_settings(CLIO_URL='')
+    def test_without_the_widget_the_toggle_just_switches(self):
+        errors = []
+        self.page.on('pageerror', lambda error: errors.append(error))
+        self.visit(reverse_in('en', 'main:index'))
+        self.assertIsNone(self.page.evaluate('window.clio'))
+
+        self.toggle().click()
+
+        self.assertFalse(self.is_dark())
+        self.assertEqual(self.stored('theme'), 'light')
+        self.toggle().click()
+        self.assertTrue(self.is_dark())
+        self.assertEqual(self.stored('theme'), 'dark')
+        self.assertEqual(errors, [])
+
+    def test_without_session_storage_the_toggle_just_switches(self):
+        self.page.add_init_script(
+            'Object.defineProperty(window, "sessionStorage", {get() { throw new Error("refused"); }})'
+        )
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+
+        self.toggle().click()
+
+        self.assertFalse(self.is_dark())
+        expect(self.balloon()).to_have_count(0)
+
+    def test_each_phrase_shows_once_per_visit(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.assertEqual(self.clio_api('balloon', 'theme-back-to-dark', 'theme-back-to-dark'), ['Much better.', None])
+
+        self.visit(reverse_in('en', 'main:cv'))
+        self.assertEqual(self.clio_api('balloon', 'theme-back-to-dark', 'nope'), [None, None])
+
+    def test_the_balloon_closes_without_taking_the_focus(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+        self.toggle().focus()
+        self.toggle().press('Enter')
+
+        expect(self.said()).to_have_text('I prefer the dark.')
+        expect(self.toggle()).to_be_focused()
+        close = self.balloon().get_by_role('button', name='Close')
+        expect(close).to_have_count(1)
+
+        close.click()
+        expect(self.balloon()).to_have_count(0)
+        # The focus was on the close button: it goes back to the toggle, not to the page
+        expect(self.toggle()).to_be_focused()
+
+        self.toggle().focus()
+        self.toggle().press('Enter')
+        expect(self.said()).to_have_text('Fine, light.')
+        self.page.keyboard.press('Escape')
+        expect(self.balloon()).to_have_count(0)
+        expect(self.toggle()).to_be_focused()
+
+    def test_the_balloon_closes_by_itself(self):
+        self.page.clock.install()
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+        self.toggle().click()
+        expect(self.balloon()).to_have_count(1)
+
+        self.page.clock.run_for(7000)
+        expect(self.balloon()).to_have_count(1)
+        self.page.clock.run_for(1500)
+        expect(self.balloon()).to_have_count(0)
+
+    def test_the_balloon_waits_while_the_pointer_is_on_it(self):
+        self.page.clock.install()
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+        self.toggle().click()
+        expect(self.said()).to_have_text('I prefer the dark.')
+
+        self.balloon().hover()
+        self.page.clock.run_for(9000)
+        expect(self.balloon()).to_have_count(1)
+
+        self.page.mouse.move(0, 0)
+        self.page.clock.run_for(8500)
+        expect(self.balloon()).to_have_count(0)
+
+    def test_the_balloon_has_a_translated_close_button(self):
+        self.visit(reverse_in('es', 'main:index'))
+        self.wait_for_catalog()
+        self.toggle().click()
+
+        expect(self.said()).to_have_text('Prefiero lo oscuro.')
+        expect(self.balloon().get_by_role('button', name='Cerrar')).to_have_count(1)
+
+    def test_the_balloon_sits_below_the_header(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.wait_for_catalog()
+        self.toggle().click()
+        expect(self.said()).to_have_text('I prefer the dark.')
+
+        header = self.page.locator('.site-header').bounding_box()
+        box = self.balloon().bounding_box()
+        toggle = self.toggle().bounding_box()
+        self.assertGreaterEqual(box['y'], header['y'] + header['height'])
+        self.assertLessEqual(box['x'] + box['width'], self.page.viewport_size['width'])
+        self.assertAlmostEqual(box['x'] + box['width'], toggle['x'] + toggle['width'], delta=1)
+
+    def test_the_balloon_goes_by_clios_sprite_when_one_is_on_screen(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate(
+            """() => {
+                const sprite = document.createElement('button');
+                sprite.setAttribute('data-clio-sprite', '');
+                sprite.style.cssText = 'position: fixed; left: 40px; top: 300px; width: 48px; height: 64px';
+                document.body.append(sprite);
+            }"""
+        )
+        self.wait_for_catalog()
+        self.toggle().click()
+        expect(self.said()).to_have_text('I prefer the dark.')
+
+        box = self.balloon().bounding_box()
+        self.assertAlmostEqual(box['y'], 300 + 64 + 8, delta=1)
+        self.assertLess(box['x'], 100)

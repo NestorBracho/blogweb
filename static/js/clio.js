@@ -18,6 +18,14 @@
 // What she said is kept as {id, path, at} with the chat, in session storage, until the next question carries it to
 // Clio: never a request of its own, and never the phrase's text. Without the catalog every phrase is null and nothing
 // is remembered, so the page's animations simply run without words.
+//
+// When the visitor leaves the tab, Clio keeps talking in its title (FR64), in three steps by time away: at once, her
+// last answer's absence_line (the API's, event tab-absence-line) if there is a conversation, its answer was in the
+// page's language and the catalog has tab-absence-line, else a tab-keeps-talking-* phrase; after 30 s a tab-notices-*
+// one; after 2 min a tab-accepts-* one. Background tabs throttle timers, so these are minimums. A title longer than 28
+// characters, or with invisible ones, is never cut: that step is skipped and the previous title stays. Back on the
+// tab, or on pageshow, the page's own title returns. Only the last tab phrase shown waits for the next question: a
+// newer one replaces it. Clio still gets the page's h1 as its title, never document.title.
 (function () {
     "use strict";
 
@@ -38,6 +46,20 @@
     const MAX_TITLE = 120;
     // Control characters and invisible ones: zero width, text direction, BOM
     const INVISIBLE = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/;
+
+    // The tab title (FR64, NFR24): its catalog ids, its longest title in characters, and when each step comes
+    const TAB_PREFIX = "tab-";
+    const ABSENCE_ID = "tab-absence-line";
+    const MAX_TAB_TITLE = 28;
+    const TAB_STEPS_MS = [0, 30000, 120000];
+
+    // A text that can be the tab's title as it is, or null: never cut, never with invisible characters
+    function tabTitle(words) {
+        if (typeof words !== "string" || words.trim() === "" || INVISIBLE.test(words)) {
+            return null;
+        }
+        return Array.from(words).length <= MAX_TAB_TITLE ? words : null;
+    }
 
     // Marks of Markdown and addresses in Clio's text: `code`, **bold**, [text](address), https://… and /en/… or /es/…
     const INLINE = new RegExp([
@@ -163,12 +185,19 @@
         return typeof id === "string" && phrases.has(id) ? phrases.get(id) : null;
     }
 
+    // Keeps that Clio said this id on this page, if it is a page Clio would accept: a bad path would cost the question
+    function note(id) {
+        const path = pagePath();
+        if (path && remember) {
+            remember({id: id, path: path, at: new Date().toISOString()});
+        }
+    }
+
     function say(id) {
         const shown = phrase(id);
-        const path = pagePath();
-        // Only what was actually said, on a page Clio would accept: a bad path would cost the whole question
-        if (shown !== null && path && remember) {
-            remember({id: id, path: path, at: new Date().toISOString()});
+        // Only what was actually said
+        if (shown !== null) {
+            note(id);
         }
         return shown;
     }
@@ -399,6 +428,12 @@
         let state = load();
         // Before the chat's wiring, so clio.ready settles even if something below fails
         remember = function (event) {
+            // One tab title at most: the last one shown replaces any earlier one
+            if (event.id.startsWith(TAB_PREFIX)) {
+                state.events = state.events.filter(function (kept) {
+                    return !kept.id.startsWith(TAB_PREFIX);
+                });
+            }
             state.events.push(event);
             save();
         };
@@ -420,7 +455,7 @@
             } catch (error) {
                 // Nothing saved, or nothing readable
             }
-            return {conversationId: null, messages: [], open: false, waitUntil: 0, events: []};
+            return {conversationId: null, messages: [], open: false, waitUntil: 0, events: [], absence: null};
         }
 
         function save() {
@@ -612,6 +647,12 @@
             if (data && typeof data.conversation_id === "string") {
                 state.conversationId = data.conversation_id;
             }
+            // The tab title's first step continues the latest answer, in the language it was given in, or nothing
+            if (reply.status === 200) {
+                const line = data ? tabTitle(data.absence_line) : null;
+                state.absence = line ? {line: line, language: text.language} : null;
+                save();
+            }
 
             if (reply.status === 200 && hasAnswer(data)) {
                 // "answered", and also "budget_reached", whose fixed text sends to the contact form
@@ -644,6 +685,7 @@
         root.querySelector("[data-clio-reset]").addEventListener("click", function () {
             state.conversationId = null;
             state.messages = [];
+            state.absence = null;
             save();
             render();
             input.focus();
@@ -678,6 +720,86 @@
             button.addEventListener("click", function () {
                 setOpen(true, true);
             });
+        });
+
+        // The tab title while the visitor is away (see the top of this file)
+        const pageTitle = document.title;
+        let tabTimers = [];
+        let titled = false;
+        let leaving = false;
+
+        function showInTab(id, title) {
+            document.title = title;
+            titled = true;
+            note(id);
+        }
+
+        // The absence line, when it may be shown: a conversation, an answer in this page's language, and the
+        // catalog's event to tell Clio it was
+        function absenceLine() {
+            const absence = state.absence;
+            if (!state.conversationId || !absence || absence.language !== text.language) {
+                return null;
+            }
+            if (phrase(ABSENCE_ID) === null) {
+                return null;
+            }
+            return tabTitle(absence.line);
+        }
+
+        // One of the catalog's phrases with that prefix that fits, at random; none leaves the title as it is
+        function sayInTab(prefix) {
+            const usable = ids(prefix).filter(function (id) {
+                return tabTitle(phrase(id)) !== null;
+            });
+            if (usable.length) {
+                const id = usable[Math.floor(Math.random() * usable.length)];
+                showInTab(id, phrase(id));
+            }
+        }
+
+        const tabSteps = [
+            function () {
+                const line = absenceLine();
+                if (line) {
+                    showInTab(ABSENCE_ID, line);
+                } else {
+                    sayInTab("tab-keeps-talking-");
+                }
+            },
+            function () {
+                sayInTab("tab-notices-");
+            },
+            function () {
+                sayInTab("tab-accepts-");
+            },
+        ];
+
+        function stopTab() {
+            tabTimers.forEach(clearTimeout);
+            tabTimers = [];
+            if (titled) {
+                document.title = pageTitle;
+                titled = false;
+            }
+        }
+
+        // Even step 1 waits for a timer: leaving the page also hides it, and pagehide (before or after) cancels it
+        document.addEventListener("visibilitychange", function () {
+            stopTab();
+            if (document.visibilityState === "hidden" && !leaving) {
+                tabTimers = tabSteps.map(function (step, index) {
+                    return setTimeout(step, TAB_STEPS_MS[index]);
+                });
+            }
+        });
+        window.addEventListener("pagehide", function () {
+            leaving = true;
+            stopTab();
+        });
+        window.addEventListener("pageshow", function () {
+            leaving = false;
+            stopTab();
         });
 
         render();

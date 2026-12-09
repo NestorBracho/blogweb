@@ -904,6 +904,8 @@ class ErrorPageTests(TestCase):
         self.assertContains(response, 'data-clio-open', status_code=500)
         self.assertContains(response, static('js/clio.js'), status_code=500)
         self.assertContains(response, f'data-api-url="{settings.CLIO_URL}/api/chat/"', status_code=500)
+        # Her scene is the owl here
+        self.assertNotContains(response, 'data-clio-owl', status_code=500)
 
     def test_server_error_page_in_spanish(self):
         with translation.override('es'):
@@ -995,6 +997,7 @@ class ClioSpriteDevPageTests(TestCase):
         self.assertContains(response, static('js/clio-sprite.js'))
         self.assertContains(response, static('css/clio-sprite.css'))
         self.assertContains(response, 'aria-label="Clio: vuelo"', count=2)
+        self.assertNotContains(response, 'data-clio-owl')
 
 
 class OwnerLocationSettingTests(SimpleTestCase):

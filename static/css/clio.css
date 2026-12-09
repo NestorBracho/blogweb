@@ -203,6 +203,16 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
     border-color: var(--clio-error);
 }
 
+/* What the visitor did, such as poking the owl, in place of a message: the catalog's line, as a stage direction */
+.clio__message--stage {
+    align-self: center;
+    border: 0;
+    background: none;
+    color: var(--clio-muted);
+    font-style: italic;
+    text-align: center;
+}
+
 .clio__message a,
 .clio__notice a {
     color: inherit;
@@ -368,6 +378,75 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
     .clio-balloon {
         animation: none;
         transition: none;
+    }
+}
+
+/*
+ * Clio's owl (templates/lib/_clio_owl.html, static/js/clio-owl.js): her sprite, fixed on the left edge so it is
+ * always in view and never near the launcher. Perch "low" is the bottom left, "high" the left under the header,
+ * "widget" just above the launcher, once she moves into the chat. Both perches are set with top and left so the
+ * flight between them is one transition, as long as the flight animation (0.6 s). Under the balloon (850), the
+ * launcher and the panel (900). Pixel art at scale 1 on narrow screens, 2 from 1024px.
+ */
+.clio-owl.clio-sprite {
+    --scale: 1;
+    --owl-gap: 16px;
+    /* Under the header; clio-owl.js measures it */
+    --owl-high: 96px;
+    --owl-launcher: 52px;
+
+    position: fixed;
+    z-index: 800;
+    left: var(--owl-gap);
+    top: calc(100% - var(--owl-gap) - var(--cell-h) * var(--scale) * 1px);
+    transition: top .6s ease-in-out, left .6s ease-in-out;
+}
+
+/* Never below the low perch, on a short screen */
+.clio-owl.clio-sprite[data-perch="high"] {
+    top: min(var(--owl-high), calc(100% - var(--owl-gap) - var(--cell-h) * var(--scale) * 1px));
+}
+
+.clio-owl.clio-sprite[data-perch="widget"] {
+    left: calc(100% - var(--owl-gap) - var(--cell-w) * var(--scale) * 1px);
+    top: calc(100% - var(--owl-gap) - var(--owl-launcher) - var(--cell-h) * var(--scale) * 1px);
+}
+
+.clio-owl.clio-sprite[hidden] {
+    display: none;
+}
+
+/* Set by clio-owl.js when the visitor asks for reduced motion: she disappears and appears at the new place */
+.clio-owl.clio-sprite.clio-owl--still {
+    transition: none;
+}
+
+@media (min-width: 1024px) {
+    .clio-owl.clio-sprite {
+        --scale: 2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clio-owl.clio-sprite {
+        transition: none;
+    }
+}
+
+/* The blog's "back to top" button goes over her too once she is above the launcher (64px tall at scale 1, 128 at 2) */
+body:has(.clio-owl[data-perch="widget"]:not([hidden])) .top.is-active {
+    bottom: 148px;
+}
+
+@media (min-width: 1024px) {
+    body:has(.clio-owl[data-perch="widget"]:not([hidden])) .top.is-active {
+        bottom: 212px;
+    }
+}
+
+@media print {
+    .clio-owl.clio-sprite {
+        display: none;
     }
 }
 

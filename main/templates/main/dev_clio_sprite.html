@@ -7,7 +7,6 @@
 {% endcomment %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/clio-sprite.css' %}">
 <link rel="stylesheet" href="{% static 'css/dev-clio-sprite.css' %}">
 <meta name="robots" content="noindex">
 {% endblock %}
@@ -68,6 +67,5 @@
 </div>
 {% endblock %}
 
-{% block extra_js %}
-<script src="{% static 'js/clio-sprite.js' %}" defer></script>
-{% endblock %}
+{# The sprite's CSS and script come with the layout, with Clio's widget; no owl among the test sprites #}
+{% block clio_owl %}{% endblock %}

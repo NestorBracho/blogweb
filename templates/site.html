@@ -23,8 +23,11 @@
 
     <link rel="stylesheet" href="{% static 'css/site.css' %}">
     {% if clio_url %}
+    <link rel="stylesheet" href="{% static 'css/clio-sprite.css' %}">
     <link rel="stylesheet" href="{% static 'css/clio.css' %}">
     <script src="{% static 'js/clio.js' %}" defer></script>
+    <script src="{% static 'js/clio-sprite.js' %}" defer></script>
+    <script src="{% static 'js/clio-owl.js' %}" defer></script>
     {% endif %}
     {% block extra_css %}{% endblock %}
 </head>
@@ -53,6 +56,9 @@
 {% include 'lib/_site_footer.html' %}
 
 {% include 'lib/_clio.html' %}
+
+{# Clio's owl, at the page's perch: a page sets it by overriding this block with perch='high'; none on error pages #}
+{% block clio_owl %}{% include 'lib/_clio_owl.html' with perch='low' %}{% endblock %}
 
 {# Page scripts (the blog's): files only, as the CSP requires #}
 {% block extra_js %}{% endblock %}

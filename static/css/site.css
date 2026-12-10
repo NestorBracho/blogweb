@@ -121,6 +121,19 @@ a:hover {
     color: #ffffff;
 }
 
+/* At least as tall as the window, with <main> taking the spare room, so the footer stays at the bottom of short
+   pages (the 404, an empty search). dvh follows the mobile address bar; vh is the fallback for older browsers. */
+body.site {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.site-main {
+    flex: 1 0 auto;
+}
+
 /* The skip link focuses <main> so the next Tab starts there; it isn't a control, so no focus ring */
 .site-main:focus {
     outline: none;

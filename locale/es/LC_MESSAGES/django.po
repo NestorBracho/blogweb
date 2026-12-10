@@ -1685,6 +1685,23 @@ msgstr "¿Qué ha construido?"
 msgid "Is he available for new projects?"
 msgstr "¿Está disponible para nuevos proyectos?"
 
+#: templates/lib/_clio.html:47
+msgid ""
+"Can Clio remember you on your next visits? This browser would keep only the "
+"conversation id, a visit counter and the date of your last visit:"
+msgstr ""
+"¿Puede Clío recordarte en tus próximas visitas? Este navegador guardaría solo "
+"el identificador de la conversación, un contador de visitas y la fecha de tu "
+"última visita:"
+
+#: templates/lib/_clio.html:54
+msgid "Yes, remember me"
+msgstr "Sí, recuérdame"
+
+#: templates/lib/_clio.html:55
+msgid "No, thanks"
+msgstr "No, gracias"
+
 #: templates/lib/_clio.html:73
 msgid "Your question"
 msgstr "Tu pregunta"

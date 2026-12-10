@@ -1247,8 +1247,8 @@ class PrivacyViewTests(TestCase):
         privacy_link = f'href="{reverse("main:privacy")}"'
 
         self.assertContains(self.client.get(reverse('main:contact')), privacy_link)
-        # The blog's list has the newsletter form, the footer and Clio's chat
-        self.assertContains(self.client.get(reverse('blog:post-list')), privacy_link, count=3)
+        # The blog's list has the newsletter form, the footer, Clio's chat and her question about remembering you
+        self.assertContains(self.client.get(reverse('blog:post-list')), privacy_link, count=4)
         self.assertContains(self.client.get(reverse('sitemap')), f'http://testserver{reverse("main:privacy")}')
 
 

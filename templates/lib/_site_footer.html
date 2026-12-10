@@ -1,7 +1,10 @@
 {% load i18n %}
 <footer class="site-footer">
     <div class="container site-footer__inner">
-        <span class="site-footer__logo">{% include 'lib/_brand_wordmark.html' %}</span>
+        <div class="site-footer__brand">
+            <span class="site-footer__logo">{% include 'lib/_brand_wordmark.html' %}</span>
+            <p class="site-footer__tagline">{% translate 'Software engineering & AI integration' %}</p>
+        </div>
         <nav class="site-footer__nav" aria-label="{% translate 'Footer' %}">
             <a href="{% url 'main:cases' %}">{% translate 'Cases' %}</a>
             <a href="{% url 'main:service-detail' slug='django-backend' %}">{% translate 'Django backend' %}</a>

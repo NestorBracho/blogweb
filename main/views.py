@@ -42,10 +42,10 @@ class IndexView(generic.TemplateView):
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
-        # The name, the role (og-profile.png has it too) and the stack, as on LinkedIn: searches for the name land
-        # here, "freelance Django developer Madrid" on the Django service page. Short enough for Google not to cut
-        # it (about 60 characters).
-        kwargs['full_title'] = _('Nestor Bracho · %(role)s, Python & Django') % {'role': settings.OWNER_ROLE}
+        # The name, the role (og-profile.png has it too) and the tagline's AI integration, as on LinkedIn: searches
+        # for the name land here, "freelance Django developer Madrid" on the Django service page (Python and Django
+        # stay in the description). Short enough for Google not to cut it (about 60 characters).
+        kwargs['full_title'] = _('Nestor Bracho · %(role)s & AI Integration') % {'role': settings.OWNER_ROLE}
         kwargs['structured_data'] = structured_data.home(self.request)
         kwargs['social_image_url'] = static(PROFILE_SOCIAL_IMAGE)
         kwargs['social_image_size'] = SOCIAL_SIZE

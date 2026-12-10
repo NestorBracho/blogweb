@@ -153,7 +153,7 @@ W, H = 1200, 630
 wm_w = 760
 k = wm_w / vb[2]
 wm_h = vb[3] * k
-tag_d, tag_b, tag_adv = text_path("Science, storytelling & software", 500, 30, 0, 0, tracking=0)
+tag_d, tag_b, tag_adv = text_path("Software engineering & AI integration", 500, 30, 0, 0, tracking=0)
 url_d, url_b, url_adv = text_path("nestorbracho.com", 500, 24, 0, 0, tracking=0)
 y0 = (H - wm_h) / 2 - 40
 og = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">'

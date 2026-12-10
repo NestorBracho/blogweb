@@ -531,6 +531,16 @@ class BrandTests(TestCase):
 
         self.assertContains(response, '<div class="site-footer__accent" aria-hidden="true"></div>')
 
+    def test_the_footer_shows_the_tagline_in_each_language(self):
+        for language, tagline in [
+            ('en', 'Software engineering &amp; AI integration'),
+            ('es', 'Ingeniería de software e integración de IA'),
+        ]:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:index'))
+
+                self.assertContains(response, f'<p class="site-footer__tagline">{tagline}</p>', count=1, html=True)
+
     def test_the_footer_links_to_the_secondary_pages(self):
         for language in ['en', 'es']:
             with self.subTest(language=language):
@@ -2112,14 +2122,14 @@ class CaseDraftsInDevelopmentTests(TestCase):
 
 class SearchTargetingTests(TestCase):
     """
-    The home is for searches of the name: its title is the name, the role and the stack. "Freelance Django developer
-    Madrid" is the Django service page's title.
+    The home is for searches of the name: its title is the name, the role and the tagline's AI integration; Python
+    and Django are in its heading. "Freelance Django developer Madrid" is the Django service page's title.
     """
 
-    def test_the_title_names_the_role_and_the_stack(self):
+    def test_the_title_names_the_role_and_ai_integration(self):
         for language, title in [
-            ('en', f'Nestor Bracho · {settings.OWNER_ROLE}, Python & Django'),
-            ('es', f'Nestor Bracho · {settings.OWNER_ROLE}, Python y Django'),
+            ('en', f'Nestor Bracho · {settings.OWNER_ROLE} & AI Integration'),
+            ('es', f'Nestor Bracho · {settings.OWNER_ROLE}, integración de IA'),
         ]:
             with self.subTest(language=language):
                 response = self.client.get(reverse_in(language, 'main:index'))

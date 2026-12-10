@@ -74,7 +74,7 @@ En este orden, en una sola página. El detalle visual de cada sección está en 
 3. El caso de notificaciones e IA del sistema de quejas no tiene tarjeta: va como un punto dentro del caso del portal y como ejemplo en "Qué ofrezco".
 4. El cliente del CRM es anónimo: "Gestora de alquiler vacacional y de media estancia", sin ciudad. Idealista y WhatsApp sí se nombran.
 5. El cliente del sistema de almacén es anónimo: "Empresa de logística". Nestor es autor único.
-6. El lema "Science, storytelling & software" se queda solo en el blog.
+6. El lema "Science, storytelling & software" se queda solo en el blog. Sustituido el 10/12/2026 por "Software engineering & AI integration" ("Ingeniería de software e integración de IA") en toda la web: pie, imagen social por defecto y título de la portada (con el rol).
 7. Titulares en Roboto Mono. Poppins solo para texto corrido.
 8. La página about se mantiene y se enlaza desde el pie, no desde el menú.
 9. El `<link>` del feed se queda como está hasta la fase 2.

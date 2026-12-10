@@ -153,6 +153,31 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
     line-height: 1;
 }
 
+/* The one question about remembering the visitor, between the head and the conversation */
+.clio__consent {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--clio-line);
+    border-left: 3px solid var(--clio-accent);
+    background: var(--clio-bg);
+    font-size: 13px;
+}
+
+.clio__consent-text {
+    margin: 0 0 8px;
+}
+
+.clio__consent-text a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.clio__consent-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 /* The conversation */
 .clio__log {
     flex: 1;

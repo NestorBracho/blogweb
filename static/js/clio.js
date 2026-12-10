@@ -15,8 +15,9 @@
 //     clio.balloon("some-id", el); // says it and shows it in a small balloon by Clio's sprite, if one is on screen,
 //                                  // else by el; at most once per visit per id. The phrase, or null if not shown.
 //     clio.balloon("id", el, {repeat: true}); // the same, every time it is asked (the owl's answers to a click)
+//     clio.balloon("id", el, {byAnchor: true}); // by el even when a sprite is on screen
 //     clio.closeBalloon();         // closes the balloon on screen, if any (the owl flying away from it)
-//     clio.open();                 // opens the chat, as the launcher does
+//     clio.open();                 // opens the chat, as the launcher does (with the returning-visitor hint below)
 //     clio.trigger("some-id");     // opens the chat and sends Clio a trigger turn instead of a question (the owl's
 //                                  // first click): the catalog's phrase shows as a stage line, then her answer.
 //                                  // Only opens it when it can't be sent (no valid page path, chat off or waiting,
@@ -33,6 +34,19 @@
 // characters, or with invisible ones, is never cut: that step is skipped and the previous title stays. Back on the
 // tab, or on pageshow, the page's own title returns. Only the last tab phrase shown waits for the next question: a
 // newer one replaces it. Clio still gets the page's h1 as its title, never document.title.
+//
+// Clio remembers a visitor between visits only if they say so (FR68-FR73). The first time the chat opens in a visit
+// while there is no record, the panel asks once; a "no", or no answer, lives only in session storage, so the question
+// comes back on a later visit and nothing is kept in the meantime. A "yes" keeps in local storage, under clio-memory,
+// exactly {conversationId, visits, last} (last: ISO time, refreshed on each page load and each answered turn); the
+// current visit is visit 1 and the current conversation id moves into it. A page load less than 30 minutes after
+// last is the same visit (Clio's VISIT_GAP_MINUTES), in any tab; each tab keeps its answer to the question in session
+// storage (clio-visit). A new visit with an id: over 90 days since last drops the id (balloon memory-expired,
+// visits back to 1); else visits + 1 and a welcome balloon by the launcher (welcome-same-day, welcome-long-absence or
+// welcome-visit-N), and the first time the visitor opens the chat, if nothing was sent yet in the visit, a
+// returning-visitor trigger turn. The phrases are the catalog's: without them, no balloon. "New chat" drops the
+// id; an answer with forgotten: true drops it and sets visits back to 1. Without local or session storage, none of
+// this: the chat works as it always did.
 (function () {
     "use strict";
 
@@ -46,6 +60,18 @@
     const MAX_EVENTS = 20;
     // Clio's rule for an event's id: lowercase words joined by hyphens, at most 64 characters
     const EVENT_ID = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+    // Clio's memory between visits (see the top of this file)
+    const MEMORY_KEY = "clio-memory";
+    const VISIT_KEY = "clio-visit";
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    // Clio's VISIT_GAP_MINUTES
+    const VISIT_GAP_MS = 30 * 60 * 1000;
+    const LONG_ABSENCE_MS = 30 * DAY_MS;
+    // Clio empties a conversation after 90 days, so a record older than that points at nothing
+    const MEMORY_EXPIRES_MS = 90 * DAY_MS;
+    const WELCOME_VISITS = [2, 3, 5, 7, 10, 15, 20];
+    const RETURNING_ID = "returning-visitor";
 
     // Clio's rules for the page fields: a request that breaks them gets a 400 and no answer, so they are left out
     const PAGE_PATH = /^\/(?:es|en)(?:\/[a-z0-9-]+)*\/?$/;
@@ -374,7 +400,9 @@
         element.append(text, close);
         // Inside the widget's root, so it has the widget's tokens and theme
         root.append(element);
-        const target = visibleSprite() || (anchor instanceof Element ? anchor : null);
+        const anchorElement = anchor instanceof Element ? anchor : null;
+        // Some balloons belong by what they talk about (the welcome, by the chat's launcher), not by the sprite
+        const target = (options && options.byAnchor && anchorElement) || visibleSprite() || anchorElement;
         placeBalloon(element, target);
 
         balloonElement = element;
@@ -506,6 +534,194 @@
             }
         }
 
+        // Clio's memory between visits (see the top of this file). memory is the record in local storage, null
+        // without the visitor's yes; visit is this tab's mark of the visit: the answer to the question, if it was
+        // asked, and whether the returning-visitor hint is still to be sent.
+        const consent = root.querySelector("[data-clio-consent]");
+        const memoryWorks = Boolean(consent) && storageWorks();
+        let memory = null;
+        // The record's id as this tab last read or wrote it: another tab may change it in the meantime
+        let memoryId = null;
+        let visit = {consent: null, hint: false};
+        let welcomeId = null;
+
+        function storageWorks() {
+            try {
+                localStorage.getItem(MEMORY_KEY);
+                sessionStorage.getItem(VISIT_KEY);
+                return true;
+            } catch (error) {
+                return false;
+            }
+        }
+
+        // The record as it was saved, or null if there is none or it is not one of ours
+        function readMemory() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(MEMORY_KEY));
+                const id = saved ? saved.conversationId : undefined;
+                if (
+                    (id === null || typeof id === "string")
+                    && Number.isInteger(saved.visits) && saved.visits >= 1
+                    && typeof saved.last === "string" && Number.isFinite(Date.parse(saved.last))
+                ) {
+                    return {conversationId: id, visits: saved.visits, last: saved.last};
+                }
+            } catch (error) {
+                // Nothing readable: as if there were no record
+            }
+            return null;
+        }
+
+        // Exactly the three keys, nothing else: never the messages or the events
+        function saveMemory() {
+            if (!memory) {
+                return;
+            }
+            try {
+                localStorage.setItem(MEMORY_KEY, JSON.stringify({
+                    conversationId: memory.conversationId,
+                    visits: memory.visits,
+                    last: memory.last,
+                }));
+            } catch (error) {
+                // Not remembered on the next visit, which is all
+            }
+        }
+
+        function readVisit() {
+            try {
+                const saved = JSON.parse(sessionStorage.getItem(VISIT_KEY));
+                if (saved && typeof saved === "object") {
+                    const answer = typeof saved.consent === "string" ? saved.consent : null;
+                    return {consent: answer, hint: saved.hint === true};
+                }
+            } catch (error) {
+                // Not marked
+            }
+            return null;
+        }
+
+        function saveVisit() {
+            try {
+                sessionStorage.setItem(VISIT_KEY, JSON.stringify(visit));
+            } catch (error) {
+                // The next page will count as the same visit anyway, by the time since last
+            }
+        }
+
+        // The balloon for a returning visit with a remembered conversation, by the time away and the visit's number
+        function welcomeFor(last, now, visits) {
+            if (new Date(last).toDateString() === new Date(now).toDateString()) {
+                return "welcome-same-day";
+            }
+            if (now - last > LONG_ABSENCE_MS) {
+                return "welcome-long-absence";
+            }
+            return WELCOME_VISITS.includes(visits) ? "welcome-visit-" + visits : null;
+        }
+
+        // On each page load: a new visit counts, and last moves to now. The same visit is a load less than 30
+        // minutes after last; a tab already marked only keeps its answer to the question, so a tab left open for
+        // hours counts a new visit too. A last in the future (a clock put back) is a new visit.
+        function startVisit() {
+            const now = Date.now();
+            const marked = readVisit();
+            memory = readMemory();
+            if (marked) {
+                visit = marked;
+            }
+            if (memory) {
+                const last = Date.parse(memory.last);
+                const away = now - last;
+                const newVisit = !(away >= 0 && away < VISIT_GAP_MS);
+                if (newVisit) {
+                    visit.hint = false;
+                    if (memory.conversationId && away > MEMORY_EXPIRES_MS) {
+                        welcomeId = "memory-expired";
+                        memory.conversationId = null;
+                        memory.visits = 1;
+                    } else {
+                        memory.visits += 1;
+                        if (memory.conversationId) {
+                            welcomeId = welcomeFor(last, now, memory.visits);
+                            visit.hint = true;
+                        }
+                    }
+                }
+                // A new tab or a new visit carries on the remembered conversation
+                if (!marked || newVisit) {
+                    state.conversationId = memory.conversationId;
+                    save();
+                }
+                memory.last = new Date(now).toISOString();
+                memoryId = memory.conversationId;
+                saveMemory();
+            }
+            saveVisit();
+        }
+
+        // While the question shows, the field it sits above points screen readers to it
+        function showConsent(shown) {
+            consent.hidden = !shown;
+            if (shown) {
+                input.setAttribute("aria-describedby", "clio-consent-text");
+            } else {
+                input.removeAttribute("aria-describedby");
+            }
+        }
+
+        // The question, the first time the chat opens in a visit while nothing is remembered. Unanswered, it is a no.
+        // The record is read again first: another tab may have said yes since this page loaded.
+        function askConsent() {
+            if (!memoryWorks || memory || visit.consent) {
+                return;
+            }
+            memory = readMemory();
+            if (memory) {
+                memoryId = memory.conversationId;
+                return;
+            }
+            visit.consent = "asked";
+            saveVisit();
+            showConsent(true);
+        }
+
+        function answerConsent(yes) {
+            showConsent(false);
+            visit.consent = yes ? "yes" : "no";
+            saveVisit();
+            // A yes from another tab in the meantime already made the record: it stays as it is
+            const stored = readMemory();
+            if (stored) {
+                memory = stored;
+                memoryId = stored.conversationId;
+            } else if (yes) {
+                // This visit is the first, and the conversation so far moves into the record
+                memory = {conversationId: state.conversationId, visits: 1, last: new Date().toISOString()};
+                memoryId = memory.conversationId;
+                saveMemory();
+            }
+            if (!input.disabled) {
+                input.focus();
+            }
+        }
+
+        // Drops the remembered conversation; the counter and the date stay, as the record now stands
+        function forgetConversation() {
+            const stored = readMemory();
+            memory = stored;
+            if (stored) {
+                stored.conversationId = null;
+                memoryId = null;
+                saveMemory();
+            }
+        }
+
+        if (memoryWorks) {
+            startVisit();
+        }
+
         function messageElement(message) {
             const element = document.createElement("p");
             element.className = "clio__message clio__message--" + message.from;
@@ -564,6 +780,7 @@
             state.open = open;
             save();
             if (open) {
+                askConsent();
                 log.scrollTop = log.scrollHeight;
                 if (focus) {
                     input.focus();
@@ -694,8 +911,14 @@
         }
 
         async function sendTurn(turn) {
+            // Any turn sent first uses up the returning-visitor hint: Clio adds it after the answer
+            if (visit.hint) {
+                visit.hint = false;
+                saveVisit();
+            }
             thinking(true);
 
+            const sentId = state.conversationId;
             const reply = await ask(turn);
             thinking(false);
 
@@ -703,6 +926,29 @@
             // Always keep the id of the last answer: Clio opens a new conversation when it doesn't know the one sent
             if (data && typeof data.conversation_id === "string") {
                 state.conversationId = data.conversation_id;
+            }
+            // The visitor asked Clio to forget them, and she did: the id goes, and the next visit is the first again
+            const forgotten = Boolean(data && data.forgotten === true);
+            if (forgotten) {
+                state.conversationId = null;
+                save();
+            }
+            // The record as it is now, which another tab may have changed since this one read it
+            memory = memoryWorks ? readMemory() : null;
+            if (memory) {
+                if (forgotten) {
+                    memory.conversationId = null;
+                    memory.visits = 1;
+                } else if (memory.conversationId === memoryId || state.conversationId !== sentId) {
+                    // Only over the id this tab knew, unless this turn started a new conversation: an id another
+                    // tab dropped stays dropped
+                    memory.conversationId = state.conversationId;
+                }
+                if (reply.status === 200) {
+                    memory.last = new Date().toISOString();
+                }
+                memoryId = memory.conversationId;
+                saveMemory();
             }
             // The tab title's first step continues the latest answer, in the language it was given in, or nothing
             if (reply.status === 200) {
@@ -731,13 +977,25 @@
             }
         }
 
-        openChat = function () {
-            setOpen(true, true);
-        };
+        // Opening the chat, as the visitor does it: on a returning visit, the first time, with a remembered
+        // conversation and nothing sent yet, it also tells Clio they are back. Only opens when that can't be sent.
+        function openByVisitor() {
+            if (visit.hint && memory && state.conversationId && panel.hidden) {
+                triggerTurn(RETURNING_ID);
+            } else {
+                setOpen(true, true);
+            }
+        }
+
+        openChat = openByVisitor;
         sendTrigger = triggerTurn;
 
         launcher.addEventListener("click", function () {
-            setOpen(panel.hidden, true);
+            if (panel.hidden) {
+                openByVisitor();
+            } else {
+                setOpen(false, true);
+            }
         });
 
         root.querySelector("[data-clio-close]").addEventListener("click", function () {
@@ -749,6 +1007,7 @@
             state.messages = [];
             state.absence = null;
             save();
+            forgetConversation();
             render();
             input.focus();
         });
@@ -779,10 +1038,17 @@
         // Other buttons that open the chat, such as "Ask Clio" on the error pages: hidden until the chat works
         document.querySelectorAll("[data-clio-open]").forEach(function (button) {
             button.hidden = false;
-            button.addEventListener("click", function () {
-                setOpen(true, true);
-            });
+            button.addEventListener("click", openByVisitor);
         });
+
+        if (consent) {
+            consent.querySelector("[data-clio-consent-yes]").addEventListener("click", function () {
+                answerConsent(true);
+            });
+            consent.querySelector("[data-clio-consent-no]").addEventListener("click", function () {
+                answerConsent(false);
+            });
+        }
 
         // The tab title while the visitor is away (see the top of this file)
         const pageTitle = document.title;
@@ -868,6 +1134,16 @@
         scheduleEndOfWait();
         launcher.hidden = false;
         setOpen(Boolean(state.open), false);
+
+        // The welcome back, or the news that the record expired, by the launcher once the catalog is in
+        if (welcomeId) {
+            const id = welcomeId;
+            ready.then(function () {
+                if (panel.hidden) {
+                    balloon(id, launcher, {byAnchor: true});
+                }
+            });
+        }
     }
 
     if (document.readyState === "loading") {

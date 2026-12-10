@@ -9,6 +9,7 @@ import json
 import os
 import re
 import unittest
+from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
@@ -139,6 +140,31 @@ CATALOG = {
             ],
             start=1,
         )
+    ]
+    + [
+        # Clio's memory between visits (FR68-FR73): the trigger of catalog v5, and the balloons the widget asks for
+        {
+            'id': 'returning-visitor',
+            'kind': 'trigger',
+            'significant': False,
+            'label': 'The visitor came back for another visit and opened the chat',
+            'phrases': {'es': 'Vuelves a pasar por aquí.', 'en': 'You come back.'},
+        },
+    ]
+    + [
+        {
+            'id': entry_id,
+            'kind': 'event',
+            'significant': True,
+            'label': entry_id,
+            'phrases': {'es': es, 'en': en},
+        }
+        for entry_id, es, en in [
+            ('welcome-same-day', 'Otra vez hoy.', 'Back again today.'),
+            ('welcome-long-absence', 'Cuánto tiempo.', 'Long time no see.'),
+            ('memory-expired', 'Tu ficha caducó.', 'Your record expired.'),
+        ]
+        + [(f'welcome-visit-{number}', f'Visita {number}.', f'Visit {number}.') for number in [2, 3, 5, 7, 10, 15, 20]]
     ]
     + [
         # Entries the widget must leave out on an English page: an id Clio refuses, no English, a blank phrase
@@ -354,7 +380,7 @@ class ClioInTheBrowserTests(ClioBrowserTestCase):
         self.assertEqual(self.clio_api('phrase', 'Bad_Id', 'only-es', 'blank'), [None, None, None])
         self.assertEqual(self.clio_api('say', 'Bad_Id', 'only-es', 'blank'), [None, None, None])
         known = self.clio_api('ids', '')[0]
-        self.assertEqual(len(known), 47)
+        self.assertEqual(len(known), 58)
         self.assertFalse({'Bad_Id', 'only-es', 'blank'} & set(known))
 
         self.open_chat()
@@ -1513,3 +1539,407 @@ class ClioTheOwlTests(ClioBrowserTestCase):
         self.visit(reverse_in('en', 'main:index'))
 
         self.assertEqual(self.page.locator('[data-clio-owl]').count(), 0)
+
+
+# A fixed "now" for the memory tests, at noon UTC with the browser in UTC, so "the same day" never straddles midnight
+NOW = datetime(2026, 6, 15, 12, tzinfo=UTC)
+
+
+def iso(moment):
+    return moment.strftime('%Y-%m-%dT%H:%M:%S.') + f'{moment.microsecond // 1000:03}Z'
+
+
+class ClioMemoryTests(ClioBrowserTestCase):
+    """FR68-FR73: with the visitor's yes, Clio remembers them between visits (static/js/clio.js)."""
+
+    def setUp(self):
+        self.clio = FakeClio()
+        self.new_page(color_scheme='dark', timezone_id='UTC')
+
+    def new_page(self, **options):
+        super().new_page(**options)
+        self.context.clock.set_fixed_time(NOW)
+
+    def new_tab(self, path):
+        """Another tab of the same browser: the same local storage, a session storage of its own."""
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(5000)
+        self.page.route(API_URL, self.clio.handle)
+        self.page.route(CATALOG_URL, self.clio.handle_catalog)
+        self.visit(path)
+        self.page.evaluate('clio.ready')
+
+    def consent(self):
+        return self.page.locator('[data-clio-consent]')
+
+    def said(self):
+        return self.page.locator('.clio-balloon__text')
+
+    def memory(self):
+        return self.page.evaluate('JSON.parse(localStorage.getItem("clio-memory"))')
+
+    def session(self):
+        return self.page.evaluate('JSON.parse(sessionStorage.getItem("clio"))')
+
+    def remembered(self, last, visits=2, conversation_id=CONVERSATION, path=None):
+        """A browser that said yes on an earlier visit, back on a new one: a new tab with that record."""
+        self.visit(reverse_in('en', 'main:index'))
+        record = {'conversationId': conversation_id, 'visits': visits, 'last': iso(last)}
+        self.page.evaluate('record => localStorage.setItem("clio-memory", JSON.stringify(record))', record)
+        self.new_tab(path or reverse_in('en', 'main:cv'))
+
+    def test_the_first_open_asks_and_a_yes_keeps_only_three_things(self):
+        self.visit(reverse_in('en', 'main:index'))
+        expect(self.consent()).to_be_hidden()
+        self.open_chat()
+
+        expect(self.consent()).to_be_visible()
+        expect(self.consent().locator('a')).to_have_attribute('href', reverse_in('en', 'main:privacy'))
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertIsNone(self.memory())
+
+        self.consent().get_by_role('button', name='Yes, remember me').click()
+
+        expect(self.consent()).to_be_hidden()
+        expect(self.page.locator('.clio__input')).to_be_focused()
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 1, 'last': iso(NOW)})
+
+        # The next answer's id goes in, and nothing else
+        self.clio.reply(answer('New.', conversation_id='11111111-2222-3333-4444-555555555555'))
+        self.ask('Again')
+        self.wait_for_answer(2)
+        self.assertEqual(
+            self.memory(), {'conversationId': '11111111-2222-3333-4444-555555555555', 'visits': 1, 'last': iso(NOW)}
+        )
+
+        # The rest of the visit is the same visit, and the question is never asked again
+        self.visit(reverse_in('en', 'main:cv'))
+        self.page.locator('[data-clio-close]').click()
+        self.open_chat()
+        expect(self.consent()).to_be_hidden()
+        self.assertEqual(self.memory()['visits'], 1)
+
+    def test_the_question_is_translated(self):
+        self.visit(reverse_in('es', 'main:index'))
+        self.open_chat()
+
+        expect(self.consent()).to_contain_text('¿Puede Clío recordarte')
+        expect(self.consent().get_by_role('button', name='Sí, recuérdame')).to_be_visible()
+        expect(self.consent().get_by_role('button', name='No, gracias')).to_be_visible()
+
+    def test_a_no_keeps_nothing_and_is_asked_again_on_a_later_visit(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.consent().get_by_role('button', name='No, thanks').click()
+        expect(self.consent()).to_be_hidden()
+
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertIsNone(self.memory())
+        self.assertEqual(self.session()['conversationId'], CONVERSATION)
+        # The request is as it always was
+        self.assertEqual(
+            set(self.clio.requests[0]), {'message', 'page_language', 'conversation_id', 'page_path', 'page_title'}
+        )
+
+        # Not again in this visit
+        self.visit(reverse_in('en', 'main:cv'))
+        self.page.locator('[data-clio-close]').click()
+        self.open_chat()
+        expect(self.consent()).to_be_hidden()
+
+        # A later visit (a new tab) asks again: the no was never stored
+        self.assertEqual(self.page.evaluate('localStorage.length'), 0)
+        self.new_tab(reverse_in('en', 'main:index'))
+        self.open_chat()
+        expect(self.consent()).to_be_visible()
+
+    def test_an_unanswered_question_is_a_no(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        expect(self.consent()).to_be_visible()
+        self.ask('Hi')
+        self.wait_for_answer()
+
+        self.visit(reverse_in('en', 'main:cv'))
+        self.page.locator('[data-clio-close]').click()
+        self.open_chat()
+
+        expect(self.consent()).to_be_hidden()
+        self.assertIsNone(self.memory())
+        self.assertEqual(len(self.clio.requests), 1)
+
+    def test_without_local_storage_nothing_is_asked(self):
+        self.page.add_init_script(
+            'Object.defineProperty(window, "localStorage", {get() { throw new Error("refused"); }})'
+        )
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+
+        expect(self.consent()).to_be_hidden()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[0]['conversation_id'], None)
+
+    def test_a_third_visit_is_welcomed_by_the_launcher(self):
+        self.remembered(NOW - timedelta(days=2))
+
+        expect(self.said()).to_have_text('Visit 3.')
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 3, 'last': iso(NOW)})
+        # By the launcher, even with the owl on screen
+        expect(self.page.locator('[data-clio-owl]')).to_be_visible()
+        launcher = self.page.locator('.clio__launcher').bounding_box()
+        box = self.page.locator('.clio-balloon').bounding_box()
+        self.assertAlmostEqual(box['y'] + box['height'], launcher['y'] - 8, delta=1)
+        self.assertAlmostEqual(box['x'] + box['width'], launcher['x'] + launcher['width'], delta=1)
+        # Closable
+        self.page.locator('.clio-balloon').get_by_role('button', name='Close').click()
+        expect(self.said()).to_have_count(0)
+
+        # Once per visit
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate('clio.ready')
+        expect(self.said()).to_have_count(0)
+        self.assertEqual(self.memory()['visits'], 3)
+
+    def test_a_visit_without_its_phrase_has_no_balloon(self):
+        self.remembered(NOW - timedelta(days=2), visits=3)
+
+        self.assertEqual(self.memory()['visits'], 4)
+        self.page.wait_for_timeout(200)
+        expect(self.said()).to_have_count(0)
+
+    def test_a_visit_without_the_catalog_has_no_balloon(self):
+        self.clio.catalog = (503, '{"detail": "down"}')
+        self.remembered(NOW - timedelta(days=2))
+
+        self.assertEqual(self.memory()['visits'], 3)
+        self.page.wait_for_timeout(200)
+        expect(self.said()).to_have_count(0)
+
+    def test_a_return_on_the_same_day(self):
+        self.remembered(NOW - timedelta(hours=2))
+
+        expect(self.said()).to_have_text('Back again today.')
+        self.assertEqual(self.memory()['visits'], 3)
+
+    def test_a_return_after_a_long_absence(self):
+        self.remembered(NOW - timedelta(days=40), visits=6)
+
+        expect(self.said()).to_have_text('Long time no see.')
+        self.assertEqual(self.memory()['visits'], 7)
+
+    def test_an_expired_record(self):
+        self.remembered(NOW - timedelta(days=100), visits=4)
+
+        expect(self.said()).to_have_text('Your record expired.')
+        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 1, 'last': iso(NOW)})
+
+        self.open_chat()
+        expect(self.consent()).to_be_hidden()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertEqual(len(self.clio.requests), 1)
+        self.assertNotIn('trigger', self.clio.requests[0])
+        self.assertIsNone(self.clio.requests[0]['conversation_id'])
+        # What she said by the launcher goes with it
+        self.assert_events(self.clio.requests[0]['events'], [('memory-expired', '/en/cv/')])
+        self.assertEqual(self.memory()['conversationId'], CONVERSATION)
+
+    def test_within_thirty_minutes_or_on_another_page_it_is_the_same_visit(self):
+        # A new tab ten minutes after the last page
+        self.remembered(NOW - timedelta(minutes=10))
+        self.page.wait_for_timeout(200)
+        expect(self.said()).to_have_count(0)
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 2, 'last': iso(NOW)})
+        # It carries on the remembered conversation
+        self.open_chat()
+        self.assertEqual(len(self.clio.requests), 0)
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[0]['conversation_id'], CONVERSATION)
+
+        # Another page of a marked tab, within the 30 minutes
+        record = {'conversationId': CONVERSATION, 'visits': 2, 'last': iso(NOW - timedelta(minutes=20))}
+        self.page.evaluate('record => localStorage.setItem("clio-memory", JSON.stringify(record))', record)
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate('clio.ready')
+        expect(self.said()).to_have_count(0)
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 2, 'last': iso(NOW)})
+
+    def test_opening_the_chat_on_a_return_tells_clio_once(self):
+        self.clio.reply(answer('Welcome back.'))
+        self.remembered(NOW - timedelta(days=2))
+
+        self.open_chat()
+
+        expect(self.last_answer()).to_have_text('Welcome back.')
+        expect(self.page.locator('.clio__message--stage')).to_have_text('You come back.')
+        self.assertEqual(
+            self.clio.requests,
+            [
+                {
+                    'trigger': 'returning-visitor',
+                    'page_language': 'en',
+                    'conversation_id': CONVERSATION,
+                    'page_path': '/en/cv/',
+                    'page_title': 'Nestor Bracho',
+                    'events': self.clio.requests[0]['events'],
+                }
+            ],
+        )
+        self.assert_events(self.clio.requests[0]['events'], [('welcome-visit-3', '/en/cv/')])
+
+        self.page.locator('[data-clio-close]').click()
+        self.open_chat()
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate('clio.open()')
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        self.assertEqual(len(self.clio.requests), 1)
+
+    def test_clio_open_also_tells_clio(self):
+        self.remembered(NOW - timedelta(days=2))
+
+        self.page.evaluate('clio.open()')
+
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[0]['trigger'], 'returning-visitor')
+
+    def test_a_turn_sent_first_uses_up_the_hint(self):
+        self.remembered(NOW - timedelta(days=2))
+        self.page.evaluate('clio.trigger("owl-first-click")')
+        self.wait_for_answer()
+        self.page.locator('[data-clio-close]').click()
+
+        self.open_chat()
+
+        self.assertEqual([request['trigger'] for request in self.clio.requests], ['owl-first-click'])
+        self.assertEqual(self.clio.requests[0]['conversation_id'], CONVERSATION)
+
+    def test_where_the_hint_cannot_be_sent_the_chat_only_opens(self):
+        # Capitals break Clio's rule for the path
+        self.remembered(NOW - timedelta(days=2), path='/en/No_Such_Page/')
+
+        self.open_chat()
+
+        self.assertEqual(len(self.clio.requests), 0)
+        expect(self.page.locator('.clio__message--stage')).to_have_count(0)
+
+    def test_new_chat_drops_the_remembered_id(self):
+        self.remembered(NOW - timedelta(days=2))
+        self.open_chat()
+        self.wait_for_answer()
+
+        self.page.locator('[data-clio-reset]').click()
+
+        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 3, 'last': iso(NOW)})
+        self.assertIsNone(self.session()['conversationId'])
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertIsNone(self.clio.requests[1]['conversation_id'])
+
+    def test_forgotten_drops_the_id_and_starts_the_count_over(self):
+        for status, reason in [(200, 'answered'), (429, 'rate_limited')]:
+            with self.subTest(status=status):
+                # A browser and a stand-in of its own for each case, so no reply is left over from the other
+                self.clio = FakeClio()
+                self.new_page(color_scheme='dark', timezone_id='UTC')
+                self.clio.reply(answer('Welcome back.'))
+                self.clio.reply({**answer('Forgotten.', reason=reason), 'forgotten': True}, status=status)
+                self.remembered(NOW - timedelta(days=2), visits=4)
+                self.open_chat()
+                self.wait_for_answer()
+
+                self.ask('Forget me')
+                expect(self.last_answer()).to_have_text('Forgotten.')
+
+                self.assertEqual(self.memory(), {'conversationId': None, 'visits': 1, 'last': iso(NOW)})
+                self.assertIsNone(self.session()['conversationId'])
+
+    def test_an_answered_turn_moves_last_and_a_failed_one_does_not(self):
+        self.remembered(NOW - timedelta(minutes=10))
+        later = NOW + timedelta(minutes=40)
+        self.context.clock.set_fixed_time(later)
+        self.open_chat()
+
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertEqual(self.memory()['last'], iso(later))
+
+        self.clio.reply({'detail': 'Clio is unavailable right now.'}, status=503)
+        self.context.clock.set_fixed_time(later + timedelta(minutes=5))
+        self.ask('Again')
+        expect(self.page.locator('.clio__message--error')).to_have_count(1)
+        self.assertEqual(self.memory()['last'], iso(later))
+
+    def test_a_return_without_a_remembered_conversation(self):
+        self.remembered(NOW - timedelta(days=2), conversation_id=None)
+
+        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 3, 'last': iso(NOW)})
+        self.page.wait_for_timeout(200)
+        expect(self.said()).to_have_count(0)
+        self.open_chat()
+        expect(self.consent()).to_be_hidden()
+        self.assertEqual(len(self.clio.requests), 0)
+
+    def test_a_marked_tab_past_thirty_minutes_counts_a_new_visit(self):
+        self.remembered(NOW - timedelta(minutes=10))
+        self.assertEqual(self.memory()['visits'], 2)
+
+        later = NOW + timedelta(minutes=31)
+        self.context.clock.set_fixed_time(later)
+        self.page.reload()
+        self.page.evaluate('clio.ready')
+
+        expect(self.said()).to_have_text('Back again today.')
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 3, 'last': iso(later)})
+
+    def test_a_last_in_the_future_counts_a_new_visit(self):
+        self.remembered(NOW + timedelta(minutes=5))
+
+        expect(self.said()).to_have_text('Back again today.')
+        self.assertEqual(self.memory()['visits'], 3)
+
+    def test_an_id_another_tab_dropped_stays_dropped(self):
+        self.remembered(NOW - timedelta(minutes=10))
+        tab_b = self.page
+        # Tab A starts a new chat
+        self.new_tab(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.page.locator('[data-clio-reset]').click()
+        self.assertIsNone(self.memory()['conversationId'])
+
+        # Tab B, loaded before, gets an answer in the old conversation
+        self.page = tab_b
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer()
+
+        self.assertEqual(self.clio.requests[0]['conversation_id'], CONVERSATION)
+        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 2, 'last': iso(NOW)})
+
+    def test_a_tab_loaded_before_another_tabs_yes_does_not_ask_again(self):
+        self.visit(reverse_in('en', 'main:index'))
+        tab_b = self.page
+        self.new_tab(reverse_in('en', 'main:cv'))
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.consent().get_by_role('button', name='Yes, remember me').click()
+
+        self.page = tab_b
+        self.open_chat()
+
+        expect(self.consent()).to_be_hidden()
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 1, 'last': iso(NOW)})
+
+    def test_the_field_points_to_the_question_while_it_shows(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        field = self.page.locator('.clio__input')
+        expect(field).to_have_attribute('aria-describedby', 'clio-consent-text')
+
+        self.consent().get_by_role('button', name='No, thanks').click()
+
+        self.assertIsNone(field.get_attribute('aria-describedby'))

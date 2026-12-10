@@ -41,6 +41,21 @@
             </div>
         </header>
 
+        {# Asked once per visit, the first time the chat opens, while Clio does not remember this browser (clio.js) #}
+        <div class="clio__consent" role="group" aria-labelledby="clio-consent-text" data-clio-consent hidden>
+            <p class="clio__consent-text" id="clio-consent-text">
+                {% blocktranslate trimmed %}
+                    Can Clio remember you on your next visits? This browser would keep only the conversation id, a visit
+                    counter and the date of your last visit:
+                {% endblocktranslate %}
+                <a href="{{ privacy_url }}">{% translate 'privacy policy' %}</a>.
+            </p>
+            <div class="clio__consent-actions">
+                <button type="button" class="clio__button" data-clio-consent-yes>{% translate 'Yes, remember me' %}</button>
+                <button type="button" class="clio__button" data-clio-consent-no>{% translate 'No, thanks' %}</button>
+            </div>
+        </div>
+
         <div class="clio__log" role="log" aria-live="polite" tabindex="0" aria-label="{% translate 'Conversation with Clio' %}">
             <p class="clio__message clio__message--clio clio__message--welcome">{% translate 'Hi, I’m Clio. Ask me about Nestor’s work: his experience, his cases, the services he offers or how he works.' %}</p>
             {% with view=request.resolver_match.view_name %}

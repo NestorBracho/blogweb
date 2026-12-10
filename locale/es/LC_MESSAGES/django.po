@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 14:04+0000\n"
+"POT-Creation-Date: 2026-12-11 00:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1596,37 +1596,40 @@ msgid "Ask Clio"
 msgstr "Pregúntale a Clío"
 
 #: templates/lib/_clio.html:36
-msgid "AI assistant"
-msgstr "Asistente de IA"
+msgid "Clio · AI"
+msgstr "Clio · IA"
 
-#: templates/lib/_clio.html:39
-msgid "New chat"
-msgstr "Nueva conversación"
+#: templates/lib/_clio.html:37
+msgid "Clio is an AI and can get things wrong"
+msgstr "Clio es una IA y puede equivocarse"
 
 #: templates/lib/_clio.html:40
-msgid "Close Clio"
-msgstr "Cerrar Clio"
+msgid "Chat options"
+msgstr "Opciones del chat"
+
+#: templates/lib/_clio.html:43
+msgid "New conversation"
+msgstr "Nueva conversación"
 
 #: templates/lib/_clio.html:47
+msgid "Remember me in this browser"
+msgstr "Recuérdame en este navegador"
+
+#: templates/lib/_clio.html:50
 msgid ""
-"Can Clio remember you on your next visits? This browser would keep only the "
-"conversation id, a visit counter and the date of your last visit:"
+"Keeps only the conversation id, a visit counter and the date of your last "
+"visit."
 msgstr ""
-"¿Puede Clío recordarte en tus próximas visitas? Este navegador guardaría "
-"solo el identificador de la conversación, un contador de visitas y la fecha "
-"de tu última visita:"
+"Guarda solo el identificador de la conversación, un contador de visitas y la "
+"fecha de tu última visita."
 
-#: templates/lib/_clio.html:51 templates/lib/_clio.html:102
-msgid "privacy policy"
-msgstr "política de privacidad"
-
-#: templates/lib/_clio.html:54
-msgid "Yes, remember me"
-msgstr "Sí, recuérdame"
+#: templates/lib/_clio.html:53 templates/lib/_site_footer.html:17
+msgid "Privacy"
+msgstr "Privacidad"
 
 #: templates/lib/_clio.html:55
-msgid "No, thanks"
-msgstr "No, gracias"
+msgid "Close Clio"
+msgstr "Cerrar Clio"
 
 #: templates/lib/_clio.html:59
 msgid "Conversation with Clio"
@@ -1716,11 +1719,6 @@ msgstr "Escribe una pregunta…"
 msgid "Send"
 msgstr "Enviar"
 
-#: templates/lib/_clio.html:99
-msgid ""
-"Clio is an AI and can get things wrong. Your messages are kept for 90 days:"
-msgstr "Clio es una IA y puede equivocarse. Tus mensajes se guardan 90 días:"
-
 #: templates/lib/_clio_owl.html:11
 msgid "Clio, the archive’s owl"
 msgstr "Clío, la lechuza del archivo"
@@ -1761,10 +1759,6 @@ msgstr "CV"
 #: templates/lib/_site_footer.html:16 templates/lib/_site_header.html:16
 msgid "About"
 msgstr "Sobre mí"
-
-#: templates/lib/_site_footer.html:17
-msgid "Privacy"
-msgstr "Privacidad"
 
 #: templates/lib/_site_header.html:7
 msgid "Bracho, home"

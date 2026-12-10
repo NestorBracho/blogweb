@@ -1112,7 +1112,25 @@ class ClioWidgetTests(TestCase):
 
         # Without JavaScript there is nothing to talk to Clio with, so nothing of it shows
         self.assertContains(response, 'aria-controls="clio-panel" hidden')
-        self.assertContains(response, 'id="clio-panel" role="dialog" aria-labelledby="clio-title" hidden')
+        self.assertContains(response, 'id="clio-panel" role="dialog" aria-labelledby="clio-title"')
+        self.assertContains(response, 'aria-describedby="clio-disclosure" hidden>')
+
+    def test_opens_onto_the_conversation_with_the_ai_disclosure_in_its_head(self):
+        # FR78-FR80: no question and no notice around the conversation; the head says she is an AI
+        for language, label, tooltip, options in [
+            ('en', 'Clio · AI', 'Clio is an AI and can get things wrong', 'Chat options'),
+            ('es', 'Clio · IA', 'Clio es una IA y puede equivocarse', 'Opciones del chat'),
+        ]:
+            with self.subTest(language=language):
+                response = self.client.get(reverse_in(language, 'main:index'))
+
+                self.assertNotContains(response, 'data-clio-consent')
+                self.assertNotContains(response, 'clio__notice')
+                self.assertContains(
+                    response, f'id="clio-title" tabindex="0" aria-describedby="clio-disclosure">{label}<'
+                )
+                self.assertContains(response, f'id="clio-disclosure" role="tooltip">{tooltip}<')
+                self.assertContains(response, f'aria-controls="clio-menu" aria-label="{options}"')
 
     def test_speaks_the_page_language_and_links_its_contact_form_and_privacy_policy(self):
         for language, ask, contact in [('en', 'Ask Clio', 'contact form'), ('es', 'Pregúntale a Clío', 'formulario')]:
@@ -1198,28 +1216,35 @@ class PrivacyViewTests(TestCase):
         self.assertContains(english, 'the legal basis is your consent')
 
     def test_explains_clios_memory_between_visits_in_each_language(self):
-        # Before story 15.7 ships (NFR22, FR68-FR73): opt-in, what local storage keeps, the two ways out, the 90 days.
-        # The ways out are named as the chat's button reads in each language
+        # NFR22, FR68-FR73, FR80: the opt-in checkbox in the chat's ⋯ menu, what local storage keeps, the ways out, the
+        # 90 days. The checkbox and the ways out are named as the chat reads in each language
         expected = {
             'es': [
                 'Memoria de Clio entre visitas',
-                'te pregunta una vez si Clio puede',
-                'Almacenamiento local del navegador, solo si aceptas',
+                'marcas la casilla «Recuérdame en este navegador»',
+                'del menú <code>⋯</code> («Opciones del chat») del chat',
+                'empieza desmarcada',
+                'al desmarcar la casilla se borra todo',
+                'borrar los datos del sitio',
+                'Almacenamiento local del navegador, solo si marcas',
                 '«Nueva conversación»',
                 'pides a Clio que te olvide',
                 'lo que aún no se ha vaciado a los 90 días',
                 'Para que Clio te recuerde entre visitas, la base legal también es tu consentimiento',
-                '10 de diciembre de 2026',
+                '11 de diciembre de 2026',
             ],
             'en': [
                 "Clio's memory between visits",
-                'asks you once whether Clio may',
-                "Your browser's local storage, only if you agree",
-                '"New chat"',
+                'check "Remember me in this browser" in the chat\'s <code>⋯</code> ("Chat options") menu',
+                'starts unchecked',
+                'unchecking the box deletes everything',
+                "clearing the site's data",
+                "Your browser's local storage, only if you check",
+                '"New conversation"',
                 'Clio to forget you',
                 "what the 90-day purge hasn't emptied yet",
                 'the legal basis is also your consent',
-                'December 10, 2026',
+                'December 11, 2026',
             ],
         }
         for language, phrases in expected.items():
@@ -1230,6 +1255,8 @@ class PrivacyViewTests(TestCase):
 
                 for phrase in phrases:
                     self.assertIn(phrase, content)
+                self.assertNotIn('nadie te lo pregunta', content)
+                self.assertNotIn('nothing asks you', content)
                 self.assertNotIn('list of posts', content)
                 self.assertNotIn('lista de artículos', content)
 
@@ -1257,8 +1284,8 @@ class PrivacyViewTests(TestCase):
         privacy_link = f'href="{reverse("main:privacy")}"'
 
         self.assertContains(self.client.get(reverse('main:contact')), privacy_link)
-        # The blog's list has the newsletter form, the footer, Clio's chat and her question about remembering you
-        self.assertContains(self.client.get(reverse('blog:post-list')), privacy_link, count=4)
+        # The blog's list has the newsletter form, the footer and the ⋯ menu of Clio's chat
+        self.assertContains(self.client.get(reverse('blog:post-list')), privacy_link, count=3)
         self.assertContains(self.client.get(reverse('sitemap')), f'http://testserver{reverse("main:privacy")}')
 
 

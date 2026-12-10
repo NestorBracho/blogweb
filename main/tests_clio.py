@@ -296,6 +296,17 @@ class ClioBrowserTestCase(StaticLiveServerTestCase):
         self.page.locator('.clio__launcher').click()
         expect(self.page.locator('.clio__panel')).to_be_visible()
 
+    def menu(self):
+        return self.page.locator('#clio-menu')
+
+    def open_menu(self):
+        self.page.locator('[data-clio-menu-button]').click()
+        expect(self.menu()).to_be_visible()
+
+    def new_conversation(self):
+        self.open_menu()
+        self.menu().get_by_role('button', name='New conversation').click()
+
     def ask(self, question):
         self.page.locator('.clio__input').fill(question)
         self.page.locator('.clio__input').press('Enter')
@@ -504,7 +515,7 @@ class ClioInTheBrowserTests(ClioBrowserTestCase):
         self.ask('Hello')
         self.wait_for_answer()
 
-        self.page.locator('[data-clio-reset]').click()
+        self.new_conversation()
         self.ask('Hello again')
         self.wait_for_answer()
 
@@ -631,6 +642,124 @@ class ClioInTheBrowserTests(ClioBrowserTestCase):
         expect(self.page.locator('.clio__panel')).to_be_hidden()
         expect(self.page.locator('.clio__launcher')).to_be_focused()
         expect(self.page.locator('.clio__launcher')).to_have_attribute('aria-expanded', 'false')
+
+    def test_the_head_says_clio_is_an_ai(self):
+        for language, label, disclosure in [
+            ('en', 'Clio · AI', 'Clio is an AI and can get things wrong'),
+            ('es', 'Clio · IA', 'Clio es una IA y puede equivocarse'),
+        ]:
+            with self.subTest(language=language):
+                self.visit(reverse_in(language, 'main:index'))
+                self.open_chat()
+                title = self.page.locator('.clio__title')
+                tooltip = self.page.get_by_role('tooltip')
+
+                expect(title).to_have_text(label)
+                expect(self.page.get_by_role('dialog')).to_have_accessible_description(disclosure)
+                expect(tooltip).to_be_hidden()
+
+                title.hover()
+                expect(tooltip).to_have_text(disclosure)
+                expect(tooltip).to_be_visible()
+                self.page.locator('.clio__log').hover()
+                expect(tooltip).to_be_hidden()
+
+                title.focus()
+                expect(tooltip).to_be_visible()
+                expect(title).to_have_accessible_description(disclosure)
+                self.page.locator('[data-clio-close]').click()
+
+    def test_the_menu_is_translated_and_links_the_privacy_policy(self):
+        for language, options, items in [
+            ('en', 'Chat options', ['New conversation', 'Remember me in this browser', 'Privacy']),
+            ('es', 'Opciones del chat', ['Nueva conversación', 'Recuérdame en este navegador', 'Privacidad']),
+        ]:
+            with self.subTest(language=language):
+                self.visit(reverse_in(language, 'main:index'))
+                self.open_chat()
+
+                self.page.get_by_role('button', name=options).click()
+
+                expect(self.menu().get_by_role('button', name=items[0])).to_be_visible()
+                expect(self.menu().get_by_role('checkbox', name=items[1])).not_to_be_checked()
+                expect(self.menu().locator('.clio__menu-note')).to_be_visible()
+                privacy = self.menu().get_by_role('link', name=items[2])
+                expect(privacy).to_have_attribute('href', reverse_in(language, 'main:privacy'))
+                self.page.locator('[data-clio-close]').click()
+
+    def test_the_menu_works_from_the_keyboard(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        button = self.page.get_by_role('button', name='Chat options')
+        expect(button).to_have_attribute('aria-controls', 'clio-menu')
+        expect(button).to_have_attribute('aria-expanded', 'false')
+
+        self.page.locator('.clio__title').focus()
+        self.page.keyboard.press('Tab')
+        expect(button).to_be_focused()
+        self.page.keyboard.press('Enter')
+
+        expect(self.menu()).to_be_visible()
+        expect(button).to_have_attribute('aria-expanded', 'true')
+
+        # Escape closes the menu first, then the panel
+        self.page.keyboard.press('Tab')
+        expect(self.menu().get_by_role('button', name='New conversation')).to_be_focused()
+        self.page.keyboard.press('Escape')
+        expect(self.menu()).to_be_hidden()
+        expect(button).to_have_attribute('aria-expanded', 'false')
+        expect(button).to_be_focused()
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+
+        self.page.keyboard.press('Escape')
+        expect(self.page.locator('.clio__panel')).to_be_hidden()
+        expect(self.page.locator('.clio__launcher')).to_be_focused()
+
+    def test_a_click_outside_closes_the_menu(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.open_menu()
+
+        self.page.locator('.clio__log').click(position={'x': 5, 'y': 5})
+
+        expect(self.menu()).to_be_hidden()
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+
+    def test_clicking_the_menu_button_again_closes_the_menu(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.open_menu()
+        button = self.page.get_by_role('button', name='Chat options')
+
+        button.click()
+
+        expect(self.menu()).to_be_hidden()
+        expect(button).to_have_attribute('aria-expanded', 'false')
+        expect(button).to_be_focused()
+
+    def test_tabbing_out_of_the_menu_closes_it(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.open_menu()
+        self.menu().get_by_role('link', name='Privacy').focus()
+
+        self.page.keyboard.press('Tab')
+
+        expect(self.menu()).to_be_hidden()
+        expect(self.page.get_by_role('button', name='Chat options')).to_have_attribute('aria-expanded', 'false')
+        expect(self.page.locator('[data-clio-close]')).to_be_focused()
+
+    def test_new_conversation_closes_the_menu_and_focuses_the_field(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.ask('Hello')
+        self.wait_for_answer()
+
+        self.new_conversation()
+
+        expect(self.menu()).to_be_hidden()
+        expect(self.page.locator('.clio__input')).to_be_focused()
+        expect(self.page.locator('.clio__message--user')).to_have_count(0)
 
     def test_takes_the_whole_screen_on_a_phone(self):
         self.page.set_viewport_size({'width': 375, 'height': 812})
@@ -1057,7 +1186,7 @@ class ClioInTheTabTitleTests(ClioBrowserTestCase):
         self.visit_and_wait(reverse_in('en', 'main:index'))
         self.chat(answer('Sure.', absence_line='About CV, I was saying…'))
 
-        self.page.locator('[data-clio-reset]').click()
+        self.new_conversation()
         self.hide()
 
         expect(self.page).to_have_title(one_of(KEEPS_TALKING.values()))
@@ -1551,7 +1680,7 @@ def iso(moment):
 
 
 class ClioMemoryTests(ClioBrowserTestCase):
-    """FR68-FR73: with the visitor's yes, Clio remembers them between visits (static/js/clio.js)."""
+    """FR68-FR73, FR80: with "Remember me in this browser" checked, Clio remembers them between visits (clio.js)."""
 
     def setUp(self):
         self.clio = FakeClio()
@@ -1570,8 +1699,11 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.visit(path)
         self.page.evaluate('clio.ready')
 
-    def consent(self):
-        return self.page.locator('[data-clio-consent]')
+    def remember_me(self):
+        return self.page.get_by_role('checkbox', name='Remember me in this browser')
+
+    def clio_keys(self):
+        return self.page.evaluate('Object.keys(localStorage).filter(key => key.startsWith("clio"))')
 
     def said(self):
         return self.page.locator('.clio-balloon__text')
@@ -1589,21 +1721,32 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.page.evaluate('record => localStorage.setItem("clio-memory", JSON.stringify(record))', record)
         self.new_tab(path or reverse_in('en', 'main:cv'))
 
-    def test_the_first_open_asks_and_a_yes_keeps_only_three_things(self):
+    def test_the_first_open_shows_only_the_conversation(self):
         self.visit(reverse_in('en', 'main:index'))
-        expect(self.consent()).to_be_hidden()
         self.open_chat()
 
-        expect(self.consent()).to_be_visible()
-        expect(self.consent().locator('a')).to_have_attribute('href', reverse_in('en', 'main:privacy'))
+        # Nothing above or below the conversation: the head, the log and the form
+        expect(self.page.locator('[data-clio-consent]')).to_have_count(0)
+        expect(self.page.locator('.clio__notice')).to_have_count(0)
+        expect(self.menu()).to_be_hidden()
+        expect(self.page.locator('.clio__title')).to_have_text('Clio · AI')
+        self.open_menu()
+        expect(self.remember_me()).not_to_be_checked()
+        self.assertEqual(self.clio_keys(), [])
+
+    def test_checking_keeps_only_three_things(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
         self.ask('Hi')
         self.wait_for_answer()
         self.assertIsNone(self.memory())
 
-        self.consent().get_by_role('button', name='Yes, remember me').click()
+        self.open_menu()
+        self.remember_me().check()
 
-        expect(self.consent()).to_be_hidden()
-        expect(self.page.locator('.clio__input')).to_be_focused()
+        # One click, and the menu stays open
+        expect(self.remember_me()).to_be_checked()
+        expect(self.menu()).to_be_visible()
         self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 1, 'last': iso(NOW)})
 
         # The next answer's id goes in, and nothing else
@@ -1613,75 +1756,174 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.assertEqual(
             self.memory(), {'conversationId': '11111111-2222-3333-4444-555555555555', 'visits': 1, 'last': iso(NOW)}
         )
-
-        # The rest of the visit is the same visit, and the question is never asked again
-        self.visit(reverse_in('en', 'main:cv'))
-        self.page.locator('[data-clio-close]').click()
-        self.open_chat()
-        expect(self.consent()).to_be_hidden()
-        self.assertEqual(self.memory()['visits'], 1)
-
-    def test_the_question_is_translated(self):
-        self.visit(reverse_in('es', 'main:index'))
-        self.open_chat()
-
-        expect(self.consent()).to_contain_text('¿Puede Clío recordarte')
-        expect(self.consent().get_by_role('button', name='Sí, recuérdame')).to_be_visible()
-        expect(self.consent().get_by_role('button', name='No, gracias')).to_be_visible()
-
-    def test_a_no_keeps_nothing_and_is_asked_again_on_a_later_visit(self):
-        self.visit(reverse_in('en', 'main:index'))
-        self.open_chat()
-        self.consent().get_by_role('button', name='No, thanks').click()
-        expect(self.consent()).to_be_hidden()
-
-        self.ask('Hi')
-        self.wait_for_answer()
-        self.assertIsNone(self.memory())
-        self.assertEqual(self.session()['conversationId'], CONVERSATION)
         # The request is as it always was
         self.assertEqual(
-            set(self.clio.requests[0]), {'message', 'page_language', 'conversation_id', 'page_path', 'page_title'}
+            set(self.clio.requests[1]), {'message', 'page_language', 'conversation_id', 'page_path', 'page_title'}
         )
 
-        # Not again in this visit
+        # Still checked on the next page, which is the same visit
         self.visit(reverse_in('en', 'main:cv'))
-        self.page.locator('[data-clio-close]').click()
-        self.open_chat()
-        expect(self.consent()).to_be_hidden()
+        self.open_menu()
+        expect(self.remember_me()).to_be_checked()
+        self.assertEqual(self.memory()['visits'], 1)
 
-        # A later visit (a new tab) asks again: the no was never stored
-        self.assertEqual(self.page.evaluate('localStorage.length'), 0)
-        self.new_tab(reverse_in('en', 'main:index'))
-        self.open_chat()
-        expect(self.consent()).to_be_visible()
-
-    def test_an_unanswered_question_is_a_no(self):
+    def test_a_check_the_browser_refuses_to_keep_stays_unchecked(self):
+        self.page.add_init_script(
+            """
+            const setItem = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) {
+                if (this === window.localStorage) {
+                    throw new Error("quota");
+                }
+                return setItem.call(this, key, value);
+            };
+            """
+        )
         self.visit(reverse_in('en', 'main:index'))
         self.open_chat()
-        expect(self.consent()).to_be_visible()
+        self.open_menu()
+
+        self.remember_me().click()
+
+        expect(self.remember_me()).not_to_be_checked()
+        self.assertIsNone(self.memory())
         self.ask('Hi')
         self.wait_for_answer()
-
-        self.visit(reverse_in('en', 'main:cv'))
-        self.page.locator('[data-clio-close]').click()
-        self.open_chat()
-
-        expect(self.consent()).to_be_hidden()
         self.assertIsNone(self.memory())
-        self.assertEqual(len(self.clio.requests), 1)
 
-    def test_without_local_storage_nothing_is_asked(self):
+    def test_unchecking_clears_the_record_and_the_chat_goes_on(self):
+        # A tab within the visit, so opening the chat sends nothing
+        self.remembered(NOW - timedelta(minutes=10))
+        self.open_chat()
+        self.open_menu()
+        expect(self.remember_me()).to_be_checked()
+
+        self.remember_me().uncheck()
+
+        expect(self.remember_me()).not_to_be_checked()
+        expect(self.menu()).to_be_visible()
+        self.assertEqual(self.clio_keys(), [])
+        # The chat carries on in this tab's session storage, and nothing goes back to local storage
+        self.page.keyboard.press('Escape')
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[0]['conversation_id'], CONVERSATION)
+        self.assertEqual(self.session()['conversationId'], CONVERSATION)
+        self.assertEqual(self.clio_keys(), [])
+
+    def test_a_return_visit_shows_the_box_checked(self):
+        self.clio.reply(answer('Welcome back.'))
+        self.remembered(NOW - timedelta(days=2))
+        expect(self.said()).to_have_text('Visit 3.')
+
+        self.open_chat()
+        self.wait_for_answer()
+        self.open_menu()
+
+        expect(self.remember_me()).to_be_checked()
+        self.assertEqual(self.clio.requests[0]['trigger'], 'returning-visitor')
+
+    def test_another_tabs_check_shows_when_the_menu_opens_again(self):
+        self.visit(reverse_in('en', 'main:index'))
+        tab_b = self.page
+        self.open_chat()
+        self.open_menu()
+        expect(self.remember_me()).not_to_be_checked()
+        self.page.keyboard.press('Escape')
+
+        # Tab A checks "Remember me" after a question of its own
+        self.new_tab(reverse_in('en', 'main:cv'))
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.open_menu()
+        self.remember_me().check()
+
+        # Tab B, loaded before, reads it again when its menu opens
+        self.page = tab_b
+        self.open_menu()
+        expect(self.remember_me()).to_be_checked()
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 1, 'last': iso(NOW)})
+
+        # And an uncheck in tab B shows in tab A
+        self.remember_me().uncheck()
+        self.page = self.context.pages[-1]
+        self.page.keyboard.press('Escape')
+        self.open_menu()
+        expect(self.remember_me()).not_to_be_checked()
+
+    def test_checking_over_another_tabs_record_keeps_it_as_it_is(self):
+        self.visit(reverse_in('en', 'main:index'))
+        tab_b = self.page
+        self.open_chat()
+        self.open_menu()
+        expect(self.remember_me()).not_to_be_checked()
+
+        # Tab A checks "Remember me" after a question of its own, while tab B's menu stays open
+        self.new_tab(reverse_in('en', 'main:cv'))
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.open_menu()
+        self.remember_me().check()
+
+        # Tab B, with no conversation of its own, checks without reopening its menu
+        self.page = tab_b
+        self.remember_me().check()
+
+        expect(self.remember_me()).to_be_checked()
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 1, 'last': iso(NOW)})
+
+    def test_an_uncheck_in_another_tab_stops_the_returning_visitor_hint(self):
+        self.remembered(NOW - timedelta(days=2))
+        expect(self.said()).to_have_text('Visit 3.')
+        tab_a = self.page
+
+        # Another tab of the same visit unchecks "Remember me"
+        self.new_tab(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.open_menu()
+        self.remember_me().uncheck()
+        self.assertIsNone(self.memory())
+
+        # The first tab, opened after that, only opens the chat
+        self.page = tab_a
+        self.open_chat()
+        self.page.wait_for_timeout(200)
+
+        self.assertEqual(self.clio.requests, [])
+        expect(self.page.locator('.clio__message--stage')).to_have_count(0)
+
+    def test_without_local_storage_the_menu_has_no_box(self):
         self.page.add_init_script(
             'Object.defineProperty(window, "localStorage", {get() { throw new Error("refused"); }})'
         )
         self.visit(reverse_in('en', 'main:index'))
         self.open_chat()
+        self.open_menu()
 
-        expect(self.consent()).to_be_hidden()
+        expect(self.page.locator('[data-clio-memory-row]')).to_have_count(0)
+        expect(self.menu().get_by_role('button', name='New conversation')).to_be_visible()
+        expect(self.menu().get_by_role('link', name='Privacy')).to_be_visible()
+        self.page.keyboard.press('Escape')
         self.ask('Hi')
         self.wait_for_answer()
         self.assertEqual(self.clio.requests[0]['conversation_id'], None)
+
+    def test_a_whole_visit_without_the_box_keeps_nothing_of_clios(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.new_conversation()
+        self.ask('Again')
+        self.wait_for_answer(1)
+        self.visit(reverse_in('en', 'main:cv'))
+        self.page.evaluate('clio.trigger("owl-first-click")')
+        self.wait_for_answer(2)
+
+        self.assertEqual(self.clio_keys(), [])
+        self.assertEqual(self.page.evaluate('localStorage.length'), 0)
 
     def test_a_third_visit_is_welcomed_by_the_launcher(self):
         self.remembered(NOW - timedelta(days=2))
@@ -1738,7 +1980,6 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.assertEqual(self.memory(), {'conversationId': None, 'visits': 1, 'last': iso(NOW)})
 
         self.open_chat()
-        expect(self.consent()).to_be_hidden()
         self.ask('Hi')
         self.wait_for_answer()
         self.assertEqual(len(self.clio.requests), 1)
@@ -1832,7 +2073,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.open_chat()
         self.wait_for_answer()
 
-        self.page.locator('[data-clio-reset]').click()
+        self.new_conversation()
 
         self.assertEqual(self.memory(), {'conversationId': None, 'visits': 3, 'last': iso(NOW)})
         self.assertIsNone(self.session()['conversationId'])
@@ -1881,7 +2122,6 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.page.wait_for_timeout(200)
         expect(self.said()).to_have_count(0)
         self.open_chat()
-        expect(self.consent()).to_be_hidden()
         self.assertEqual(len(self.clio.requests), 0)
 
     def test_a_marked_tab_past_thirty_minutes_counts_a_new_visit(self):
@@ -1908,7 +2148,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
         # Tab A starts a new chat
         self.new_tab(reverse_in('en', 'main:index'))
         self.open_chat()
-        self.page.locator('[data-clio-reset]').click()
+        self.new_conversation()
         self.assertIsNone(self.memory()['conversationId'])
 
         # Tab B, loaded before, gets an answer in the old conversation
@@ -1919,31 +2159,6 @@ class ClioMemoryTests(ClioBrowserTestCase):
 
         self.assertEqual(self.clio.requests[0]['conversation_id'], CONVERSATION)
         self.assertEqual(self.memory(), {'conversationId': None, 'visits': 2, 'last': iso(NOW)})
-
-    def test_a_tab_loaded_before_another_tabs_yes_does_not_ask_again(self):
-        self.visit(reverse_in('en', 'main:index'))
-        tab_b = self.page
-        self.new_tab(reverse_in('en', 'main:cv'))
-        self.open_chat()
-        self.ask('Hi')
-        self.wait_for_answer()
-        self.consent().get_by_role('button', name='Yes, remember me').click()
-
-        self.page = tab_b
-        self.open_chat()
-
-        expect(self.consent()).to_be_hidden()
-        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 1, 'last': iso(NOW)})
-
-    def test_the_field_points_to_the_question_while_it_shows(self):
-        self.visit(reverse_in('en', 'main:index'))
-        self.open_chat()
-        field = self.page.locator('.clio__input')
-        expect(field).to_have_attribute('aria-describedby', 'clio-consent-text')
-
-        self.consent().get_by_role('button', name='No, thanks').click()
-
-        self.assertIsNone(field.get_attribute('aria-describedby'))
 
 
 class ClioNavigationTests(ClioBrowserTestCase):

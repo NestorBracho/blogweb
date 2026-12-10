@@ -22,6 +22,8 @@
 //                                  // first click): the catalog's phrase shows as a stage line, then her answer.
 //                                  // Only opens it when it can't be sent (no valid page path, chat off or waiting,
 //                                  // a request in flight). True if sent.
+//     clio.arriving();             // true if Clio brought the visitor to this page (FR74), else false; true at most
+//                                  // once per page load (the owl, to arrive with her lantern)
 //
 // What she said is kept as {id, path, at} with the chat, in session storage, until the next question carries it to
 // Clio: never a request of its own, and never the phrase's text. Without the catalog every phrase is null and nothing
@@ -47,6 +49,18 @@
 // returning-visitor trigger turn. The phrases are the catalog's: without them, no balloon. "New chat" drops the
 // id; an answer with forgotten: true drops it and sets visits back to 1. Without local or session storage, none of
 // this: the chat works as it always did.
+//
+// Clio can also take the visitor to another page (FR74): an answer (status 200) with navigation: {path} is shown as
+// usual, then, if it was "answered" and the path is a page of this site and not this one, the chat stays open, its
+// field is disabled, the page hears it through an event on document, and after a short pause the browser goes there,
+// in the same tab, on this origin, so the chat and its conversation carry on:
+//
+//     document.addEventListener("clio:leaving", function (event) {
+//         event.detail.path;       // the page she is going to: a path on this origin (with the query and fragment
+//     });                          // of an https address, if it had them)
+//
+// The answer's text never moves the page, nor does any other reason, a refusal, a 429 or an error. The page she goes
+// to is kept with the chat (arriving) until that next page loads, which reads it once: clio.arriving().
 (function () {
     "use strict";
 
@@ -86,6 +100,10 @@
     const MAX_TAB_TITLE = 28;
     const TAB_STEPS_MS = [0, 30000, 120000];
 
+    // The pause between Clio's answer and the next page (FR74): the owl's flight, or less with reduced motion
+    const LEAVING_MS = 900;
+    const LEAVING_STILL_MS = 300;
+
     // A text that can be the tab's title as it is, or null: never cut, never with invisible characters
     function tabTitle(words) {
         if (typeof words !== "string" || words.trim() === "" || INVISIBLE.test(words)) {
@@ -117,6 +135,34 @@
         } catch (error) {
             return null;
         }
+    }
+
+    // Without a trailing slash, to compare paths
+    function bare(path) {
+        return path.replace(/\/+$/, "");
+    }
+
+    // Where Clio's navigation takes the visitor: a path on this origin (with an https address's query and fragment),
+    // so the session storage, and with it the chat, carries over; or null for anything that isn't another page of
+    // this site
+    function navigationTarget(navigation) {
+        if (!navigation || typeof navigation !== "object" || typeof navigation.path !== "string") {
+            return null;
+        }
+        const href = siteHref(navigation.path);
+        if (!href) {
+            return null;
+        }
+        let url;
+        try {
+            url = new URL(href, window.location.origin);
+        } catch (error) {
+            return null;
+        }
+        if (!SITE_PATH.test(url.pathname) || bare(url.pathname) === bare(window.location.pathname)) {
+            return null;
+        }
+        return url.pathname + url.search + url.hash;
     }
 
     function link(href, label) {
@@ -430,6 +476,22 @@
         return sendTrigger ? sendTrigger(id) : false;
     }
 
+    // Set by start() from the chat's state: the page Clio was taking the visitor to when the last page left, if any
+    let arrivingTo = null;
+
+    function arriving() {
+        const target = arrivingTo;
+        arrivingTo = null;
+        if (typeof target !== "string") {
+            return false;
+        }
+        try {
+            return bare(new URL(target, window.location.origin).pathname) === bare(window.location.pathname);
+        } catch (error) {
+            return false;
+        }
+    }
+
     window.clio = Object.freeze({
         ready: ready,
         phrase: phrase,
@@ -439,6 +501,7 @@
         closeBalloon: closeBalloon,
         open: open,
         trigger: trigger,
+        arriving: arriving,
     });
 
     // The catalog: {version, entries: [{id, phrases: {es, en}, …}]}. Anything unexpected leaves it empty or partial.
@@ -506,6 +569,15 @@
         loadCatalog(text.catalogUrl, text.language).then(catalogDone);
         let sending = false;
         let off = false;
+        // Set once Clio is taking the visitor to another page: nothing more is sent from this one
+        let departing = false;
+        let leaveTimer = null;
+        // Read once, and never kept past this load
+        if (state.arriving !== undefined) {
+            arrivingTo = state.arriving;
+            delete state.arriving;
+            save();
+        }
         let waitTimer = null;
 
         // The browser can refuse session storage (blocked site data); then the chat lasts as long as the page
@@ -792,8 +864,8 @@
 
         function updateSend() {
             const waiting = state.waitUntil > Date.now();
-            send.disabled = sending || off || waiting;
-            input.disabled = off;
+            send.disabled = sending || off || waiting || departing;
+            input.disabled = off || departing;
             if (off) {
                 status.textContent = text.textOff;
             } else if (waiting) {
@@ -963,6 +1035,10 @@
                 if (data.reason === "disabled") {
                     off = true;
                 }
+                const target = data.reason === "answered" ? navigationTarget(data.navigation) : null;
+                if (target) {
+                    leaveFor(target);
+                }
             } else if (reply.status === 429 && hasAnswer(data)) {
                 add({from: "notice", text: data.answer});
                 const seconds = parseInt(reply.retryAfter, 10);
@@ -987,6 +1063,21 @@
             }
         }
 
+        // The answer is already in the log and saved; the chat stays open for the next page
+        function leaveFor(target) {
+            departing = true;
+            state.arriving = target;
+            setOpen(true, false);
+            updateSend();
+            document.dispatchEvent(new CustomEvent("clio:leaving", {detail: {path: target}}));
+            const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            leaveTimer = setTimeout(function () {
+                // Closed during the pause: still open on the next page
+                setOpen(true, false);
+                window.location.assign(target);
+            }, still ? LEAVING_STILL_MS : LEAVING_MS);
+        }
+
         openChat = openByVisitor;
         sendTrigger = triggerTurn;
 
@@ -1003,6 +1094,10 @@
         });
 
         root.querySelector("[data-clio-reset]").addEventListener("click", function () {
+            // Not while leaving: the next page continues this conversation
+            if (departing) {
+                return;
+            }
             state.conversationId = null;
             state.messages = [];
             state.absence = null;
@@ -1122,12 +1217,20 @@
             }
         });
         window.addEventListener("pagehide", function () {
+            clearTimeout(leaveTimer);
             leaving = true;
             stopTab();
         });
-        window.addEventListener("pageshow", function () {
+        window.addEventListener("pageshow", function (event) {
             leaving = false;
             stopTab();
+            // Back to this page from the history's cache, after Clio took the visitor away: the field works again
+            if (event.persisted && departing) {
+                departing = false;
+                delete state.arriving;
+                save();
+                updateSend();
+            }
         });
 
         render();

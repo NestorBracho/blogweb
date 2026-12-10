@@ -409,9 +409,11 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
 /*
  * Clio's owl (templates/lib/_clio_owl.html, static/js/clio-owl.js): her sprite, fixed on the left edge so it is
  * always in view and never near the launcher. Perch "low" is the bottom left, "high" the left under the header,
- * "widget" just above the launcher, once she moves into the chat. Both perches are set with top and left so the
- * flight between them is one transition, as long as the flight animation (0.6 s). Under the balloon (850), the
- * launcher and the panel (900). Pixel art at scale 1 on narrow screens, 2 from 1024px.
+ * "widget" just above the launcher, once she moves into the chat, "away" off the screen at the top right, where she
+ * flies with her lantern when Clio takes the visitor to another page and from where she arrives on the next one. The
+ * perches are set with top and left so the flight between them is one transition, as long as the flight animation
+ * (0.6 s). Under the balloon (850), the launcher and the panel (900). Pixel art at scale 1 on narrow screens, 2 from
+ * 1024px.
  */
 .clio-owl.clio-sprite {
     --scale: 1;
@@ -435,6 +437,11 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
 .clio-owl.clio-sprite[data-perch="widget"] {
     left: calc(100% - var(--owl-gap) - var(--cell-w) * var(--scale) * 1px);
     top: calc(100% - var(--owl-gap) - var(--owl-launcher) - var(--cell-h) * var(--scale) * 1px);
+}
+
+.clio-owl.clio-sprite[data-perch="away"] {
+    left: calc(100% + var(--owl-gap));
+    top: calc(0px - var(--owl-gap) - var(--cell-h) * var(--scale) * 1px);
 }
 
 .clio-owl.clio-sprite[hidden] {

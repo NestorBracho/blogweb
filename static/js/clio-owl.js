@@ -10,6 +10,11 @@
 //
 // The count lives in the page only: a reload starts over. With prefers-reduced-motion, read at each click, she does
 // not fly: she disappears and appears at the new place. A click never moves the focus, except one that opens the chat.
+//
+// When Clio takes the visitor to another page (the "clio:leaving" event of clio.js, FR74), she flies off with her
+// lantern ("vuelo-farol") to the perch "away", off the screen at the top right; on the next page, clio.arriving() tells
+// the owl to come in from there with it and land at that page's perch. With reduced motion she just disappears, and
+// appears at the next page's perch.
 (function () {
     "use strict";
 
@@ -31,14 +36,18 @@
         let flightTimer = null;
         let pendingLanding = null;
         let inWidget = false;
+        let gone = false;
 
         function sprite() {
             return owl.clioSprite || null;
         }
 
+        // Before her sprite sheet is in, the sprite starts with the animation named on her
         function play(name) {
             if (sprite()) {
                 sprite().play(name);
+            } else {
+                owl.dataset.animation = name;
             }
         }
 
@@ -46,9 +55,9 @@
             return reducedMotion.matches;
         }
 
-        // To another place: flying, or, with reduced motion, from one place to the other at once. landed runs once
-        // she is there.
-        function moveTo(perch, landed) {
+        // To another place: flying (with the animation flight, "vuelo" by default), or, with reduced motion, from one
+        // place to the other at once. landed runs once she is there.
+        function moveTo(perch, landed, flight) {
             // A balloon by her would stay behind
             window.clio.closeBalloon();
             owl.classList.toggle("clio-owl--still", still());
@@ -65,7 +74,7 @@
                 land();
                 return;
             }
-            play("vuelo");
+            play(flight || "vuelo");
             pendingLanding = land;
             flightTimer = window.setTimeout(land, FLIGHT_MS);
         }
@@ -112,6 +121,9 @@
         }
 
         owl.addEventListener("click", function () {
+            if (gone) {
+                return;
+            }
             if (inWidget) {
                 landNow();
                 window.clio.open();
@@ -142,6 +154,50 @@
             } else {
                 window.addEventListener("resize", measureHeader);
             }
+        }
+
+        // Off to the next page with Clio
+        document.addEventListener("clio:leaving", function () {
+            if (owl.hidden || gone) {
+                return;
+            }
+            gone = true;
+            window.clio.closeBalloon();
+            window.clearTimeout(flightTimer);
+            pendingLanding = null;
+            if (still()) {
+                owl.hidden = true;
+                return;
+            }
+            owl.classList.remove("clio-owl--still");
+            play("vuelo-farol");
+            owl.dataset.perch = "away";
+        });
+
+        // Back to this page from the history's cache: she is at her perch again
+        const pagePerch = owl.dataset.perch || "low";
+        window.addEventListener("pageshow", function (event) {
+            if (event.persisted && gone) {
+                gone = false;
+                inWidget = false;
+                clicks = 0;
+                owl.classList.add("clio-owl--still");
+                owl.dataset.perch = pagePerch;
+                owl.hidden = false;
+                play("posada");
+            }
+        });
+
+        // Arriving with Clio from another page: from "away" to this page's perch, with her lantern
+        if (window.clio.arriving() && !still()) {
+            owl.classList.remove("clio-owl--still");
+            owl.dataset.perch = "away";
+            play("vuelo-farol");
+            owl.hidden = false;
+            // Laid out at "away" first, so the change of perch is a flight
+            owl.getBoundingClientRect();
+            moveTo(pagePerch, null, "vuelo-farol");
+            return;
         }
 
         owl.hidden = false;

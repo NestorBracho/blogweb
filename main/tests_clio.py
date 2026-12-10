@@ -183,13 +183,14 @@ CORS = {
 CONVERSATION = '6f1c2b8e-3a5d-4e7f-9b0a-1c2d3e4f5a6b'
 
 
-def answer(text, reason='answered', sources=(), conversation_id=CONVERSATION, absence_line=None):
+def answer(text, reason='answered', sources=(), conversation_id=CONVERSATION, absence_line=None, navigation=None):
     return {
         'conversation_id': conversation_id,
         'answer': text,
         'reason': reason,
         'sources': list(sources),
         'absence_line': absence_line,
+        'navigation': navigation,
     }
 
 
@@ -1943,3 +1944,244 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.consent().get_by_role('button', name='No, thanks').click()
 
         self.assertIsNone(field.get_attribute('aria-describedby'))
+
+
+class ClioNavigationTests(ClioBrowserTestCase):
+    """FR74/NFR24/NFR25: Clio takes the visitor to another page of the site (static/js/clio.js, clio-owl.js)."""
+
+    # Every value the owl's perch and animation leave, on every page of the test, in order: each change's old value,
+    # since two changes in one task are only seen together, after both
+    WATCH_OWL = """
+        sessionStorage.setItem('owl-changes', sessionStorage.getItem('owl-changes') || '[]');
+        new MutationObserver(records => {
+            const changes = JSON.parse(sessionStorage.getItem('owl-changes'));
+            records.forEach(record => {
+                const owl = record.target;
+                if (owl.matches('[data-clio-owl]')) {
+                    changes.push([location.pathname, record.attributeName, record.oldValue]);
+                }
+            });
+            sessionStorage.setItem('owl-changes', JSON.stringify(changes));
+        }).observe(document, {
+            subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['data-perch', 'data-animation'],
+        });
+    """
+
+    def owl(self):
+        return self.page.locator('[data-clio-owl]')
+
+    def start_on_home(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate('clio.ready')
+        expect(self.owl()).to_be_visible()
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        self.open_chat()
+
+    def ask_to_go(self, navigation, text='Off we go.'):
+        body = answer(text)
+        if navigation is not None:
+            body['navigation'] = navigation
+        self.clio.reply(body)
+        self.ask('Take me there')
+
+    def assert_stays(self, path, answers=1):
+        """Clio's answer arrives and, well past the pause, the page is the same and the field works."""
+        self.wait_for_answer(answers)
+        self.page.wait_for_timeout(1300)
+        self.assertEqual(self.page.evaluate('location.pathname'), path)
+        expect(self.page.locator('.clio__input')).to_be_enabled()
+        self.assertIsNone(self.stored_arriving())
+
+    def stored_arriving(self):
+        """The page Clio was taking the visitor to, as kept with the chat; None once read."""
+        return self.page.evaluate("(JSON.parse(sessionStorage.getItem('clio')) || {}).arriving ?? null")
+
+    def owl_changes(self, path):
+        return [
+            change[1:]
+            for change in self.page.evaluate("JSON.parse(sessionStorage.getItem('owl-changes'))")
+            if change[0] == path
+        ]
+
+    def test_takes_the_visitor_to_the_page_asked(self):
+        cases = reverse_in('en', 'main:cases')
+        self.start_on_home()
+
+        self.ask_to_go({'path': cases}, 'To the cases.')
+
+        expect(self.page.locator('.clio__input')).to_be_disabled()
+        self.page.wait_for_url(self.live_server_url + cases)
+        # Still open, with what was said, and the focus left to the page
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        expect(self.page.locator('.clio__log')).to_contain_text('Take me there')
+        expect(self.page.locator('.clio__log')).to_contain_text('To the cases.')
+        expect(self.page.locator('.clio__input')).to_be_enabled()
+        expect(self.page.locator('.clio__input')).not_to_be_focused()
+        # The owl lands at this page's perch
+        expect(self.owl()).to_be_visible()
+        expect(self.owl()).to_have_attribute('data-perch', 'high')
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+
+        self.ask('And now?')
+        self.wait_for_answer(2)
+        self.assertEqual(self.clio.requests[1]['conversation_id'], CONVERSATION)
+        self.assertEqual(self.clio.requests[1]['page_path'], cases)
+
+    def test_a_null_navigation_moves_nothing(self):
+        self.start_on_home()
+        self.ask_to_go(None)
+
+        self.assert_stays(reverse_in('en', 'main:index'))
+
+    def test_an_answer_without_navigation_moves_nothing(self):
+        self.start_on_home()
+        body = answer('Old API.')
+        del body['navigation']
+        self.clio.reply(body)
+        self.ask('Take me there')
+
+        self.assert_stays(reverse_in('en', 'main:index'))
+
+    def test_an_address_of_this_site_goes_to_the_same_page_here(self):
+        self.start_on_home()
+
+        self.ask_to_go({'path': 'https://nestorbracho.com/en/blog/x/'})
+
+        self.page.wait_for_url(self.live_server_url + '/en/blog/x/')
+
+    def test_never_leaves_for_another_site_or_a_bad_path(self):
+        self.start_on_home()
+        bad = [
+            'https://evil.example/',
+            'javascript:alert(1)',
+            '//evil.example/en/',
+            'https://nestorbracho.com/admin/',
+            7,
+        ]
+        for count, path in enumerate(bad, 1):
+            with self.subTest(path=path):
+                self.clio.reply(answer(f'Answer {count}.', navigation={'path': path}))
+                self.ask('Take me there')
+                self.wait_for_answer(count)
+        self.clio.reply(answer('Answer 6.', navigation=reverse_in('en', 'main:cases')))
+        self.ask('Take me there')
+
+        self.assert_stays(reverse_in('en', 'main:index'), answers=6)
+
+    def test_only_an_answered_question_leaves(self):
+        self.start_on_home()
+
+        self.clio.reply(answer('Clio is off.', reason='disabled', navigation={'path': reverse_in('en', 'main:cases')}))
+        self.ask('Take me there')
+
+        self.wait_for_answer()
+        self.page.wait_for_timeout(1300)
+        self.assertEqual(self.page.evaluate('location.pathname'), reverse_in('en', 'main:index'))
+        self.assertIsNone(self.stored_arriving())
+
+    def test_the_page_already_open_moves_nothing(self):
+        self.start_on_home()
+
+        self.ask_to_go({'path': reverse_in('en', 'main:index')})
+
+        self.assert_stays(reverse_in('en', 'main:index'))
+
+    def test_never_leaves_on_a_refusal_or_an_error(self):
+        self.start_on_home()
+        refusal = answer('Too many.', navigation={'path': reverse_in('en', 'main:cases')})
+        self.clio.reply(refusal, status=429, headers={'Retry-After': '1'})
+        self.ask('Take me there')
+        expect(self.page.locator('.clio__message--notice')).to_have_count(1)
+        self.page.wait_for_timeout(1300)
+        self.clio.reply(refusal, status=502)
+        self.ask('Take me there')
+        expect(self.page.locator('.clio__message--error')).to_have_count(1)
+        self.page.wait_for_timeout(1300)
+
+        self.assertEqual(self.page.evaluate('location.pathname'), reverse_in('en', 'main:index'))
+
+    def test_with_reduced_motion_she_disappears_and_appears_at_the_next_perch(self):
+        self.new_page(color_scheme='dark', reduced_motion='reduce')
+        self.context.add_init_script(self.WATCH_OWL)
+        home = reverse_in('en', 'main:index')
+        cases = reverse_in('en', 'main:cases')
+        self.start_on_home()
+
+        self.ask_to_go({'path': cases})
+
+        expect(self.owl()).to_be_hidden()
+        self.page.wait_for_url(self.live_server_url + cases)
+        expect(self.owl()).to_be_visible()
+        expect(self.owl()).to_have_attribute('data-perch', 'high')
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        changes = self.owl_changes(home) + self.owl_changes(cases)
+        self.assertNotIn(['data-animation', 'vuelo-farol'], changes)
+        self.assertNotIn(['data-perch', 'away'], changes)
+        self.assertIsNone(self.stored_arriving())
+
+    def test_she_flies_off_with_her_lantern_and_arrives_with_it(self):
+        self.context.add_init_script(self.WATCH_OWL)
+        self.context.add_init_script(
+            "document.addEventListener('clio:leaving', event => sessionStorage.setItem('left-for', event.detail.path))"
+        )
+        home = reverse_in('en', 'main:index')
+        cases = reverse_in('en', 'main:cases')
+        self.start_on_home()
+
+        self.ask_to_go({'path': cases})
+
+        expect(self.owl()).to_have_attribute('data-animation', 'vuelo-farol')
+        expect(self.owl()).to_have_attribute('data-perch', 'away')
+        self.assertEqual(self.page.evaluate('location.pathname'), home)
+        self.assertEqual(self.page.evaluate("sessionStorage.getItem('left-for')"), cases)
+        self.page.wait_for_url(self.live_server_url + cases)
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        expect(self.owl()).to_have_attribute('data-perch', 'high')
+        # She came in from away with her lantern, and the page she was going to is no longer kept
+        changes = self.owl_changes(cases)
+        self.assertIn(['data-perch', 'away'], changes)
+        self.assertIn(['data-animation', 'vuelo-farol'], changes)
+        self.assertIsNone(self.stored_arriving())
+        # Her click cycle starts over: the first click asks Clio
+        self.page.locator('[data-clio-close]').click()
+        self.owl().click()
+        self.wait_for_answer(2)
+        self.assertEqual(self.clio.requests[1]['trigger'], 'owl-first-click')
+
+    def test_without_an_owl_the_page_still_changes(self):
+        self.visit('/en/no-such-page/')
+        self.page.evaluate('clio.ready')
+        self.open_chat()
+
+        self.ask_to_go({'path': reverse_in('en', 'main:cases')})
+
+        self.page.wait_for_url(self.live_server_url + reverse_in('en', 'main:cases'))
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+
+    def test_back_from_the_history_cache_the_page_works_again(self):
+        cases = reverse_in('en', 'main:cases')
+        asked = []
+
+        # A 204 answers the navigation without a new page, so this one stays, as one restored from the history's
+        # cache would
+        def no_content(route):
+            asked.append(route.request.url)
+            route.fulfill(status=204)
+
+        self.page.route(self.live_server_url + cases, no_content)
+        self.start_on_home()
+
+        self.ask_to_go({'path': cases})
+        expect(self.owl()).to_have_attribute('data-perch', 'away')
+        expect(self.page.locator('.clio__input')).to_be_disabled()
+        self.page.wait_for_timeout(1300)
+        self.assertEqual(asked, [self.live_server_url + cases])
+        self.page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))")
+
+        self.assertEqual(self.page.evaluate('location.pathname'), reverse_in('en', 'main:index'))
+        expect(self.page.locator('.clio__input')).to_be_enabled()
+        expect(self.owl()).to_be_visible()
+        expect(self.owl()).to_have_attribute('data-perch', 'low')
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        self.assertIsNone(self.stored_arriving())

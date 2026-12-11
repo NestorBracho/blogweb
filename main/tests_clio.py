@@ -3452,6 +3452,28 @@ class ClioMemoryTests(ClioBrowserTestCase):
             raise
         self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
 
+    def test_zz_temporary_ci_diagnosis_loop(self):  # TEMPORARY: CI diagnosis for 16.8
+        results = []
+        for attempt in range(12):
+            self.returning_with_no_room()
+            self.page.clock.run_for(5000)
+            self.page.evaluate(
+                "window.__rects = []; const owl = document.querySelector('[data-clio-owl]');"
+                'const original = owl.getBoundingClientRect.bind(owl);'
+                'owl.getBoundingClientRect = () => { const r = original(); '
+                'window.__rects.push([Math.round(r.left), Math.round(r.top), getComputedStyle(owl).transform]); '
+                'return r; };'
+            )
+            self.free_the_page_and_stop_scrolling()
+            self.page.wait_for_timeout(1500)
+            shown = self.said().count()
+            if shown:
+                results.append((attempt, 'ok', self.page.evaluate('window.__rects').__len__()))
+            else:
+                results.append((attempt, 'FAIL', self.page.evaluate('window.__rects'), self.page.evaluate(DEBUG_PLACE)))
+        for result in results:
+            print('DEBUG loop', result)
+
     def test_with_no_room_for_twenty_seconds_the_welcome_is_dropped_and_not_counted(self):
         self.returning_with_no_room()
 

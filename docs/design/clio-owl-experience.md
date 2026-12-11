@@ -1,8 +1,8 @@
 # Clio's owl: the experience
 
 Status: reviewed by Nestor, 11 Dec 2026 (his answers are the decisions of section 14) · story 16.4 (FR84) · built
-by stories 16.5 and 16.6: sections 4 to 8, 9.1, 10, 11.3 (with the stand-ins until the new sprites exist), 12 and 13;
-the whisper (9.2) is story 16.8
+by stories 16.5, 16.6 and 16.8: sections 4 to 8, 9, 10, 11.3 (with the stand-ins until the new sprites exist), 12
+and 13
 
 This document specifies how the owl behaves before any of it is built. Stories 16.5 (the owl and the chat are one
 character), 16.6 (the owl reacts to the visitor) and 16.8 (one earned intervention per visit) build from it; where
@@ -669,3 +669,29 @@ As built in 16.6:
   scroll) tilts her once the minute is over.
 - The fallbacks of section 11.3 are `FALLBACKS` in `static/js/clio-owl.js`; with reduced motion `curiosa` shows the
   `ladeada` frame. `clio-sprite.js` exposes the sheet's `animations` and `frames` and announces `clio-sprite:ready`.
+
+As built in 16.8:
+
+- The whisper's lines are the catalog's `case-read-whisper-1`, `-2` and `-3` (catalog v8), and a click on its words
+  sends the trigger turn `case-read-whisper`. Each whisper picks one at random among those the catalog has in the
+  page's language. Without the lines, or without the trigger (Clio refuses a trigger it does not know), there is no
+  whisper.
+- The end of a case: on a case page, the bottom of the last `.case-block` above the reading line (the sliding line of
+  16.6), at a scroll stop; on a page of case cards (the home, and the cases list), a card's bottom inside the view and
+  above the reading line. A card passed while scrolling, then left above the view, does not count.
+- "Before the visitor has scrolled" (a first visit): a scroll counts once the visitor's own wheel, touch, key or
+  pointer came first on that page, so the browser restoring the scroll or a link to a fragment does not. On a visit
+  "Remember me" counts again, any scroll stop counts.
+- The 1.2 s run from the scroll stop. The stop that reaches the case's end may also start her flight to the section
+  beside it: she lands within the 1.2 s, and the whisper needs her landed then. Any scroll before it cancels it; the
+  next stop decides again. With no room, nothing shows and nothing counts, and the next stop at the end of a case tries
+  again.
+- It is a balloon of `clio.js` with a 6 s life (`TIMINGS.whisperMs`) and a line look (`.clio-balloon--line`): the
+  balloon's border and accent bar, Roboto Mono 13 px, the `> ` prompt in CSS (silent for screen readers), a 160 ms
+  fade that reduced motion removes. Its words are a button (so the keyboard can open the chat too), described "Opens
+  the chat with Clio" / "Abre el chat con Clio"; the × is the balloons' "Close". It wraps when the line is longer than
+  its width, and where the margin is narrow it reaches over the page as the welcome does, where section 6 allows (in
+  the view's bottom quarter that can be over a heading).
+- While it shows she is in `mira-derecha` (above looking and tilting, below thinking, like the welcome), and back to
+  `posada` when it goes; a flight or a duck closes it, as it does the welcome. Shown, it marks `clio-spoke`, and its id
+  travels with the next request like any phrase she said.

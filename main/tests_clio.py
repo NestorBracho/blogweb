@@ -1722,69 +1722,6 @@ class ClioTheOwlTests(ClioBrowserTestCase):
         self.assertEqual(self.page.locator('[data-clio-owl]').count(), 0)
 
 
-# TEMPORARY: CI diagnosis for 16.8
-DEBUG_OWL = """() => {
-    const owl = document.querySelector('[data-clio-owl]');
-    const r = owl.getBoundingClientRect();
-    const under = (x, y) => document.elementsFromPoint(x, y)
-        .filter(e => !e.closest('[data-clio], [data-clio-owl], [data-clio-owl-tooltip]'))
-        .slice(0, 2).map(e => e.tagName + '.' + e.className + '#' + e.id).join(' > ');
-    return {
-        perch: owl.dataset.perch, mode: owl.dataset.mode, scale: owl.dataset.scale, anim: owl.dataset.animation,
-        ducked: owl.hasAttribute('data-ducked'), hidden: owl.hidden, y: owl.style.getPropertyValue('--owl-y'),
-        rect: [r.left, r.top, r.width, r.height], transform: getComputedStyle(owl).transform,
-        vw: document.documentElement.clientWidth, vh: innerHeight, scrollY: scrollY,
-        balloons: document.querySelectorAll('.clio-balloon').length, spoke: sessionStorage.getItem('clio-spoke'),
-        shown: sessionStorage.getItem('clio-balloons'), visit: sessionStorage.getItem('clio-visit'),
-        memory: localStorage.getItem('clio-memory'), now: new Date().toISOString(),
-        underOwl: under(r.left + 20, r.top + 20), aboveOwl: under(r.left + 20, r.top - 30),
-        belowOwl: under(r.left + 20, r.bottom + 20), cover: !!document.getElementById('cover'),
-    };
-}"""
-
-
-DEBUG_PLACE = """() => {
-    const clickable = 'a[href], button, input, select, textarea, summary, label, [role=button], [role=link], '
-        + '[role=tab], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"]), '
-        + '[data-clio-avoid]';
-    const text = 'p, li, h1, h2, h3, h4, h5, h6, dt, dd, blockquote, pre, figcaption, td, th';
-    const owl = document.querySelector('[data-clio-owl]').getBoundingClientRect();
-    const container = document.querySelector('main .container') || document.querySelector('.container');
-    const left = container.getBoundingClientRect().left + parseFloat(getComputedStyle(container).paddingLeft);
-    const sizes = [];
-    const result = clio.welcome(element => {
-        for (const width of [320, left - 32]) {
-            element.style.position = 'fixed';
-            element.style.maxWidth = width + 'px';
-            sizes.push([width, element.offsetWidth, element.offsetHeight]);
-        }
-        return false;
-    });
-    const blocked = (box) => {
-        const hits = [];
-        for (let y = box.top + 4; y < box.bottom; y += 8) {
-            for (let x = box.left + 4; x < box.right; x += 8) {
-                const first = document.elementsFromPoint(x, y)
-                    .find(e => !e.closest('[data-clio], [data-clio-owl], [data-clio-owl-tooltip]'));
-                if (!first) continue;
-                const c = first.closest(clickable);
-                const t = y >= innerHeight * 0.25 && y <= innerHeight * 0.75 ? first.closest(text) : null;
-                if (c) hits.push('C:' + c.tagName + '.' + c.className);
-                else if (t) hits.push('T?' + t.tagName + '.' + t.className);
-            }
-        }
-        return [...new Set(hits)].slice(0, 6);
-    };
-    const feet = owl.top + 41 * 2;
-    const out = {result, sizes, contentLeft: left, owl: [owl.left, owl.top, owl.width, owl.height]};
-    for (const [w, ow, oh] of sizes) {
-        out['above' + w] = blocked({left: owl.left, top: owl.top - 8 - oh, right: owl.left + ow, bottom: owl.top - 8});
-        out['below' + w] = blocked({left: owl.left, top: feet + 8, right: owl.left + ow, bottom: feet + 8 + oh});
-    }
-    return out;
-}"""
-
-
 def overlap(a, b):
     """Whether two Playwright boxes intersect."""
     return (
@@ -3434,23 +3371,23 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.returning_with_no_room()
 
         self.page.clock.run_for(5000)
-        logs = []
-        self.page.on('console', lambda message: logs.append(message.text))
-        self.page.on('pageerror', lambda error: logs.append(f'pageerror {error}'))
-        before = self.page.evaluate(DEBUG_OWL)
         self.free_the_page_and_stop_scrolling()
-        try:
-            expect(self.said()).to_have_text('Visit 3.')
-        except AssertionError:  # TEMPORARY: CI diagnosis for 16.8
-            print('DEBUG before', before)
-            print('DEBUG after', self.page.evaluate(DEBUG_OWL))
-            print('DEBUG logs', logs)
-            print('DEBUG place', self.page.evaluate(DEBUG_PLACE))
-            self.page.evaluate("window.dispatchEvent(new Event('scrollend'))")
-            self.page.wait_for_timeout(1000)
-            print('DEBUG second stop', self.page.locator('.clio-balloon__text').count())
-            raise
+
+        expect(self.said()).to_have_text('Visit 3.')
         self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
+
+    def test_the_welcome_is_placed_where_she_sits_while_she_still_slides_back_from_a_duck(self):
+        self.returning_with_no_room()
+        # Fully out of the view, then a slow way back, so the welcome comes while she is still off the left edge
+        self.page.add_style_tag(content='[data-clio-owl] { transition: none !important; }')
+        self.page.clock.run_for(5000)
+        self.assertLess(self.page.evaluate("document.querySelector('[data-clio-owl]').getBoundingClientRect().left"), 0)
+        self.page.add_style_tag(content='[data-clio-owl] { transition: transform 60s linear !important; }')
+        self.free_the_page_and_stop_scrolling()
+
+        expect(self.said()).to_have_text('Visit 3.')
+        balloon = self.page.locator('.clio-balloon').bounding_box()
+        self.assertEqual(round(balloon['x']), 16)
 
     def test_with_no_room_for_twenty_seconds_the_welcome_is_dropped_and_not_counted(self):
         self.returning_with_no_room()

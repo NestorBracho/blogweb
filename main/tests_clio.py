@@ -475,6 +475,7 @@ class ClioInTheBrowserTests(ClioBrowserTestCase):
                     'conversation_id': None,
                     'page_path': '/en/cases/this-site/',
                     'page_title': 'This site',
+                    'memory': 'off',
                 }
             ],
         )
@@ -1443,6 +1444,7 @@ class ClioTheOwlTests(ClioBrowserTestCase):
                     'conversation_id': None,
                     'page_path': '/en/cv/',
                     'page_title': 'Nestor Bracho',
+                    'memory': 'off',
                 }
             ],
         )
@@ -2393,10 +2395,12 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.assertEqual(
             self.memory(), {'conversationId': '11111111-2222-3333-4444-555555555555', 'visits': 1, 'last': iso(NOW)}
         )
-        # The request is as it always was
+        # The request is as it always was, and says memory is on
         self.assertEqual(
-            set(self.clio.requests[1]), {'message', 'page_language', 'conversation_id', 'page_path', 'page_title'}
+            set(self.clio.requests[1]),
+            {'message', 'page_language', 'conversation_id', 'page_path', 'page_title', 'memory'},
         )
+        self.assertEqual(self.clio.requests[1]['memory'], 'on')
 
         # Still checked on the next page, which is the same visit
         self.visit(reverse_in('en', 'main:cv'))
@@ -2820,6 +2824,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
                     'conversation_id': CONVERSATION,
                     'page_path': '/en/cv/',
                     'page_title': 'Nestor Bracho',
+                    'memory': 'on',
                     'events': self.clio.requests[0]['events'],
                 }
             ],
@@ -2874,7 +2879,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.wait_for_answer()
         self.assertIsNone(self.clio.requests[1]['conversation_id'])
 
-    def test_forgotten_drops_the_id_and_starts_the_count_over(self):
+    def test_forgotten_turns_memory_off(self):
         for status, reason in [(200, 'answered'), (429, 'rate_limited')]:
             with self.subTest(status=status):
                 # A browser and a stand-in of its own for each case, so no reply is left over from the other
@@ -2889,7 +2894,9 @@ class ClioMemoryTests(ClioBrowserTestCase):
                 self.ask('Forget me')
                 expect(self.last_answer()).to_have_text('Forgotten.')
 
-                self.assertEqual(self.memory(), {'conversationId': None, 'visits': 1, 'last': iso(NOW)})
+                # FR83: the record goes, counter and date with it
+                self.assertIsNone(self.memory())
+                self.assertEqual(self.clio_keys(), [])
                 self.assertIsNone(self.session()['conversationId'])
 
     def test_an_answered_turn_moves_last_and_a_failed_one_does_not(self):
@@ -3036,6 +3043,321 @@ class ClioMemoryTests(ClioBrowserTestCase):
 
         self.assertEqual(self.clio.requests[0]['conversation_id'], CONVERSATION)
         self.assertEqual(self.memory(), {'conversationId': None, 'visits': 2, 'last': iso(NOW)})
+
+
+class ClioMemoryOfferTests(ClioBrowserTestCase):
+    """Story 16.3: each request says where memory stands, and Clio's offer to remember carries a button (clio.js)."""
+
+    def offer_answer(self, text='I could remember you, if you like.', offer=True):
+        return {**answer(text), 'memory_offer': offer}
+
+    def offer(self):
+        return self.page.locator('.clio__offer')
+
+    def accept(self):
+        return self.offer().get_by_role('button', name='Remember me in this browser')
+
+    def decline(self):
+        return self.offer().get_by_role('button', name='No, thanks')
+
+    def remember_me(self):
+        return self.page.get_by_role('checkbox', name='Remember me in this browser')
+
+    def clio_keys(self):
+        return self.page.evaluate('Object.keys(localStorage).filter(key => key.startsWith("clio"))')
+
+    def declined(self):
+        return self.page.evaluate('sessionStorage.getItem("clio-memory-declined")')
+
+    def input(self):
+        return self.page.locator('.clio__input')
+
+    def asked(self, question, count):
+        """Asks, waits for the count-th answer and returns what the request said about memory."""
+        self.ask(question)
+        self.wait_for_answer(count)
+        return self.clio.requests[-1].get('memory', 'absent')
+
+    def offered(self):
+        """On the home page with the chat open, Clio's first answer carries the offer."""
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.clio.reply(self.offer_answer())
+        self.ask('Hi')
+        self.wait_for_answer()
+        expect(self.offer()).to_have_count(1)
+
+    def test_each_request_says_where_memory_stands(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.assertEqual(self.asked('Hi', 1), 'off')
+
+        self.open_menu()
+        self.remember_me().check()
+        self.assertEqual(self.asked('Again', 2), 'on')
+
+        self.open_menu()
+        self.remember_me().uncheck()
+        self.assertEqual(self.asked('Once more', 3), 'off')
+
+    def test_the_button_only_comes_with_memory_offer(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.clio.reply(self.offer_answer(offer=False))
+        self.ask('Again')
+        self.wait_for_answer(2)
+        self.clio.reply(self.offer_answer(offer='yes'))
+        self.ask('And again')
+        self.wait_for_answer(3)
+        expect(self.offer()).to_have_count(0)
+
+        self.clio.reply(self.offer_answer())
+        self.ask('One more')
+        self.wait_for_answer(4)
+        # Under that answer, and only there
+        expect(self.last_answer().locator('.clio__offer')).to_have_count(1)
+        expect(self.offer()).to_have_count(1)
+        expect(self.accept()).to_be_visible()
+        expect(self.decline()).to_have_text('×')
+
+        # A refusal or an error never offers
+        self.clio.reply({**self.offer_answer('Slow down.', offer=True), 'reason': 'rate_limited'}, status=429)
+        self.ask('Fast')
+        expect(self.last_answer()).to_have_text('Slow down.')
+        expect(self.last_answer().locator('.clio__offer')).to_have_count(0)
+        expect(self.offer()).to_have_count(1)
+
+    def test_accepting_turns_memory_on_and_checks_the_box(self):
+        self.offered()
+        self.assertEqual(self.clio_keys(), [])
+
+        self.accept().click()
+
+        expect(self.offer()).to_have_count(0)
+        expect(self.input()).to_be_focused()
+        self.assertEqual(self.clio_keys(), ['clio-memory'])
+        self.assertEqual(self.page.evaluate('JSON.parse(localStorage.getItem("clio-memory"))')['visits'], 1)
+        self.open_menu()
+        expect(self.remember_me()).to_be_checked()
+        self.assertEqual(self.asked('Again', 2), 'on')
+        # Gone for good: not back on the next page
+        self.visit(reverse_in('en', 'main:cv'))
+        expect(self.page.locator('.clio__message--clio:not(.clio__message--welcome)')).to_have_count(2)
+        expect(self.offer()).to_have_count(0)
+
+    def test_declining_lasts_for_the_tab_and_keeps_nothing_local(self):
+        self.offered()
+
+        self.decline().click()
+
+        expect(self.offer()).to_have_count(0)
+        expect(self.input()).to_be_focused()
+        self.assertEqual(self.clio_keys(), [])
+        self.assertIsNotNone(self.declined())
+        self.assertEqual(self.asked('Again', 2), 'declined')
+        # An offer while declined has no button
+        self.clio.reply(self.offer_answer())
+        self.assertEqual(self.asked('And again', 3), 'declined')
+        expect(self.offer()).to_have_count(0)
+
+        self.visit(reverse_in('en', 'main:cv'))
+        self.open_chat()
+        self.assertEqual(self.asked('On another page', 4), 'declined')
+        self.assertEqual(self.clio_keys(), [])
+
+    def test_the_offer_works_from_the_keyboard(self):
+        for key, control, expected in [('Enter', 'decline', 'declined'), (' ', 'accept', 'on')]:
+            with self.subTest(key=key, control=control):
+                self.clio = FakeClio()
+                self.new_page(color_scheme='dark')
+                self.offered()
+                self.input().focus()
+
+                # The × is the log's last control, right before the field; the button just before it
+                self.page.keyboard.press('Shift+Tab')
+                if control == 'accept':
+                    self.page.keyboard.press('Shift+Tab')
+                focused = self.accept() if control == 'accept' else self.decline()
+                expect(focused).to_be_focused()
+                self.assertTrue(focused.evaluate('element => element.matches(":focus-visible")'))
+                self.assertEqual(focused.evaluate('element => getComputedStyle(element).outlineStyle'), 'solid')
+
+                self.page.keyboard.press(key)
+
+                expect(self.offer()).to_have_count(0)
+                expect(self.input()).to_be_focused()
+                self.assertEqual(self.asked('Again', 2), expected)
+
+    def test_without_a_click_nothing_is_kept_and_the_offer_waits(self):
+        self.offered()
+
+        # On another page of the tab, still under that answer
+        self.visit(reverse_in('en', 'main:cv'))
+        self.open_chat()
+        expect(self.last_answer().locator('.clio__offer')).to_have_count(1)
+        self.assertEqual(self.clio_keys(), [])
+        self.assertIsNone(self.declined())
+        self.assertEqual(self.asked('Again', 2), 'off')
+        expect(self.offer()).to_have_count(1)
+
+    def test_the_box_overrides_a_no_and_removes_the_offer(self):
+        self.offered()
+        # Checking the box instead: the offer goes
+        self.open_menu()
+        self.remember_me().check()
+        expect(self.offer()).to_have_count(0)
+        # The menu stays open
+        self.remember_me().uncheck()
+
+        self.clio.reply(self.offer_answer())
+        self.ask('Again')
+        self.wait_for_answer(2)
+        self.decline().click()
+        self.assertEqual(self.asked('Declined', 3), 'declined')
+
+        self.open_menu()
+        self.remember_me().check()
+        self.assertEqual(self.asked('Checked', 4), 'on')
+        self.open_menu()
+        self.remember_me().uncheck()
+        self.assertIsNone(self.declined())
+        self.assertEqual(self.asked('Unchecked', 5), 'off')
+
+    def test_forgotten_turns_memory_off(self):
+        for start in ['on', 'declined']:
+            with self.subTest(start=start):
+                self.clio = FakeClio()
+                self.new_page(color_scheme='dark')
+                self.offered()
+                if start == 'on':
+                    self.accept().click()
+                else:
+                    self.decline().click()
+                self.assertEqual(self.asked('Before', 2), start)
+
+                self.clio.reply({**answer('Forgotten.'), 'forgotten': True})
+                self.ask('Forget me')
+                self.wait_for_answer(3)
+
+                self.assertEqual(self.clio_keys(), [])
+                self.assertIsNone(self.declined())
+                self.assertEqual(self.asked('After', 4), 'off')
+
+    def test_no_offer_while_memory_is_on(self):
+        self.offered()
+        self.accept().click()
+
+        self.clio.reply(self.offer_answer())
+        self.assertEqual(self.asked('Again', 2), 'on')
+        expect(self.offer()).to_have_count(0)
+
+    def test_no_offer_with_forgotten(self):
+        self.offered()
+        self.accept().click()
+
+        self.clio.reply({**self.offer_answer('Forgotten.'), 'forgotten': True})
+        self.ask('Forget me')
+        self.wait_for_answer(2)
+
+        expect(self.offer()).to_have_count(0)
+        self.assertEqual(self.clio_keys(), [])
+
+    def test_a_new_offer_replaces_the_one_pending(self):
+        self.offered()
+
+        self.clio.reply(self.offer_answer('Still happy to remember you.'))
+        self.ask('Again')
+        self.wait_for_answer(2)
+
+        expect(self.offer()).to_have_count(1)
+        expect(self.last_answer().locator('.clio__offer')).to_have_count(1)
+        # Not back on the next page either
+        self.visit(reverse_in('en', 'main:cv'))
+        expect(self.offer()).to_have_count(1)
+        expect(self.last_answer().locator('.clio__offer')).to_have_count(1)
+
+    def write_record_behind_the_page(self):
+        """Another tab checks "Remember me": a valid record appears without this page knowing."""
+        self.page.evaluate(
+            """localStorage.setItem("clio-memory", JSON.stringify(
+                {conversationId: null, visits: 1, last: new Date().toISOString()}
+            ))"""
+        )
+
+    def test_a_record_from_elsewhere_removes_the_offer(self):
+        for where in ['menu', 'next page']:
+            with self.subTest(where=where):
+                self.clio = FakeClio()
+                self.new_page(color_scheme='dark')
+                self.offered()
+                self.write_record_behind_the_page()
+
+                if where == 'menu':
+                    # Opening the menu, without touching the box
+                    self.open_menu()
+                    expect(self.remember_me()).to_be_checked()
+                else:
+                    self.visit(reverse_in('en', 'main:cv'))
+                    expect(self.page.locator('[data-clio]')).to_have_attribute('data-started', '')
+                    expect(self.last_answer()).to_have_text('I could remember you, if you like.')
+
+                expect(self.offer()).to_have_count(0)
+
+    def test_an_accept_the_browser_refuses_to_keep_leaves_the_box_unchecked(self):
+        self.page.add_init_script(
+            """
+            const setItem = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) {
+                if (this === window.localStorage) {
+                    throw new Error("quota");
+                }
+                return setItem.call(this, key, value);
+            };
+            """
+        )
+        self.offered()
+
+        self.accept().click()
+
+        expect(self.offer()).to_have_count(0)
+        self.assertEqual(self.clio_keys(), [])
+        self.open_menu()
+        expect(self.remember_me()).not_to_be_checked()
+        self.assertEqual(self.asked('Again', 2), 'off')
+
+    def test_the_offer_speaks_the_language_of_the_page(self):
+        self.visit(reverse_in('es', 'main:index'))
+        self.open_chat()
+        self.clio.reply(self.offer_answer('Puedo recordarte.'))
+        self.ask('Hola')
+        self.wait_for_answer()
+
+        expect(self.offer().get_by_role('button', name='Recuérdame en este navegador')).to_be_visible()
+        expect(self.offer().get_by_role('button', name='No, gracias')).to_have_text('×')
+
+    def test_without_storage_the_field_is_left_out_and_nothing_is_offered(self):
+        self.page.add_init_script(
+            """
+            const getItem = Storage.prototype.getItem;
+            Storage.prototype.getItem = function (key) {
+                if (this === window.localStorage) {
+                    throw new Error("denied");
+                }
+                return getItem.call(this, key);
+            };
+            """
+        )
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        self.open_menu()
+        expect(self.remember_me()).to_have_count(0)
+        self.page.keyboard.press('Escape')
+
+        self.clio.reply(self.offer_answer())
+        self.assertEqual(self.asked('Hi', 1), 'absent')
+        expect(self.offer()).to_have_count(0)
 
 
 class ClioNavigationTests(ClioBrowserTestCase):

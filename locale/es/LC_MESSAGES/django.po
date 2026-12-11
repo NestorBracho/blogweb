@@ -1613,6 +1613,10 @@ msgstr "Nueva conversación"
 msgid "Remember me in this browser"
 msgstr "Recuérdame en este navegador"
 
+#: templates/lib/_clio.html:28
+msgid "No, thanks"
+msgstr "No, gracias"
+
 #: templates/lib/_clio.html:46
 msgid ""
 "Keeps only the conversation id, a visit counter and the date of your last "

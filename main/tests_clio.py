@@ -2690,25 +2690,28 @@ class ClioReactsTests(ClioBrowserTestCase):
 
     def test_on_a_phone_she_ducks_by_the_footer(self):
         # At any page height (fonts change it): a footer link that really comes under her §6 box, scrolled as far as
-        # the page goes
+        # the page goes. Her box is her perch's: offsetLeft and offsetTop ignore the duck's transform (with other fonts
+        # the hero's links can be under her corner at the top of the page, and she starts ducked). The link's middle
+        # goes to the box's middle, and it must overlap the box by 8 px both ways, so the owl's 8 px sampling meets it.
         under_her = """() => {
             const owl = document.querySelector('[data-clio-owl]');
-            const rect = owl.getBoundingClientRect();
             const scale = Number(owl.dataset.scale);
-            const box = {left: rect.left - 8, top: rect.top - 8, right: rect.right + 8,
-                bottom: rect.top + 41 * scale + 8};
+            const box = {left: owl.offsetLeft - 8, top: owl.offsetTop - 8, right: owl.offsetLeft + 48 * scale + 8,
+                bottom: owl.offsetTop + 41 * scale + 8};
+            const middle = (box.top + box.bottom) / 2;
             const most = document.documentElement.scrollHeight - innerHeight;
             for (const link of document.querySelectorAll('.site-footer a[href]')) {
-                const top = link.getBoundingClientRect().top + scrollY;
-                window.scrollTo(0, Math.min(most, Math.max(0, top - box.top - 10)));
+                const rect = link.getBoundingClientRect();
+                window.scrollTo(0, Math.min(most, Math.max(0, rect.top + rect.height / 2 + scrollY - middle)));
                 const at = link.getBoundingClientRect();
-                if (at.left < box.right && at.right > box.left && at.top < box.bottom && at.bottom > box.top) {
+                if (Math.min(at.right, box.right) - Math.max(at.left, box.left) >= 8
+                    && Math.min(at.bottom, box.bottom) - Math.max(at.top, box.top) >= 8) {
                     return true;
                 }
             }
             return false;
         }"""
-        for height in [812, 700]:
+        for height in [812, 700, 640]:
             with self.subTest(height=height):
                 self.at_width(375, height)
                 self.visit_and_wait(reverse_in('en', 'main:index'))

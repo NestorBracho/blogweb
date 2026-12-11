@@ -305,8 +305,10 @@ class HomeTests(TestCase):
     def test_leads_to_the_cv_and_the_contact_form(self):
         response = self.client.get(reverse('main:index'))
 
-        # The hero's buttons, and again in the contact section
-        self.assertContains(response, f'<a class="button button--primary" href="{reverse("main:contact")}">', count=2)
+        # The hero's buttons, the first the page's main call to action, and again in the contact section
+        contact = reverse('main:contact')
+        self.assertContains(response, f'<a class="button button--primary" href="{contact}" data-main-cta>', count=1)
+        self.assertContains(response, f'<a class="button button--primary" href="{contact}">', count=1)
         self.assertContains(response, f'<a class="button" href="{reverse("main:cv")}">', count=2)
 
     def test_how_i_work_links_to_the_crm_case(self):
@@ -1107,13 +1109,43 @@ class ClioWidgetTests(TestCase):
                 self.assertContains(response, f'<script src="{static("js/clio.js")}" defer></script>', html=True)
                 self.assertContains(response, f'href="{static("css/clio.css")}"')
 
-    def test_hides_the_launcher_until_the_script_shows_it(self):
+    def test_hides_the_owl_until_the_script_shows_it(self):
         response = self.client.get(reverse('main:index'))
 
-        # Without JavaScript there is nothing to talk to Clio with, so nothing of it shows
-        self.assertContains(response, 'aria-controls="clio-panel" hidden')
+        # Without JavaScript there is nothing to talk to Clio with, so nothing of it shows; the owl is the only way in
+        # (FR85): there is no launcher
+        self.assertNotContains(response, 'clio__launcher')
+        self.assertContains(
+            response,
+            'aria-keyshortcuts="/"\n        aria-controls="clio-panel" aria-expanded="false" '
+            'aria-describedby="clio-owl-tooltip" hidden>',
+        )
+        self.assertContains(response, 'id="clio-owl-tooltip" role="tooltip" data-clio-owl-tooltip hidden>')
         self.assertContains(response, 'id="clio-panel" role="dialog" aria-labelledby="clio-title"')
         self.assertContains(response, 'aria-describedby="clio-disclosure" hidden>')
+
+    @override_settings(NEWSLETTER_ENABLED=True, OWNER_CV_PDF_URLS={'en': '/media/cv/cv-en.pdf', 'es': ''})
+    def test_marks_one_main_call_to_action_where_a_page_has_one(self):
+        # docs/design/clio-owl-experience.md §8: the panel never covers it
+        for page, text in [
+            (reverse_in('en', 'main:index'), 'Let’s work together'),
+            (reverse_in('en', 'main:case-detail', slug='this-site'), 'Write to me'),
+            (reverse_in('en', 'main:cases'), 'Write to me'),
+            (reverse_in('en', 'main:how-i-work'), 'Write to me'),
+            (reverse_in('en', 'main:service-detail', slug=services.SERVICES[0].slug), 'Write to me'),
+            (reverse_in('en', 'main:cv'), 'Download PDF'),
+            (reverse_in('en', 'main:contact'), 'Send Now'),
+            (reverse_in('en', 'blog:post-list'), 'Join Now'),
+        ]:
+            with self.subTest(page=page):
+                content = self.client.get(page).content.decode()
+
+                self.assertEqual(content.count('data-main-cta'), 1)
+                self.assertRegex(content, r'data-main-cta[^<]*' + re.escape(text))
+
+        self.assertNotContains(self.client.get(reverse_in('en', 'main:about')), 'data-main-cta')
+        response = self.client.get('/en/no-such-page/')
+        self.assertContains(response, 'data-main-cta>Back to homepage', status_code=404)
 
     def test_opens_onto_the_conversation_with_the_ai_disclosure_in_its_head(self):
         # FR78-FR80: no question and no notice around the conversation; the head says she is an AI
@@ -1133,7 +1165,7 @@ class ClioWidgetTests(TestCase):
                 self.assertContains(response, f'aria-controls="clio-menu" aria-label="{options}"')
 
     def test_speaks_the_page_language_and_links_its_contact_form_and_privacy_policy(self):
-        for language, ask, contact in [('en', 'Ask Clio', 'contact form'), ('es', 'Pregúntale a Clío', 'formulario')]:
+        for language, ask, contact in [('en', 'press /', 'contact form'), ('es', 'pulsa /', 'formulario')]:
             with self.subTest(language=language):
                 response = self.client.get(reverse_in(language, 'main:index'))
 
@@ -2013,7 +2045,10 @@ class CaseDetailTests(TestCase):
         response = self.get_case('es')
 
         self.assertContains(response, '¿Tienes un problema parecido? Hablemos.')
-        self.assertContains(response, f'<a class="button button--primary" href="{reverse_in("es", "main:contact")}">')
+        # "Write to me" is the case's main call to action, which Clio's panel never covers
+        self.assertContains(
+            response, f'<a class="button button--primary" href="{reverse_in("es", "main:contact")}" data-main-cta>'
+        )
         self.assertContains(response, f'<a class="button" href="{reverse_in("es", "main:cv")}">')
 
     def test_a_published_case_carries_no_development_mark(self):
@@ -2757,7 +2792,10 @@ class ServicePagesProofTests(TestCase):
                 response = self.client.get(new_page_url('es', name, kwargs))
                 main = response.content.decode().split('<footer', 1)[0]
 
-                self.assertEqual(inner_html(response, 'section section--alt cta'), home)
+                # The same block, whose "Write to me" is the page's main call to action, as the hero's is on the home
+                block = inner_html(response, 'section section--alt cta')
+                self.assertEqual(block.replace(' data-main-cta', ''), home)
+                self.assertIn(' data-main-cta>', block)
                 self.assertIn('¿Tienes un proyecto o una vacante? Hablemos.', main)
                 # Nothing after it
                 self.assertNotIn('<section', main.split('id="contact"', 1)[1])
@@ -2976,7 +3014,8 @@ class CasesIndexPageTests(TestCase):
         response = self.client.get(reverse_in('es', 'main:cases'))
         main = response.content.decode().split('<footer', 1)[0]
 
-        self.assertEqual(inner_html(response, 'section section--alt cta'), home)
+        # The same block, whose "Write to me" is the page's main call to action, as the hero's is on the home
+        self.assertEqual(inner_html(response, 'section section--alt cta').replace(' data-main-cta', ''), home)
         self.assertNotIn('<section', main.split('id="contact"', 1)[1])
 
     @mock.patch('main.cases.CASES', [make_case('published-case'), make_case('drafted-case', published=False)])

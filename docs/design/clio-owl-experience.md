@@ -1,6 +1,7 @@
 # Clio's owl: the experience
 
-Status: draft for Nestor's review · 11 Dec 2026 · story 16.4 (FR84)
+Status: reviewed by Nestor, 11 Dec 2026 (his answers are the decisions of section 14) · story 16.4 (FR84) · built
+by story 16.5 for sections 4 (without following sections), 6 to 10 (without sleep), 12 and 13
 
 This document specifies how the owl behaves before any of it is built. Stories 16.5 (the owl and the chat are one
 character), 16.6 (the owl reacts to the visitor) and 16.8 (one earned intervention per visit) build from it; where
@@ -30,7 +31,7 @@ Sources: `portfolio-assistant/docs/epics-clio-on-the-page.md` (16.4 to 16.8), `p
 11. [New sprites](#11-new-sprites)
 12. [What the chat tells the owl](#12-what-the-chat-tells-the-owl)
 13. [How 16.5, 16.6 and 16.8 check it](#13-how-165-166-and-168-check-it)
-14. [Questions for Nestor](#14-questions-for-nestor)
+14. [Decisions (Nestor, 11 Dec 2026)](#14-decisions-nestor-11-dec-2026)
 
 ## 1. Principles, as they apply to the owl
 
@@ -94,8 +95,8 @@ content_left = max(0, (W − 1200) / 2) + 32        (20 instead of 32 when W ≤
 
 **Correction to the brief.** The brief read "blog posts are 760 px and leave room". They do, but on the **right**: the
 prose column is left-aligned inside the 1200 px container, so a post's left margin is exactly the home page's. The
-760 px column leaves a right gutter of `content_width − 760` (376 px from W ≥ 1264); the CV leaves 336 px. Section 14
-asks whether to use it.
+760 px column leaves a right gutter of `content_width − 760` (376 px from W ≥ 1264); the CV leaves 336 px. It is not
+used (section 14).
 
 ### 3.2 What the owl needs
 
@@ -514,7 +515,7 @@ script (`clio48_<pose>.py`) that writes the PNG and its ×6 preview, and a line 
 | 6 | `mira-izquierda-b` | 4, mirrored | `np.fliplr` of 4 |
 | 7 | `entornados` | Eyes half closed: the upper lid down to the pupil | `posada` |
 | 8 | `dormida-a` | Eyes closed (a 1 px curved line), head sunk 1 px into the shoulders, feathers a little fluffed | `ahuecada` |
-| 9 | `dormida-b` | As 8, the chest 1 px higher (the breath). Optional: a 3 px `z` beside the head, in `--muted`-like grey | 8 |
+| 9 | `dormida-b` | As 8, the chest 1 px higher (the breath). No `z` (section 14) | 8 |
 | 10 | `pensar-a` | Eyes up and to one side, one wing tip raised to the beak, the other folded | `ala` (the raised wing), `posada` |
 | 11 | `pensar-b` | As 10, eyes to the other side, or a blink | 10 |
 | 12 | `escribir-a` | Head bowed 2 px, eyes down; one wing tip forward and low, as if tapping a key | `posada` |
@@ -595,21 +596,32 @@ the CV and the 404:
 - A returning visit with memory on shows the welcome once and then nothing else unasked; reading a case to the end on
   that visit shows no whisper. On a visit without the welcome, the whisper shows once, and never on a phone.
 
-## 14. Questions for Nestor
+## 14. Decisions (Nestor, 11 Dec 2026)
 
-1. **The right gutter on posts and the CV.** Prose is left-aligned (760 px on posts, 800 on the CV), which leaves a
-   right gutter of 336–376 px from W ≥ 1264. Between 1024 and 1295 the owl could ride a rail there on those pages
-   instead of a fixed perch. This document says **no** for now: one side for the owl on every page, and the panel's
-   far-side candidates live on the right. Worth it?
-2. **Scale 2 only on the wide rail.** Today she is at scale 2 from 1024 px. This document makes her scale 1 below the
-   wide rail (W < 1392), so the fixed perch covers less. Agreed?
-3. **The thresholds.** 1392 and 1296 count the container's empty 32 px padding as margin; the brief's 1430 and 1330
-   did not. Either is defensible; the code computes them from the container, so the choice is one constant (the 16 px
-   gap to the content).
-4. **The owl on the panel.** She perches on the panel's top edge while the chat is open, and hops between its corners
-   in the cycles. The alternative is that she stays on her perch and the panel opens beside her. Which one?
-5. **Timings.** 60 s to sleep, 10 s to tilt, 3 s of looking, 6 s for the whisper, 8 s for the welcome. All are
-   constants in one place; adjust any.
-6. **The `> ask` label in Spanish.** `> pregunta` is proposed; `> pregúntale` is closer to the voice but wider than
-   the cell at scale 1.
-7. **`dormida-b`'s `z`.** A tiny pixel `z` by her head, or nothing?
+Nestor answered the questions this section asked; his answers are decisions, and story 16.5 builds them.
+
+1. **No right gutter.** The owl keeps one side on every page, the left; between 1024 and 1295 px she takes the fixed
+   perch on posts and the CV too, and the panel's far-side candidates stay on the right.
+2. **Scale 2 only on the wide rail** (`content_left ≥ 128`, W ≥ 1392 today). Everywhere else, the narrow rail, the
+   fixed perch and the phone, she is at scale 1.
+3. **The thresholds come from the container.** 1392 and 1296 count the container's empty 32 px padding as margin; the
+   code measures `content_left` from the first `.container` at load and on resize, with a 16 px gap to the content
+   (`CONTENT_GAP` in `static/js/clio-owl.js`), so a change to the container moves them.
+4. **She perches on the panel.** While the chat is open she sits on its top edge and hops between its corners in the
+   cycles (section 8); cycle 5 flies her off it for the rest of the page view.
+5. **Timings as written:** 60 s to sleep, 10 s to tilt, 3 s of looking, 6 s for the whisper, 8 s for the welcome. They
+   are the `TIMINGS` block of `static/js/clio-owl.js` (the welcome's 8 s is also `BALLOON_MS` in `clio.js`, every
+   balloon's).
+6. **`> pregunta`** on Spanish pages.
+7. **No `z`** in `dormida-b`: the breath alone.
+
+As built in 16.5, where this document left a choice:
+
+- The rail position is the page's existing perch (`high` under the header on cases, a case, a service and the CV;
+  `low` elsewhere), at `left: 16px`; she does not follow sections until 16.6. Fixed and phone perches are bottom left
+  on every page.
+- `data-main-cta`: the home's hero "Let's work together"; elsewhere the contact section's "Write to me" (a case, the
+  cases, a service, how I work); the CV's "Download PDF"; the contact form's "Send Now"; the blog list's newsletter
+  "Join Now"; the error pages' "Back to homepage". Posts and about have none.
+- On a phone or a page without the owl, a pending welcome is not a balloon: on the next opening of the chat the
+  returning-visitor turn carries it, or, after an expired record, `memory-expired` is a line of Clio's in the log.

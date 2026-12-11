@@ -21,7 +21,7 @@
                 specification and human review.
             {% endblocktranslate %}</p>
             <div class="buttons">
-                <a class="button button--primary" href="{{ contact_url }}">{% translate 'Let’s work together' %} <span class="arrow" aria-hidden="true">→</span></a>
+                <a class="button button--primary" href="{{ contact_url }}" data-main-cta>{% translate 'Let’s work together' %} <span class="arrow" aria-hidden="true">→</span></a>
                 <a class="button" href="{{ cv_url }}">{% translate 'View CV' %}</a>
             </div>
             {% if owner.linkedin_url or owner.github_url %}
@@ -128,7 +128,7 @@
 </section>
 
 {# 7. Contact: the form lives on its own page #}
-{% include 'main/_lib/_contact_cta.html' %}
+{% include 'main/_lib/_contact_cta.html' with hero_has_main_cta=True %}
 
 {# 8. From the blog: only while its latest post is less than a year old, so a quiet blog doesn't date the home #}
 {% if latest_posts and latest_posts.0.published_at >= blog_shown_since %}

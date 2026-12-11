@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 00:35+0100\n"
+"POT-Creation-Date: 2026-12-11 01:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -68,7 +68,8 @@ msgstr "Recibirás un correo para confirmar tu suscripción."
 msgid "Privacy policy"
 msgstr "Política de privacidad"
 
-#: blog/templates/blog/_lib/_post_card.html:16 blog/templates/blog/post.html:52
+#: blog/templates/blog/_lib/_post_card.html:16
+#: blog/templates/blog/post.html:52
 #: templates/lib/_search_result_template.html:12
 msgid "min read"
 msgstr "min de lectura"
@@ -195,7 +196,7 @@ msgstr "Relacionados"
 msgid "Enlarged image"
 msgstr "Imagen ampliada"
 
-#: blog/templates/blog/post.html:144 templates/lib/_clio.html:25
+#: blog/templates/blog/post.html:144 templates/lib/_clio.html:26
 msgid "Close"
 msgstr "Cerrar"
 
@@ -813,7 +814,8 @@ msgstr ""
 "fases. Como referencia, las cinco primeras épicas del CRM de media estancia, "
 "19 historias, se implementaron en dos semanas."
 
-#: main/templates/main/_lib/_case_card.html:9 main/templates/main/case.html:21
+#: main/templates/main/_lib/_case_card.html:9
+#: main/templates/main/case.html:21
 msgid "Development only: not published"
 msgstr "Solo en desarrollo: no publicado"
 
@@ -829,20 +831,20 @@ msgstr "Grupo Banco Mundial · 2023 a 2026"
 msgid "Other clients and projects"
 msgstr "Otros clientes y proyectos"
 
-#: main/templates/main/_lib/_contact_cta.html:10
+#: main/templates/main/_lib/_contact_cta.html:12
 msgid "Have a project or an open role? Let’s talk."
 msgstr "¿Tienes un proyecto o una vacante? Hablemos."
 
-#: main/templates/main/_lib/_contact_cta.html:11
+#: main/templates/main/_lib/_contact_cta.html:13
 msgid "I reply in Spanish or English."
 msgstr "Respondo en español o en inglés."
 
-#: main/templates/main/_lib/_contact_cta.html:14
+#: main/templates/main/_lib/_contact_cta.html:16
 #: main/templates/main/case.html:128
 msgid "Write to me"
 msgstr "Escríbeme"
 
-#: main/templates/main/_lib/_contact_cta.html:15
+#: main/templates/main/_lib/_contact_cta.html:17
 #: main/templates/main/case.html:129 main/templates/main/index.html:25
 msgid "View CV"
 msgstr "Ver CV"
@@ -1567,55 +1569,51 @@ msgstr "Mal funcionamiento del servidor"
 msgid "Something fell over in the archive. I'm already picking it up."
 msgstr "Se cayó algo en el archivo. Ya lo estoy recogiendo."
 
-#: templates/lib/_clio.html:19
+#: templates/lib/_clio.html:20
 msgid "Clio is thinking…"
 msgstr "Clio está pensando…"
 
-#: templates/lib/_clio.html:20
+#: templates/lib/_clio.html:21
 msgid "Clio can’t answer right now."
 msgstr "Clio no puede responder ahora mismo."
 
-#: templates/lib/_clio.html:21
+#: templates/lib/_clio.html:22
 msgid "Write to me through the contact form"
 msgstr "Escríbeme por el formulario de contacto"
 
-#: templates/lib/_clio.html:22
+#: templates/lib/_clio.html:23
 msgid "You can write again in a few minutes."
 msgstr "Podrás volver a escribir en unos minutos."
 
-#: templates/lib/_clio.html:23
+#: templates/lib/_clio.html:24
 msgid "Clio is off for now."
 msgstr "Clio está apagada por ahora."
 
-#: templates/lib/_clio.html:24
+#: templates/lib/_clio.html:25
 msgid "Sources:"
 msgstr "Fuentes:"
 
-#: templates/lib/_clio.html:29 templates/lib/_error_buttons.html:9
-msgid "Ask Clio"
-msgstr "Pregúntale a Clío"
-
-#: templates/lib/_clio.html:36
+#: templates/lib/_clio.html:32
 msgid "Clio · AI"
 msgstr "Clio · IA"
 
-#: templates/lib/_clio.html:37
+#: templates/lib/_clio.html:33
 msgid "Clio is an AI and can get things wrong"
 msgstr "Clio es una IA y puede equivocarse"
 
-#: templates/lib/_clio.html:40
+#: templates/lib/_clio.html:36
 msgid "Chat options"
 msgstr "Opciones del chat"
 
-#: templates/lib/_clio.html:43
+#: templates/lib/_clio.html:39
 msgid "New conversation"
 msgstr "Nueva conversación"
 
-#: templates/lib/_clio.html:47
+#: templates/lib/_clio.html:43
 msgid "Remember me in this browser"
 msgstr "Recuérdame en este navegador"
 
-#: templates/lib/_clio.html:50
+#: templates/lib/_clio.html:46
 msgid ""
 "Keeps only the conversation id, a visit counter and the date of your last "
 "visit."
@@ -1623,19 +1621,19 @@ msgstr ""
 "Guarda solo el identificador de la conversación, un contador de visitas y la "
 "fecha de tu última visita."
 
-#: templates/lib/_clio.html:53 templates/lib/_site_footer.html:17
+#: templates/lib/_clio.html:49 templates/lib/_site_footer.html:17
 msgid "Privacy"
 msgstr "Privacidad"
 
-#: templates/lib/_clio.html:55
+#: templates/lib/_clio.html:51
 msgid "Close Clio"
 msgstr "Cerrar Clio"
 
-#: templates/lib/_clio.html:59
+#: templates/lib/_clio.html:55
 msgid "Conversation with Clio"
 msgstr "Conversación con Clio"
 
-#: templates/lib/_clio.html:60
+#: templates/lib/_clio.html:56
 msgid ""
 "Hi, I’m Clio. Ask me about Nestor’s work: his experience, his cases, the "
 "services he offers or how he works."
@@ -1643,89 +1641,107 @@ msgstr ""
 "Hola, soy Clio. Pregúntame por el trabajo de Nestor: su experiencia, sus "
 "casos, los servicios que ofrece o cómo trabaja."
 
-#: templates/lib/_clio.html:62
+#: templates/lib/_clio.html:58
 msgid "Suggested questions"
 msgstr "Preguntas sugeridas"
 
-#: templates/lib/_clio.html:64
+#: templates/lib/_clio.html:60
 msgid "What stack did this case use?"
 msgstr "¿Qué stack se usó en este caso?"
 
-#: templates/lib/_clio.html:65
+#: templates/lib/_clio.html:61
 msgid "What was the result?"
 msgstr "¿Cuál fue el resultado?"
 
-#: templates/lib/_clio.html:67
+#: templates/lib/_clio.html:63
 msgid "Which cases used AI?"
 msgstr "¿Qué casos usaron IA?"
 
-#: templates/lib/_clio.html:68
+#: templates/lib/_clio.html:64
 msgid "What did he build for the World Bank?"
 msgstr "¿Qué construyó para el Banco Mundial?"
 
-#: templates/lib/_clio.html:70
+#: templates/lib/_clio.html:66
 msgid "Which cases show this service?"
 msgstr "¿Qué casos muestran este servicio?"
 
-#: templates/lib/_clio.html:71
+#: templates/lib/_clio.html:67
 msgid "How would a project with him start?"
 msgstr "¿Cómo empezaría un proyecto con él?"
 
-#: templates/lib/_clio.html:73
+#: templates/lib/_clio.html:69
 msgid "What is BMAD?"
 msgstr "¿Qué es BMAD?"
 
-#: templates/lib/_clio.html:74
+#: templates/lib/_clio.html:70
 msgid "How does he review the agents’ code?"
 msgstr "¿Cómo revisa el código de los agentes?"
 
-#: templates/lib/_clio.html:76
+#: templates/lib/_clio.html:72
 msgid "How many years of experience does he have?"
 msgstr "¿Cuántos años de experiencia tiene?"
 
-#: templates/lib/_clio.html:77
+#: templates/lib/_clio.html:73
 msgid "Which technologies does he know best?"
 msgstr "¿Qué tecnologías domina más?"
 
-#: templates/lib/_clio.html:79
+#: templates/lib/_clio.html:75
 msgid "What is this post about, in short?"
 msgstr "¿De qué trata este post, en pocas palabras?"
 
-#: templates/lib/_clio.html:80
+#: templates/lib/_clio.html:76
 msgid "Which case is related to this post?"
 msgstr "¿Qué caso está relacionado con este post?"
 
-#: templates/lib/_clio.html:82
+#: templates/lib/_clio.html:78
 msgid "What does Nestor do?"
 msgstr "¿A qué se dedica Nestor?"
 
-#: templates/lib/_clio.html:83
+#: templates/lib/_clio.html:79
 msgid "What has he built?"
 msgstr "¿Qué ha construido?"
 
-#: templates/lib/_clio.html:85
+#: templates/lib/_clio.html:81
 msgid "Is he available for new projects?"
 msgstr "¿Está disponible para nuevos proyectos?"
 
-#: templates/lib/_clio.html:91
+#: templates/lib/_clio.html:87
 msgid "Your question"
 msgstr "Tu pregunta"
 
-#: templates/lib/_clio.html:94
+#: templates/lib/_clio.html:90
 msgid "Ask a question…"
 msgstr "Escribe una pregunta…"
 
-#: templates/lib/_clio.html:95
+#: templates/lib/_clio.html:91
 msgid "Send"
 msgstr "Enviar"
 
-#: templates/lib/_clio_owl.html:11
+#: templates/lib/_clio_owl.html:14
 msgid "Clio, the archive’s owl"
 msgstr "Clío, la lechuza del archivo"
 
-#: templates/lib/_error_buttons.html:7
+#. Translators: the owl's label on a first visit, a terminal prompt: "> ask". Short: it fits under her feet.
+#: templates/lib/_clio_owl.html:18
+msgctxt "the owl label"
+msgid "ask"
+msgstr "pregunta"
+
+#: templates/lib/_clio_owl.html:21
+msgid "ask Clio"
+msgstr "pregúntale"
+
+#: templates/lib/_clio_owl.html:22
+msgid "press /"
+msgstr "pulsa /"
+
+#: templates/lib/_error_buttons.html:9
 msgid "Back to homepage"
 msgstr "Vuelve al inicio"
+
+#: templates/lib/_error_buttons.html:11
+msgid "Ask Clio"
+msgstr "Pregúntale a Clío"
 
 #: templates/lib/_honeypot_field.html:6
 msgid "Leave this field empty"

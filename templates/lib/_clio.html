@@ -1,8 +1,9 @@
 {% load i18n static %}
 {% comment %}
-    The chat widget for Clio, the AI assistant at CLIO_URL (config/settings.py), on both layouts. static/js/clio.js
-    shows the launcher and sends the questions straight to Clio's API, which keeps the conversation; without
-    JavaScript nothing of it shows. The texts the script writes come from the data-text-* attributes, so they are
+    The chat widget for Clio, the AI assistant at CLIO_URL (config/settings.py), on both layouts. There is no launcher:
+    the owl (templates/lib/_clio_owl.html) is the way in, and on the error pages, which have no owl, their "Ask Clio"
+    button (templates/lib/_error_buttons.html); the / key opens it anywhere. static/js/clio.js sends the questions
+    straight to Clio's API, which keeps the conversation; without JavaScript nothing of it shows. The texts the script writes come from the data-text-* attributes, so they are
     translated here like the rest, and so are the suggested questions, which change with the section of the site.
     The phrases Clio says on the page itself come from her catalog (data-catalog-url), in the page's language.
     Styled by static/css/clio.css.
@@ -23,11 +24,6 @@
      data-text-off="{% translate 'Clio is off for now.' %}"
      data-text-sources="{% translate 'Sources:' %}"
      data-text-close-balloon="{% translate 'Close' %}">
-
-    <button type="button" class="clio__launcher" aria-expanded="false" aria-controls="clio-panel" hidden>
-        <span class="clio__mark" aria-hidden="true">&gt;_</span>
-        {% translate 'Ask Clio' %}
-    </button>
 
     <section class="clio__panel" id="clio-panel" role="dialog" aria-labelledby="clio-title"
              aria-describedby="clio-disclosure" hidden>

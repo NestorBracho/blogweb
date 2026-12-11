@@ -1,6 +1,8 @@
 {% load i18n %}
 {% comment %}
     The home's contact block, which every page that sells ends with: the home, the service pages and How I work.
+    Its "Write to me" is the page's main call to action (data-main-cta, which Clio's panel never covers), except on
+    the home, whose hero has it: the home includes this with hero_has_main_cta=True.
 {% endcomment %}
 {% url 'main:contact' as contact_url %}
 {% url 'main:cv' as cv_url %}
@@ -11,7 +13,7 @@
             <p class="cta__line">{% translate 'I reply in Spanish or English.' %}</p>
         </div>
         <div class="buttons">
-            <a class="button button--primary" href="{{ contact_url }}">{% translate 'Write to me' %} <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="button button--primary" href="{{ contact_url }}"{% if not hero_has_main_cta %} data-main-cta{% endif %}>{% translate 'Write to me' %} <span class="arrow" aria-hidden="true">→</span></a>
             <a class="button" href="{{ cv_url }}">{% translate 'View CV' %}</a>
         </div>
     </div>

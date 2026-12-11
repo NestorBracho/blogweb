@@ -41,6 +41,7 @@
 //                                  // null when it is not shown (no room, nothing to say, or not now)
 //     clio.firstVisit();           // false once "Remember me" counts more than one visit: the owl's "> ask" label
 //     clio.asleep();               // true once the visitor sent Clio to sleep in this tab (below): no owl
+//     clio.busy();                 // true while a question or a trigger turn is on its way to Clio
 //
 // The panel and its turns are also events on document, for the owl (docs/design/clio-owl-experience.md §12):
 // clio:open and clio:close when the panel opens or closes, clio:request when a question or a trigger turn is sent,
@@ -84,8 +85,10 @@
 // is written to local storage: the conversation lives in session storage and is gone with the tab. Checked, local
 // storage keeps, under clio-memory, exactly {conversationId, visits, last} (last: ISO time, refreshed on each page load
 // and each answered turn); the current visit is visit 1 and the current conversation id moves into it, unless another
-// tab made the record first, which then stays as it is. The box shows whether a record exists, read again each time the
-// menu opens, since other tabs may change it; unchecking removes the record and the chat goes on in session storage. A
+// tab made the record first, which then stays as it is. Once the visit's one unasked message was said (below), the
+// record also keeps spoke, the visit's number, so the visit's other tabs stay silent; a new visit drops it. The box
+// shows whether a record exists, read again each time the menu opens, since other tabs may change it; unchecking
+// removes the record and the chat goes on in session storage. A
 // page load less than 30 minutes after last is the same visit (Clio's VISIT_GAP_MINUTES), in any tab; each tab marks
 // the visit in session storage (clio-visit). A new visit with an id: over 90 days since last drops the id
 // (memory-expired, visits back to 1); else visits + 1 and a welcome (welcome-same-day, welcome-long-absence or
@@ -100,8 +103,10 @@
 // The whisper (FR91, §9.2) is the other way a visit's one unasked message can come: the owl asks for it once the
 // visitor read a case to its end (clio.whisper). One of the catalog's case-read-whisper-N lines, picked at random among
 // those in the page's language, in a one-line balloon for 6 s, never with the panel open, once anything unasked was
-// said in the visit (clio-spoke), or while Clio sleeps. Shown, it marks clio-spoke, and its id travels with the next
-// request like every phrase said; a click on its words opens the chat with the trigger turn case-read-whisper. It
+// said in the visit (clio-spoke, or the record's spoke), while Clio sleeps, while a question could not be sent (a
+// 429's wait, Clio off, a turn on its way) or over another balloon. Shown, it marks clio-spoke, settles the welcome and
+// drops the returning-visitor turn, and its id travels with the next request like every phrase said; a click on its
+// words opens the chat with the trigger turn case-read-whisper. It
 // needs both the lines and that trigger in the catalog (catalog v8): without them there is no whisper. "New conversation" drops the id; an
 // answer with forgotten: true turns memory off (FR83): the record goes, counter and date with it, and so does a
 // "declined". Without local or session storage, none of this, and the menu has no box: the chat works as it always did.
@@ -521,10 +526,16 @@
         // A line's words are a button, so the keyboard can open the chat with them too
         const text = document.createElement(settings.line ? "button" : "p");
         text.className = "clio-balloon__text";
+        let description = null;
         if (settings.line) {
             text.type = "button";
+            // aria-describedby, not aria-description (ARIA 1.3), which screen readers announce unevenly
             if (root.dataset.textOpensChat) {
-                text.setAttribute("aria-description", root.dataset.textOpensChat);
+                description = document.createElement("span");
+                description.id = "clio-balloon-opens";
+                description.className = "screen-reader-text";
+                description.textContent = root.dataset.textOpensChat;
+                text.setAttribute("aria-describedby", description.id);
             }
         }
         const close = document.createElement("button");
@@ -534,6 +545,9 @@
         close.textContent = "×";
         close.addEventListener("click", closeBalloon);
         element.append(text, close);
+        if (description) {
+            element.append(description);
+        }
         // Inside the widget's root, so it has the widget's tokens and theme
         root.append(element);
         const anchorElement = anchor instanceof Element ? anchor : null;
@@ -607,6 +621,7 @@
     let showWelcome = null;
     let showWhisper = null;
     let countsVisits = null;
+    let busyNow = null;
 
     function panelRect() {
         if (!panelElement || panelElement.hidden) {
@@ -631,6 +646,11 @@
 
     function firstVisit() {
         return countsVisits ? countsVisits() <= 1 : true;
+    }
+
+    // Whether a question or a trigger turn is on its way to Clio now (a restored panel's may be, before the owl starts)
+    function busy() {
+        return busyNow ? busyNow() : false;
     }
 
     // Set by start() from the chat's state: the page Clio was taking the visitor to when the last page left, if any
@@ -665,6 +685,7 @@
         whisper: whisper,
         firstVisit: firstVisit,
         asleep: asleep,
+        busy: busy,
     });
 
     // The catalog: {version, entries: [{id, phrases: {es, en}, …}]}. Anything unexpected leaves it empty or partial.
@@ -805,7 +826,12 @@
                     && Number.isInteger(saved.visits) && saved.visits >= 1
                     && typeof saved.last === "string" && Number.isFinite(Date.parse(saved.last))
                 ) {
-                    return {conversationId: id, visits: saved.visits, last: saved.last};
+                    const record = {conversationId: id, visits: saved.visits, last: saved.last};
+                    // The visit (by its number) whose one unasked message was said, if it was (FR90)
+                    if (Number.isInteger(saved.spoke)) {
+                        record.spoke = saved.spoke;
+                    }
+                    return record;
                 }
             } catch (error) {
                 // Nothing readable: as if there were no record
@@ -813,17 +839,21 @@
             return null;
         }
 
-        // Exactly the three keys, nothing else: never the messages or the events
+        // Exactly these keys, nothing else: never the messages or the events. spoke only once the visit spoke.
         function saveMemory() {
-            if (!memory) {
+            writeMemory(memory);
+        }
+
+        function writeMemory(record) {
+            if (!record) {
                 return;
             }
+            const kept = {conversationId: record.conversationId, visits: record.visits, last: record.last};
+            if (Number.isInteger(record.spoke)) {
+                kept.spoke = record.spoke;
+            }
             try {
-                localStorage.setItem(MEMORY_KEY, JSON.stringify({
-                    conversationId: memory.conversationId,
-                    visits: memory.visits,
-                    last: memory.last,
-                }));
+                localStorage.setItem(MEMORY_KEY, JSON.stringify(kept));
             } catch (error) {
                 // Not remembered on the next visit, which is all
             }
@@ -891,6 +921,7 @@
                     }
                     // A new visit may speak unasked again, once
                     spoke(false);
+                    delete memory.spoke;
                     welcomeHere = Boolean(visit.welcome);
                     visitStartsHere = true;
                 }
@@ -921,6 +952,10 @@
                 memory = stored;
             } else {
                 memory = {conversationId: state.conversationId, visits: 1, last: new Date().toISOString()};
+                // The visit's message, if it was said in this tab, now counts for its other tabs too
+                if (spokeHere()) {
+                    memory.spoke = 1;
+                }
                 saveMemory();
                 memory = readMemory();
             }
@@ -943,13 +978,26 @@
             memoryBox.checked = Boolean(readMemory());
         }
 
-        // Whether the visit's unasked message was shown or carried; spoke(false) clears the mark for a new visit
+        // Whether the visit's unasked message was shown or carried (FR90: per visit, not per tab). This tab marks it in
+        // session storage; with "Remember me", the record marks it too (spoke: the visit's number), so the visit's
+        // other tabs know. Without memory a tab is the visit. spoke(false) clears this tab's mark for a new visit
+        // (startVisit drops the record's).
         function hasSpoken() {
+            return spokeHere() || spokeElsewhere();
+        }
+
+        function spokeHere() {
             try {
                 return sessionStorage.getItem(SPOKE_KEY) !== null;
             } catch (error) {
                 return true;
             }
+        }
+
+        // Said in another tab of this visit: the record's mark, and not this tab's
+        function spokeElsewhere() {
+            const stored = memoryWorks ? readMemory() : null;
+            return Boolean(stored) && stored.spoke === stored.visits && !spokeHere();
         }
 
         function spoke(done) {
@@ -961,6 +1009,16 @@
                 }
             } catch (error) {
                 // Without session storage there is no welcome at all
+            }
+            // Only into a record that is there: without "Remember me", nothing goes to local storage (only a click may
+            // write there, story 15.7)
+            const stored = done !== false && memoryWorks ? readMemory() : null;
+            if (stored) {
+                stored.spoke = stored.visits;
+                writeMemory(stored);
+                if (memory) {
+                    memory.spoke = stored.spoke;
+                }
             }
         }
 
@@ -995,8 +1053,15 @@
             const lines = ids("").filter(function (id) {
                 return WHISPER_LINE.test(id);
             });
-            if (!lines.length || phrase(WHISPER_TRIGGER) === null || !panel.hidden || hasSpoken() || asleep()) {
+            // Not while a question could not be sent (a 429's wait, Clio off, a turn on its way): its click would open
+            // the chat without the trigger turn, and spend the visit's message
+            if (!lines.length || phrase(WHISPER_TRIGGER) === null || !panel.hidden || hasSpoken() || asleep()
+                || send.disabled) {
                 return null;
+            }
+            // Never over a balloon the visitor just caused (the theme protest): the next scroll stop tries again
+            if (balloonElement) {
+                return false;
             }
             const id = lines[Math.floor(Math.random() * lines.length)];
             // By the owl: a focus inside it goes back to her when it closes
@@ -1010,7 +1075,10 @@
                 },
             });
             if (words !== null) {
-                spoke(true);
+                // The visit's one message (FR90): no welcome after it, nor the returning-visitor turn when the chat
+                // opens
+                visit.hint = false;
+                settleWelcome(true);
             }
             return words;
         }
@@ -1526,6 +1594,12 @@
         function openByVisitor() {
             if (visit.hint && panel.hidden) {
                 memory = memoryWorks ? readMemory() : null;
+                // Another tab of the visit already said its one message (a whisper there): no turn here either. This
+                // tab's own welcome balloon leaves the hint: the turn continues it in the conversation (§9.1).
+                if (spokeElsewhere()) {
+                    visit.hint = false;
+                    saveVisit();
+                }
             }
             if (visit.hint && memory && state.conversationId && panel.hidden) {
                 // The returning-visitor turn says the welcome inside the conversation: it counts as said
@@ -1568,6 +1642,9 @@
         showWelcome = welcomeBalloon;
         showWhisper = whisperBalloon;
         countsVisits = visits;
+        busyNow = function () {
+            return sending;
+        };
 
         root.querySelector("[data-clio-close]").addEventListener("click", function () {
             setOpen(false, true);

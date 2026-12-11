@@ -3012,6 +3012,216 @@ class ClioReactsTests(ClioBrowserTestCase):
         expect(self.panel()).to_be_hidden()
         self.visit_and_wait(reverse_in('en', 'main:index'))
 
+    # Follow-ups after the review of story 16.6 (docs/design/clio-owl-experience.md §14)
+
+    def test_she_falls_asleep_again_after_waking(self):
+        self.page.clock.install()
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+
+        for cycle in (1, 2):
+            with self.subTest(cycle=cycle):
+                self.page.clock.run_for(61000)
+                expect(self.owl()).to_have_attribute('data-animation', 'dormida')
+                self.page.mouse.move(700, 450 + cycle)
+                self.page.mouse.move(710, 460 + cycle)
+                expect(self.owl()).to_have_attribute('data-animation', 'despertar')
+                self.page.clock.run_for(500)
+                expect(self.owl()).to_have_attribute('data-animation', 'posada')
+
+    def test_a_scroll_stop_during_a_flight_is_followed_once_she_lands(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        sections = self.page.evaluate('[...document.querySelectorAll("main > section")].map(s => s.id || s.className)')
+
+        # Two stops 200 ms apart: the second comes while she still flies to the first (at least 250 ms). The first
+        # section's top at 30 % of the view, the second's at 10 %, so the two places beside them are 180 px apart
+        self.page.evaluate(
+            """async height => {
+                const sections = document.querySelectorAll('main > section');
+                const to = (section, at) => window.scrollTo(
+                    0, scrollY + section.getBoundingClientRect().top - height * at);
+                to(sections[1], 0.3);
+                await new Promise(resolve => setTimeout(resolve, 200));
+                to(sections[3], 0.1);
+            }""",
+            self.HEIGHT,
+        )
+        self.settle()
+
+        reading = self.page.evaluate(READING)
+        self.assertEqual(reading['section'], sections[3])
+        self.assertLessEqual(abs(reading['y'] - reading['wanted']), 64 * 2, reading)
+
+    def cover_the_margin(self):
+        """A link over the whole left margin: nowhere on the rail is free."""
+        self.page.evaluate(
+            """() => {
+                const link = document.createElement('a');
+                link.href = '#';
+                link.id = 'margin-link';
+                link.style.cssText = 'position: fixed; left: 0; top: 0; width: 140px; height: 100vh; z-index: 1;';
+                document.body.append(link);
+            }"""
+        )
+
+    def test_on_the_rail_a_place_taken_while_she_had_the_focus_is_left_on_blur(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.settle()
+        self.owl().focus()
+        self.cover_the_margin()
+        expect(self.owl()).not_to_have_attribute('data-ducked', '')
+
+        self.page.evaluate('document.activeElement.blur()')
+
+        expect(self.owl()).to_have_attribute('data-ducked', '')
+
+    def test_a_window_only_shorter_ducks_her_under_a_link(self):
+        self.at_width(1265)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        expect(self.owl()).to_have_attribute('data-mode', 'fixed')
+        free = self.scroll_to_a_free_perch()
+        perch = self.owl().bounding_box()['y']
+        # 100 px above her: clear of her box until the window loses 100 px of height and her perch rises with its bottom
+        self.put_a_link_on_the_page(free + perch - 100)
+        self.page.wait_for_timeout(300)
+        expect(self.owl()).not_to_have_attribute('data-ducked', '')
+
+        self.at_width(1265, self.HEIGHT - 100)
+
+        expect(self.owl()).to_have_attribute('data-ducked', '')
+
+    def test_sent_to_sleep_on_the_panel_she_goes_at_once(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+        expect(self.owl()).to_have_attribute('data-perch', 'panel')
+        self.settle()
+
+        # Hidden in the same moment as the panel closes, not after "dormirse" over the page
+        hidden = self.page.evaluate(
+            """() => {
+                document.querySelector('[data-clio-sleep]').click();
+                const owl = document.querySelector('[data-clio-owl]');
+                return [owl.hidden, document.querySelector('.clio__panel').hidden];
+            }"""
+        )
+
+        self.assertEqual(hidden, [True, True])
+
+    def test_a_turn_already_on_its_way_when_she_starts_makes_her_think(self):
+        # Her script arrives late, after the chat sent a turn (a restored panel's returning-visitor turn, say)
+        held = []
+        self.page.route('**/js/clio-owl.js', lambda route: held.append(route))
+        self.clio.hold_questions = True
+        self.at_width(1425)
+        self.page.goto(self.live_server_url + reverse_in('en', 'main:about'), wait_until='commit')
+        expect(self.page.locator('[data-clio]')).to_have_attribute('data-started', '')
+        self.page.evaluate('clio.trigger("owl-first-click")')
+        expect(self.page.locator('.clio__log')).to_have_attribute('aria-busy', 'true')
+        self.assertTrue(self.page.evaluate('clio.busy()'))
+        self.assertEqual(len(held), 1)
+
+        held[0].continue_()
+
+        expect(self.owl()).to_be_visible()
+        expect(self.owl()).to_have_attribute('data-animation', 'pensar')
+        self.clio.release_questions()
+        expect(self.owl()).to_have_attribute('data-animation', 'escribir')
+
+    def test_the_rails_search_measures_the_text_once(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.settle()
+        # Text being read over the whole margin: every place on the rail in the middle of the view is taken
+        self.page.evaluate(
+            """() => {
+                const cover = document.createElement('p');
+                cover.textContent = 'Words being read. '.repeat(400);
+                cover.style.cssText = 'position: fixed; left: 0; top: 0; width: 140px; height: 100vh; z-index: 1;'
+                    + 'margin: 0; overflow: hidden;';
+                document.body.append(cover);
+                window.measured = 0;
+                const measure = Range.prototype.getClientRects;
+                Range.prototype.getClientRects = function () {
+                    window.measured += 1;
+                    return measure.call(this);
+                };
+            }"""
+        )
+
+        # A scroll stop with another section's top in the middle of the view: her search for a place beside it tries
+        # all 33 places within one owl height, each over the text
+        self.stop_at(self.page.locator('main > section').nth(2))
+
+        self.assertNotIn('despegue', self.shown())
+        # Once per search (and per check of a single box), not once per place tried
+        self.assertLessEqual(self.page.evaluate('window.measured'), 8)
+
+    def test_on_the_rail_never_over_the_text_being_read(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        # A pull quote in the margin, in the middle of the view, where she would otherwise sit at some stops
+        self.page.evaluate(
+            """() => {
+                const quote = document.createElement('p');
+                quote.id = 'margin-quote';
+                quote.textContent = 'Words being read in the margin. '.repeat(12);
+                quote.style.cssText = 'position: fixed; left: 0; top: 30vh; width: 140px; height: 40vh; z-index: 1;'
+                    + 'margin: 0; overflow: hidden;';
+                document.body.append(quote);
+            }"""
+        )
+        text_under_her = """() => {
+            const owl = document.querySelector('[data-clio-owl]');
+            if (owl.hasAttribute('data-ducked')) {
+                return false;
+            }
+            const rect = owl.getBoundingClientRect();
+            const scale = Number(owl.dataset.scale);
+            const box = {left: rect.left - 8, top: rect.top - 8, right: rect.right + 8,
+                bottom: rect.top + 41 * scale + 8};
+            const range = document.createRange();
+            range.selectNodeContents(document.getElementById('margin-quote'));
+            // Over a line by more than the rule's 8 px grid can miss
+            return [...range.getClientRects()].some(line => line.top >= innerHeight * 0.25
+                && line.bottom <= innerHeight * 0.75 && line.left < box.right && box.left < line.right
+                && Math.min(line.bottom, box.bottom) - Math.max(line.top, box.top) >= 8);
+        }"""
+
+        for _ in self.scroll_by_sections():
+            self.assertFalse(self.page.evaluate(text_under_her), self.page.evaluate(READING))
+
+    def test_on_a_phone_she_is_at_scale_one_on_the_eight_pixel_perch(self):
+        self.at_width(375, 812)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.scroll_to_a_free_perch()
+        self.page.wait_for_timeout(200)
+
+        expect(self.owl()).to_have_attribute('data-mode', 'phone')
+        expect(self.owl()).to_have_attribute('data-scale', '1')
+        box = self.owl().bounding_box()
+        self.assertEqual((box['x'], box['y'] + box['height'], box['width']), (8, 812 - 8, 48))
+
+    def test_after_a_429_she_writes_the_notice(self):
+        self.clio.reply(answer('Too many questions: wait a minute.', reason='rate_limited'), 429, {'Retry-After': '60'})
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+        self.settle()
+        self.page.evaluate(RECORD_OWL)
+
+        self.page.locator('.clio__input').fill('Hi')
+        self.page.locator('.clio__input').press('Enter')
+
+        expect(self.page.locator('.clio__message--notice')).to_have_text('Too many questions: wait a minute.')
+        expect(self.owl()).to_have_attribute('data-animation', 'escribir')
+        expect(self.owl()).to_have_attribute('data-animation', 'posada', timeout=2500)
+        self.assertEqual(self.shown(), ['pensar', 'escribir', 'posada'])
+
 
 # A fixed "now" for the memory tests, at noon UTC with the browser in UTC, so "the same day" never straddles midnight
 NOW = datetime(2026, 6, 15, 12, tzinfo=UTC)
@@ -3273,7 +3483,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.remembered(NOW - timedelta(days=2))
 
         expect(self.said()).to_have_text('Visit 3.')
-        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 3, 'last': iso(NOW)})
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 3, 'last': iso(NOW), 'spoke': 3})
         # By the owl: above her on the fixed perch, left-aligned with her, while she shows her record
         owl = self.page.locator('[data-clio-owl]')
         expect(owl).to_have_attribute('data-animation', 'tu-ficha')
@@ -3489,7 +3699,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.remembered(NOW - timedelta(days=100), visits=4)
 
         expect(self.said()).to_have_text('Your record expired.')
-        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 1, 'last': iso(NOW)})
+        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 1, 'last': iso(NOW), 'spoke': 1})
 
         self.open_chat()
         self.ask('Hi')
@@ -3589,7 +3799,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
 
         self.new_conversation()
 
-        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 3, 'last': iso(NOW)})
+        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 3, 'last': iso(NOW), 'spoke': 3})
         self.assertIsNone(self.session()['conversationId'])
         self.ask('Hi')
         self.wait_for_answer()
@@ -3655,7 +3865,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.assertEqual(self.clio.requests[0].get('events', []), [])
         expect(self.page.locator('.clio__input')).not_to_be_focused()
         self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
-        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 3, 'last': iso(later)})
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 3, 'last': iso(later), 'spoke': 3})
 
         # Never twice: no balloon when the visitor closes it, none on reopening, no second turn
         self.page.locator('[data-clio-close]').click()
@@ -3680,7 +3890,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.clio.release_catalog()
         expect(self.page.locator('.clio__message--line')).to_have_text(['Your record expired.'])
         self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
-        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 1, 'last': iso(later)})
+        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 1, 'last': iso(later), 'spoke': 1})
         self.page.wait_for_timeout(2000)
         expect(self.said()).to_have_count(0)
 
@@ -3734,7 +3944,7 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.page.evaluate('clio.ready')
 
         expect(self.said()).to_have_text('Back again today.')
-        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 3, 'last': iso(later)})
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 3, 'last': iso(later), 'spoke': 3})
 
     def test_a_last_in_the_future_counts_a_new_visit(self):
         self.remembered(NOW + timedelta(minutes=5))
@@ -4528,7 +4738,7 @@ class ClioWhisperTests(ClioBrowserTestCase):
         self.assertIn('Roboto Mono', whisper.evaluate('e => getComputedStyle(e).fontFamily'))
         self.assertIn('>', self.line().evaluate('e => getComputedStyle(e, "::before").content'))
         self.assertEqual(self.line().evaluate('e => e.tagName'), 'BUTTON')
-        expect(self.line()).to_have_attribute('aria-description', 'Opens the chat with Clio')
+        expect(self.line()).to_have_accessible_description('Opens the chat with Clio')
         expect(whisper.get_by_role('button', name='Close')).to_be_visible()
         self.assertEqual(whisper.evaluate('e => getComputedStyle(e).animationName'), 'clio-whisper-in')
         # 1.2 s after the scroll stopped
@@ -4791,3 +5001,168 @@ class ClioWhisperTests(ClioBrowserTestCase):
         self.read_to_the_end()
 
         self.assert_no_whisper()
+
+    # Follow-ups after the review of story 16.8 (docs/design/clio-owl-experience.md §14)
+
+    def new_tab(self, path):
+        """Another tab of the same browser: its own session storage, the same local storage."""
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(5000)
+        self.page.route(API_URL, self.clio.handle)
+        self.page.route(CATALOG_URL, self.clio.handle_catalog)
+        self.visit_and_wait(path)
+
+    def assert_only_the_question_was_sent(self):
+        """Asks a question: it is the first request, so nothing (no returning-visitor turn) went before it."""
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertEqual([request.get('trigger', request.get('message')) for request in self.clio.requests], ['Hi'])
+
+    def test_after_a_whisper_on_a_return_opening_the_chat_sends_no_returning_turn(self):
+        # The fourth visit has no welcome balloon, but the returning-visitor turn waits for the chat to open
+        self.returning(3, self.case())
+        self.read_to_the_end(by_visitor=False)
+        expect(self.whisper()).to_be_visible()
+        self.whisper().get_by_role('button', name='Close').click()
+
+        self.open_chat()
+
+        self.assert_only_the_question_was_sent()
+
+    def test_a_welcome_waiting_for_room_is_settled_by_a_whisper_that_fits(self):
+        # A welcome too long for any place by her waits for a scroll stop with room; the one-line whisper fits
+        catalog = json.loads(json.dumps(WHISPER_CATALOG))
+        for entry in catalog['entries']:
+            if entry['id'] == 'welcome-visit-3':
+                entry['phrases']['en'] = 'Visit three, and a welcome far too long to fit anywhere by her. ' * 40
+        self.clio.catalog = (200, json.dumps(catalog))
+        self.returning(2, self.case())
+        self.page.wait_for_timeout(2000)
+        expect(self.page.locator('.clio-balloon')).to_have_count(0)
+
+        self.read_to_the_end(by_visitor=False)
+        expect(self.whisper()).to_be_visible()
+
+        # The visit's message: the welcome no longer waits, and the chat does not carry it either
+        self.assertIsNone(self.page.evaluate('JSON.parse(sessionStorage.getItem("clio-visit")).welcome'))
+        self.whisper().get_by_role('button', name='Close').click()
+        self.open_chat()
+        self.assert_only_the_question_was_sent()
+
+    def test_a_whisper_before_the_welcomes_turn_settles_it(self):
+        # Time stands still but for run_for: the whisper's 1.2 s run out before the welcome's 1.5 s
+        self.context.clock.install()
+        self.context.clock.pause_at(datetime.now(UTC) + timedelta(seconds=5))
+        self.returning(2, self.case())
+
+        self.read_to_the_end(by_visitor=False)
+        self.page.wait_for_function('stoppedAt.length > 0')
+        self.page.clock.run_for(3000)
+
+        expect(self.whisper()).to_be_visible()
+        expect(self.page.locator('.clio-balloon')).to_have_count(1)
+        self.whisper().get_by_role('button', name='Close').click()
+        self.page.clock.run_for(2000)
+        expect(self.page.locator('.clio-balloon')).to_have_count(0)
+        self.open_chat()
+        self.page.clock.resume()
+        self.assert_only_the_question_was_sent()
+
+    def test_with_memory_the_visits_other_tabs_stay_silent(self):
+        # A fourth visit (no welcome balloon); the first tab keeps its returning-visitor turn for when the chat opens
+        self.returning(3, self.case())
+        first = self.page
+        self.new_tab(self.case())
+        self.read_to_the_end(by_visitor=False)
+        expect(self.whisper()).to_be_visible()
+        # The record marks the visit that spoke, by its number
+        self.assertEqual(self.page.evaluate('JSON.parse(localStorage.getItem("clio-memory")).spoke'), 4)
+
+        # A third tab of the same visit: no whisper
+        self.new_tab(self.case())
+        self.read_to_the_end(by_visitor=False)
+        self.assert_no_whisper()
+        # Nor the first tab's returning-visitor turn
+        self.page = first
+        self.open_chat()
+        self.assert_only_the_question_was_sent()
+
+    def test_without_memory_nothing_goes_to_local_storage(self):
+        self.visit_and_wait(self.case())
+
+        self.whispered()
+
+        self.assertEqual(self.page.evaluate('Object.keys(localStorage).filter(key => key.startsWith("clio"))'), [])
+
+    def test_not_while_a_question_could_not_be_sent(self):
+        replies = {
+            'a 429': (answer('Too many questions: wait a minute.', reason='rate_limited'), 429, {'Retry-After': '120'}),
+            'Clio off': (answer('Clio is resting.', reason='disabled'), 200, {}),
+        }
+        for name, (body, status, headers) in replies.items():
+            with self.subTest(name):
+                self.new_page(color_scheme='dark', viewport={'width': 1425, 'height': self.HEIGHT})
+                self.clio.reply(body, status, headers)
+                self.visit_and_wait(self.case())
+                self.open_chat()
+                self.ask('Hi')
+                expect(self.page.locator('.clio__send')).to_be_disabled()
+                self.page.locator('[data-clio-close]').click()
+
+                self.read_to_the_end()
+
+                self.assert_no_whisper()
+                self.assertIsNone(self.spoke())
+
+    def test_a_429s_wait_carries_to_the_next_page(self):
+        notice = answer('Too many questions: wait a minute.', reason='rate_limited')
+        self.clio.reply(notice, 429, {'Retry-After': '120'})
+        self.visit_and_wait(self.case())
+        self.open_chat()
+        self.ask('Hi')
+        expect(self.page.locator('.clio__send')).to_be_disabled()
+        self.page.locator('[data-clio-close]').click()
+
+        self.visit_and_wait(self.case())
+        self.read_to_the_end()
+
+        self.assert_no_whisper()
+        self.assertIsNone(self.spoke())
+
+    def test_never_over_her_label(self):
+        # A first visit: "> ask" is under her feet
+        self.visit_and_wait(self.case())
+        label = self.page.locator('[data-clio-owl-label]')
+
+        self.whispered()
+
+        expect(label).to_be_visible()
+        self.assertFalse(overlap(self.whisper().bounding_box(), label.bounding_box()))
+
+    def test_its_words_are_described_as_opening_the_chat(self):
+        self.visit_and_wait(self.case())
+
+        self.whispered()
+
+        expect(self.line()).to_have_accessible_description('Opens the chat with Clio')
+        expect(self.line()).to_have_attribute('aria-describedby', 'clio-balloon-opens')
+        self.assertIsNone(self.line().get_attribute('aria-description'))
+        # Read by a screen reader, never seen
+        self.assertEqual(self.page.locator('#clio-balloon-opens').evaluate('e => e.getBoundingClientRect().width'), 1)
+
+    def test_never_over_a_balloon_the_visitor_just_caused(self):
+        self.visit_and_wait(self.case())
+        self.read_to_the_end()
+        # Within the whisper's 1.2 s, the visitor changes the theme and Clio protests
+        self.page.evaluate('clio.balloon("theme-protest", document.querySelector(".site-theme"))')
+
+        self.assert_no_whisper()
+        expect(self.page.locator('.clio-balloon__text')).to_have_text('I prefer the dark.')
+        self.assertIsNone(self.spoke())
+
+        # The next scroll stop, the protest gone (with Escape: its × would give the focus back to the theme button, up
+        # in the header, and scroll there): the whisper
+        self.page.keyboard.press('Escape')
+        expect(self.page.locator('.clio-balloon')).to_have_count(0)
+        self.page.evaluate("window.dispatchEvent(new Event('scrollend'))")
+        expect(self.whisper()).to_be_visible()

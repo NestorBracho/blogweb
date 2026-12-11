@@ -530,8 +530,10 @@
     line-height: 1.4;
 }
 
-/* The prompt is decoration: nothing for a screen reader to say */
+/* The prompt is decoration: nothing for a screen reader to say. The plain line first: Safari before 17.4 drops the
+   whole declaration with the alternative text, and keeps this one */
 .clio-balloon--line .clio-balloon__text::before {
+    content: "> ";
     content: "> " / "";
     color: var(--clio-accent);
 }

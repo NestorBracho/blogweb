@@ -1111,6 +1111,13 @@ class ClioWidgetTests(TestCase):
                 self.assertContains(response, f'<script src="{static("js/clio.js")}" defer></script>', html=True)
                 self.assertContains(response, f'href="{static("css/clio.css")}"')
 
+    def test_the_whispers_prompt_has_a_plain_content_first(self):
+        # Safari before 17.4 drops a content with alternative text whole: a plain one before it keeps the prompt there
+        css = (settings.BASE_DIR / 'static' / 'css' / 'clio.css').read_text(encoding='utf-8')
+        rule = re.search(r'\.clio-balloon--line \.clio-balloon__text::before \{(.*?)\}', css, re.S).group(1)
+        contents = re.findall(r'content:\s*([^;]+);', rule)
+        self.assertEqual(contents, ['"> "', '"> " / ""'])
+
     def test_hides_the_owl_until_the_script_shows_it(self):
         response = self.client.get(reverse('main:index'))
 

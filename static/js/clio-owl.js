@@ -40,7 +40,8 @@
 //   - Tilts: the same case block (a case page) or case card (elsewhere) holds the reading line for 10 s with less than
 //     100 px of scrolling: "curiosa", once per block, at most once a minute. Also on an error from Clio.
 //   - Sleeps: 60 s without input with the chat closed, or a tab hidden for 60 s: "dormirse" then "dormida"; any input
-//     wakes her ("despertar").
+//     wakes her ("despertar"), and the next minute without input puts her to sleep again.
+// A turn already on its way when she starts (clio.busy(): a restored panel's returning-visitor turn) has her thinking.
 //
 // Sprites still to be drawn (§11.3) are not waited for: an animation the sheet lacks plays its stand-in (FALLBACKS),
 // while data-animation names the state, so a new export needs no change here. With reduced motion a loop shows its
@@ -76,11 +77,13 @@
 // a page of case cards (the home), a card's bottom inside the view and above the reading line. Only with the panel
 // closed, her awake, landed and in view, never on a phone, and on a first visit only once the visitor scrolled the page
 // themselves (a scroll after their wheel, touch, key or pointer on this page, not the browser restoring it). With no
-// room for it, it is not shown and the next scroll stop at the end of a case tries again. clio.js keeps it to one
-// unasked message per visit.
+// room for it, it is not shown and the next scroll stop at the end of a case tries again; so too while another balloon
+// is up (one the visitor caused, as the theme protest). Below her, it goes under "> ask", never over it. clio.js keeps
+// it to one unasked message per visit, and offers it only while a question could be sent.
 //
 // "Send Clio to sleep" (§10.3, the chat's ⋯ menu, clio.js's clio:sleep): she plays "dormirse" where she is and is
-// hidden until the tab closes; clio.asleep() keeps her hidden on the next pages of the session.
+// hidden until the tab closes (on the panel's edge she goes at once, as the panel does); clio.asleep() keeps her
+// hidden on the next pages of the session.
 //
 // With prefers-reduced-motion, read at each move, she never flies: what answers the visitor (the chat opening and
 // closing, the cycles, the lantern) makes her disappear and appear at the new place, and on the rail she does not
@@ -261,6 +264,7 @@
     // §6: a box is free when no point of an 8 px grid over it has a clickable element first under it, nor, in the
     // central band of the view (25 % to 75 % of its height), a line of text (unless options.text is false: the fixed
     // perches, where nobody reads); nor any of the rectangles to avoid (Clio's open panel)
+    // options.lines shares the line boxes measured across one search (freeRailY), where nothing moves in between
     function isFree(box, avoid, options) {
         const text = !options || options.text !== false;
         const height = window.innerHeight;
@@ -271,7 +275,7 @@
         })) {
             return false;
         }
-        const lines = new Map();
+        const lines = (options && options.lines) || new Map();
         for (let y = box.top + GRID / 2; y < box.bottom; y += GRID) {
             for (let x = box.left + GRID / 2; x < box.right; x += GRID) {
                 const first = document.elementsFromPoint(x, y).find(function (element) {
@@ -387,7 +391,8 @@
         // §5: the reaction under way (null: none), and the two states the chat sets
         let mood = null;
         let moodTimer = null;
-        let thinking = false;
+        // A turn already on its way when she starts (a restored panel's returning-visitor turn): she thinks
+        let thinking = typeof clio.busy === "function" && clio.busy();
         let writing = false;
         let writeTimer = null;
         // Out of the view, as the collision rule asks (§4.3, §6)
@@ -583,10 +588,12 @@
             const bottom = railBottom();
             const reach = CELL_H * scale();
             const avoid = [clio.panelRect()];
+            // The text's line boxes, measured once for the whole search
+            const options = {lines: new Map()};
             for (let distance = 0; distance <= reach; distance += SEARCH_STEP) {
                 const candidates = distance === 0 ? [y] : [y + distance, y - distance];
                 for (const candidate of candidates) {
-                    if (candidate >= top && candidate <= bottom && isFree(boxAt(EDGE, candidate), avoid)) {
+                    if (candidate >= top && candidate <= bottom && isFree(boxAt(EDGE, candidate), avoid, options)) {
                         return candidate;
                     }
                 }
@@ -747,10 +754,13 @@
                 return;
             }
             if (owl.dataset.perch === "rail") {
-                keepRailFree();
+                // A scroll stop during the flight was not followed (§5.2): the rail again, which falls back to
+                // keeping her place free
+                updateRail();
             } else {
                 checkDuck();
             }
+            updateLabel();
             if (welcomeWaiting && Date.now() < welcomeDeadline) {
                 tryWelcome();
             }
@@ -961,7 +971,9 @@
         });
         owl.addEventListener("blur", function () {
             hideTooltip();
+            // Her place may have been taken while the focus kept her in view, on any perch
             checkDuck();
+            keepRailFree();
         });
         // Escape dismisses it, except the Escape in the panel that closes the chat and gives her the focus
         document.addEventListener("keydown", function (event) {
@@ -1139,6 +1151,7 @@
         }
 
         function idle() {
+            idleTimer = null;
             const left = TIMINGS.sleepMs - (Date.now() - lastInput);
             if (left > 0) {
                 armIdle(left);
@@ -1185,6 +1198,10 @@
             lastInput = Date.now();
             if (active() && (mood === "sleeping" || mood === "falling")) {
                 wake();
+            }
+            // Asleep once, she can fall asleep again: the next minute without input
+            if (active() && idleTimer === null) {
+                armIdle(TIMINGS.sleepMs);
             }
         }
 
@@ -1369,7 +1386,8 @@
             function hide() {
                 owl.hidden = true;
             }
-            if (still() || owl.hidden) {
+            // On the panel's edge she would stay over the page as the panel closes: gone at once
+            if (still() || owl.hidden || owl.dataset.perch === "panel") {
                 hide();
                 return;
             }
@@ -1462,6 +1480,8 @@
                 layout = next;
                 applyLayout();
                 resettle(changed);
+                // A height alone moves the fixed and phone perches, and what is under them
+                checkDuck();
                 updateLabel();
             }, TIMINGS.resizeMs);
         });
@@ -1494,6 +1514,16 @@
                 widths.push(margin);
             }
             const panelBox = clio.panelRect();
+            // Never over her "> ask" label: below her, it goes under the label (where it is with her seated)
+            let labelBox = null;
+            if (label && !label.hidden) {
+                const drawn = owl.getBoundingClientRect();
+                const rect = label.getBoundingClientRect();
+                const dx = seat.x - drawn.left;
+                const dy = seat.y - drawn.top;
+                labelBox = {left: rect.left + dx, top: rect.top + dy, right: rect.right + dx, bottom: rect.bottom + dy};
+            }
+            const below = labelBox ? Math.max(feet, labelBox.bottom) : feet;
             element.style.position = "fixed";
             element.style.left = seat.x + "px";
             element.style.top = "0px";
@@ -1502,10 +1532,10 @@
                 const height = element.offsetHeight;
                 const right = seat.x + element.offsetWidth;
                 const above = seat.y - BALLOON_GAP - height;
-                const tops = rail ? [above, feet + BALLOON_GAP] : [above];
+                const tops = rail ? [above, below + BALLOON_GAP] : [above];
                 for (const top of tops) {
                     const rect = {left: seat.x, top: top, right: right, bottom: top + height};
-                    if (inViewport(rect) && isFree(rect, [panelBox])) {
+                    if (inViewport(rect) && isFree(rect, [panelBox, labelBox])) {
                         element.style.top = top + "px";
                         return true;
                     }

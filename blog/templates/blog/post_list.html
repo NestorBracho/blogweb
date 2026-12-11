@@ -4,6 +4,8 @@
 {% comment %}
     The blog's list of posts, on the main site's layout and look (static/css/blog.css). Searching asks the posts API
     (static/js/search.js) and shows its results above the list; "Load more" adds the next page with htmx.
+    data-clio-stop marks the owl's stops on the rail (docs/design/clio-owl-experience.md §4.2): the head and each row
+    of posts, in the list or in the search's results.
 {% endcomment %}
 
 {% block extra_css %}
@@ -11,7 +13,7 @@
 {% endblock %}
 
 {% block content %}
-<section class="blog-head" aria-labelledby="blog-title">
+<section class="blog-head" aria-labelledby="blog-title" data-clio-stop>
     <div class="container blog-head__inner">
         <nav class="breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
             {% translate 'Home' as home_label %}
@@ -37,8 +39,8 @@
 
 <section class="blog-posts" aria-labelledby="blog-title">
     <div class="container">
-        <div class="post-grid blog-results" id="js-results-container" aria-live="polite" hidden></div>
-        <div id="posts-container" class="post-grid">
+        <div class="post-grid blog-results" id="js-results-container" aria-live="polite" data-clio-stop=".post-card" hidden></div>
+        <div id="posts-container" class="post-grid" data-clio-stop=".post-card">
             {% include 'blog/_lib/_post_grid.html' %}
         </div>
 

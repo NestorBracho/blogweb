@@ -417,7 +417,7 @@ class PostListTests(TestCase):
 
         self.assertContains(blog, f'hx-get="{reverse_in("es", "blog:more-posts")}?page=2"')
         self.assertContains(blog, 'hx-target="#posts-container"')
-        self.assertContains(blog, '<div id="posts-container" class="post-grid">')
+        self.assertContains(blog, '<div id="posts-container" class="post-grid" data-clio-stop=".post-card">')
         self.assertEqual(self.titles(more), ['Post 4', 'Post 5', 'Post 6', 'Post 7'])
         self.assertNotContains(more, '<html')
         # In the language of the page that asked

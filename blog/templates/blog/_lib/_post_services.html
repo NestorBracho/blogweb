@@ -3,7 +3,7 @@
     The end of every post: what he offers, linking the three service pages and How I work, with their names as the
     footer gives them. Post bodies stay as written. The case pages' block (static/css/site.css, .case-services).
 {% endcomment %}
-<section class="case-services post-services" aria-labelledby="post-services-title">
+<section class="case-services post-services" aria-labelledby="post-services-title"{% if clio_stop %} data-clio-stop{% endif %}>
     <div class="container case-services__inner">
         <div class="case-services__label">
             <span class="section-label__mark" aria-hidden="true"></span>

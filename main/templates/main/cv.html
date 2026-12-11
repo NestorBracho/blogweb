@@ -10,7 +10,7 @@
 <div class="page">
     <div class="container">
         <div class="page__inner">
-            <div class="page__head">
+            <div class="page__head" data-clio-stop>
                 <h1 class="page__title cv__name">Nestor Bracho</h1>
                 <p class="cv__headline">{{ owner.role }} · Python/Django · {% translate 'AI agent-driven development' %}</p>
 
@@ -28,7 +28,7 @@
                 {% endif %}
             </div>
 
-            <article class="prose cv">
+            <article class="prose cv" data-clio-stop="h2">
                 {% comment %}
                     Like the privacy policy, the CV reads better whole in each language than split into translation
                     strings. Keep both versions in sync with the PDFs.

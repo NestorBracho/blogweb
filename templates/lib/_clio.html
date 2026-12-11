@@ -50,6 +50,11 @@
                             {% translate 'Keeps only the conversation id, a visit counter and the date of your last visit.' %}
                         </p>
                     </div>
+                    {# The owl goes, and the / and ? shortcuts with her, until the tab closes (clio.js, §10.3) #}
+                    <div class="clio__menu-sleep">
+                        <button type="button" class="clio__menu-item" data-clio-sleep aria-describedby="clio-sleep-note">{% translate 'Send Clio to sleep' %}</button>
+                        <p class="clio__menu-note" id="clio-sleep-note">{% translate 'Until you close this tab' %}</p>
+                    </div>
                     <a class="clio__menu-item" href="{{ privacy_url }}">{% translate 'Privacy' %}</a>
                 </div>
                 <button type="button" class="clio__button" data-clio-close aria-label="{% translate 'Close Clio' %}">×</button>

@@ -231,6 +231,12 @@
     color: var(--clio-muted);
 }
 
+/* "Send Clio to sleep" (§10.3), and under it how long */
+.clio__menu-sleep .clio__menu-note {
+    margin: 0;
+    padding: 0 12px 8px;
+}
+
 /* The conversation */
 .clio__log {
     flex: 1;
@@ -512,27 +518,31 @@
 }
 
 /*
- * Clio's owl (templates/lib/_clio_owl.html, static/js/clio-owl.js; docs/design/clio-owl-experience.md §4, §7, §8),
- * the chat's only way in. Fixed on the left edge, in the mode clio-owl.js decides from the content column: data-mode
- * "rail" (16 px in, beside the content, at the page's perch: "low" at the bottom left, "high" under the header),
- * "fixed" (bottom left, 16 px in) or "phone" (bottom left, 8 px in), at data-scale 2 only on the wide rail. Perch
- * "panel" puts her on the open panel's top edge (--owl-x, --owl-y), where her box ends at her feet so she never covers
- * its head; "away" is off the screen at the top right, where she flies with her lantern when Clio takes the visitor
- * to another page and from where she arrives on the next one. The perches are set with top and left so a flight
- * between them is one transition, as long as the flight animation (0.6 s). Under the balloon (850) and the panel
- * (900), except on it, where her feet stand on its border.
+ * Clio's owl (templates/lib/_clio_owl.html, static/js/clio-owl.js; docs/design/clio-owl-experience.md §4, §6, §7,
+ * §8, §10), the chat's only way in. Fixed on the left edge, in the mode clio-owl.js decides from the content column:
+ * data-mode "rail" (16 px in, beside the content), "fixed" (bottom left, 16 px in) or "phone" (bottom left, 8 px in),
+ * at data-scale 2 only on the wide rail. Perch "rail" puts her at the height --owl-y, beside the section being read;
+ * "low" is the bottom left, the fixed and phone perches (and "high", under the header, the page's own perch before
+ * the script places her); "panel" puts her on the open panel's top edge (--owl-x, --owl-y), where her box ends at her
+ * feet so she never covers its head; "away" is off the screen at the top right, where she flies with her lantern when
+ * Clio takes the visitor to another page and from where she arrives on the next one. The perches are set with top and
+ * left so a flight between them is one transition, as long as clio-owl.js says (--owl-flight: 250 ms + 0.5 ms per px,
+ * at most 700 ms). data-ducked takes her out of the view while her place is taken (§4.3, §6): down on the fixed and
+ * phone perches, off the left edge on the rail, in 150 ms. Under the balloon (850) and the panel (900), except on it,
+ * where her feet stand on its border.
  */
 .clio-owl.clio-sprite {
     --scale: 1;
     --owl-gap: 16px;
-    /* Under the header; clio-owl.js measures it */
+    --owl-flight: .6s;
+    /* Under the header: only her starting place for perch "high", before clio-owl.js places her */
     --owl-high: 96px;
 
     position: fixed;
     z-index: 800;
     left: var(--owl-gap);
     top: calc(100% - var(--owl-gap) - var(--cell-h) * var(--scale) * 1px);
-    transition: top .6s ease-in-out, left .6s ease-in-out;
+    transition: top var(--owl-flight) ease-in-out, left var(--owl-flight) ease-in-out, transform .15s ease-out;
 }
 
 .clio-owl.clio-sprite[data-scale="2"] {
@@ -546,6 +556,10 @@
 /* Never below the low perch, on a short screen */
 .clio-owl.clio-sprite[data-perch="high"] {
     top: min(var(--owl-high), calc(100% - var(--owl-gap) - var(--cell-h) * var(--scale) * 1px));
+}
+
+.clio-owl.clio-sprite[data-perch="rail"] {
+    top: var(--owl-y);
 }
 
 .clio-owl.clio-sprite[data-perch="panel"] {
@@ -566,13 +580,23 @@
     display: none;
 }
 
-/* Set by clio-owl.js when the visitor asks for reduced motion, or the mode changes: she disappears and appears */
+.clio-owl.clio-sprite[data-ducked] {
+    transform: translateY(calc(100% + var(--owl-gap)));
+}
+
+.clio-owl.clio-sprite[data-perch="rail"][data-ducked] {
+    transform: translateX(calc(-100% - var(--owl-gap)));
+}
+
+/* Set by clio-owl.js when the visitor asks for reduced motion, or the mode changes: she disappears and appears (her
+   duck still slides, unless motion is reduced) */
 .clio-owl.clio-sprite.clio-owl--still {
-    transition: none;
+    transition: transform .15s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .clio-owl.clio-sprite {
+    .clio-owl.clio-sprite,
+    .clio-owl.clio-sprite.clio-owl--still {
         transition: none;
     }
 }

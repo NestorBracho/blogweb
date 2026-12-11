@@ -1211,7 +1211,8 @@ class ClioWidgetTests(TestCase):
             with self.subTest(page=name):
                 response = self.client.get(reverse(name))
 
-                self.assertNotContains(response, 'data-clio')
+                # The owl's stops (data-clio-stop) are only marks in the page, which nothing reads without Clio
+                self.assertNotRegex(response.content.decode(), r'data-clio(?!-stop)')
                 self.assertNotContains(response, 'clio.js')
                 self.assertNotContains(response, 'clio.css')
 

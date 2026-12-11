@@ -15,7 +15,7 @@ from django.conf import settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings
 
-from config.testing import reverse_in
+from config.testing import create_post, reverse_in
 
 try:
     from playwright.sync_api import Error as PlaywrightError
@@ -201,6 +201,10 @@ class FakeClio:
         self.requests = []
         self.replies = []
 
+        # When set, the questions wait in held_questions until release_questions()
+        self.hold_questions = False
+        self.held_questions = []
+
         self.catalog = (200, json.dumps(CATALOG))
         self.catalog_requests = 0
         # When set, the catalog requests wait in held until release_catalog()
@@ -219,6 +223,12 @@ class FakeClio:
             route.fulfill(status=200, headers=CORS)
             return
         self.requests.append(json.loads(route.request.post_data))
+        if self.hold_questions:
+            self.held_questions.append(route)
+            return
+        self.answer(route)
+
+    def answer(self, route):
         reply = self.replies.pop(0) if self.replies else (200, answer('Hello.'), {})
         if reply is None:
             route.abort()
@@ -227,6 +237,11 @@ class FakeClio:
         route.fulfill(
             status=status, headers={**CORS, **headers}, content_type='application/json', body=json.dumps(body)
         )
+
+    def release_questions(self):
+        self.hold_questions = False
+        while self.held_questions:
+            self.answer(self.held_questions.pop(0))
 
     def handle_catalog(self, route):
         self.catalog_requests += 1
@@ -687,7 +702,7 @@ class ClioInTheBrowserTests(ClioBrowserTestCase):
 
                 expect(self.menu().get_by_role('button', name=items[0])).to_be_visible()
                 expect(self.menu().get_by_role('checkbox', name=items[1])).not_to_be_checked()
-                expect(self.menu().locator('.clio__menu-note')).to_be_visible()
+                expect(self.menu().locator('#clio-memory-note')).to_be_visible()
                 privacy = self.menu().get_by_role('link', name=items[2])
                 expect(privacy).to_have_attribute('href', reverse_in(language, 'main:privacy'))
                 self.page.locator('[data-clio-close]').click()
@@ -1523,9 +1538,11 @@ class ClioTheOwlTests(ClioBrowserTestCase):
         self.poke()
         self.assertEqual(self.animation(), 'ciclo1')
 
+        # A hop: takeoff, flight, landing (§5.1), the sheet's stand-ins while the new sprites are to come (§11.3)
+        self.page.evaluate(RECORD_OWL)
         self.poke()
-        self.assertEqual(self.animation(), 'vuelo')
         expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        self.assertEqual(self.page.evaluate('window.owlLog'), ['despegue', 'vuelo', 'aterrizaje', 'posada'])
         box = self.settled_box()
         self.assertAlmostEqual(box['x'] + box['width'], panel['x'] + panel['width'] - 8, delta=1)
         self.assertAlmostEqual(box['y'], panel['y'] - 40, delta=1)
@@ -1868,9 +1885,9 @@ class ClioOneCharacterTests(ClioBrowserTestCase):
         self.wait_for_answer()
         self.assertEqual(self.page.evaluate('window.clioEvents'), [['open', None], ['request', None], ['answer', 1]])
 
-        # The × closes it, and she flies back to her perch, the page's: about's is low
+        # The × closes it, and she flies back to her perch: the rail, beside the section being read
         self.page.locator('[data-clio-close]').click()
-        expect(self.owl()).to_have_attribute('data-perch', 'low')
+        expect(self.owl()).to_have_attribute('data-perch', 'rail')
         self.assertEqual(self.page.evaluate('window.clioEvents.at(-1)'), ['close', None])
         self.assertIsNone(self.page.evaluate('clio.panelRect()'))
 
@@ -2308,6 +2325,692 @@ class ClioOneCharacterTests(ClioBrowserTestCase):
         self.page.keyboard.press('Escape')
         self.assertEqual(self.owl().bounding_box()['x'], 16)
         self.assertNotIn('vuelo', self.page.evaluate('window.owlAnimations'))
+
+
+# The owl's states as she shows them, in data-animation, from now on (owlLog), and when, in ms (owlTimes)
+RECORD_OWL = """() => {
+    window.owlLog = [];
+    window.owlTimes = [];
+    if (window.owlRecorded) {
+        return;
+    }
+    window.owlRecorded = true;
+    const owl = document.querySelector('[data-clio-owl]');
+    new MutationObserver(() => {
+        window.owlLog.push(owl.dataset.animation);
+        window.owlTimes.push([owl.dataset.animation, performance.now()]);
+    }).observe(owl, {attributes: true, attributeFilter: ['data-animation']});
+}"""
+
+# §6: the first clickable element under her box (the pose down to her feet, and 8 px all round), or null
+CLICKABLE_UNDER_HER = """() => {
+    const owl = document.querySelector('[data-clio-owl]');
+    const rect = owl.getBoundingClientRect();
+    const scale = Number(owl.dataset.scale);
+    const box = {left: rect.left - 8, top: rect.top - 8, right: rect.right + 8, bottom: rect.top + 41 * scale + 8};
+    const clickable = 'a[href], button, input, select, textarea, summary, label, [role=button], [role=link], '
+        + '[role=tab], [tabindex]:not([tabindex="-1"]), [contenteditable]';
+    for (let y = box.top + 4; y < box.bottom; y += 8) {
+        for (let x = box.left + 4; x < box.right; x += 8) {
+            const first = document.elementsFromPoint(x, y)
+                .find(element => !element.closest('[data-clio], [data-clio-owl], [data-clio-owl-tooltip]'));
+            if (first && first.closest(clickable)) {
+                return first.outerHTML.slice(0, 120);
+            }
+        }
+    }
+    return null;
+}"""
+
+# §4.2: the section of the home being read (the main > section holding the current stop), and where she should sit:
+# beside the stop's top, or at the rail's top, between the rail's bounds. The reading line is 35 % down the view, and
+# slides to its bottom over the last screen of scrolling.
+READING = """() => {
+    const owl = document.querySelector('[data-clio-owl]');
+    const scale = Number(owl.dataset.scale);
+    const elements = [];
+    document.querySelectorAll('[data-clio-stop]').forEach(element => {
+        elements.push(element);
+        if (element.dataset.clioStop) {
+            elements.push(...element.querySelectorAll(element.dataset.clioStop));
+        }
+    });
+    const tops = elements.map(element => ({element, top: element.getBoundingClientRect().top}))
+        .sort((a, b) => a.top - b.top);
+    const stops = [];
+    tops.forEach(stop => {
+        if (!stops.length || stop.top - stops[stops.length - 1].top >= 24) {
+            stops.push(stop);
+        }
+    });
+    const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+    const line = innerHeight * 0.35 + Math.max(0, innerHeight * 0.65 - Math.max(0, left));
+    const current = stops.filter(stop => stop.top <= line).pop() || null;
+    const header = document.querySelector('.site-header').getBoundingClientRect().bottom;
+    const top = Math.max(16, Math.round(header + 12));
+    const bottom = innerHeight - 16 - 64 * scale;
+    const wanted = Math.min(Math.max(current ? Math.round(current.top) : top, top), bottom);
+    const section = current ? current.element.closest('main > section') : null;
+    return {
+        section: section ? (section.id || section.className) : null,
+        stop: current ? stops.indexOf(current) : -1,
+        wanted,
+        y: owl.getBoundingClientRect().top,
+    };
+}"""
+
+
+class ClioReactsTests(ClioBrowserTestCase):
+    """Story 16.6 (FR87, NFR27, NFR28): the owl reacts to the visitor.
+
+    docs/design/clio-owl-experience.md §4.2, §4.3, §5, §6, §10 and §11.3, with the checks of its §13. The new sprites
+    are not in the sheet yet: data-animation names her state, and the sheet's stand-ins play (§11.3).
+    """
+
+    HEIGHT = 900
+    FLIGHT = ('despegue', 'vuelo', 'aterrizaje')
+
+    def owl(self):
+        return self.page.locator('[data-clio-owl]')
+
+    def panel(self):
+        return self.page.locator('.clio__panel')
+
+    def at_width(self, width, height=HEIGHT):
+        self.page.set_viewport_size({'width': width, 'height': height})
+
+    def visit_and_wait(self, path):
+        self.visit(path)
+        self.page.evaluate('clio.ready')
+        expect(self.owl()).to_be_visible()
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        self.page.evaluate(RECORD_OWL)
+
+    def shown(self):
+        return self.page.evaluate('window.owlLog')
+
+    def time_between(self, first, then):
+        """The ms from the first time she showed first to the first time after it she showed then."""
+        times = self.page.evaluate('window.owlTimes')
+        start = next(at for name, at in times if name == first)
+        return next(at for name, at in times if name == then and at >= start) - start
+
+    def frame(self):
+        return (
+            self.owl()
+            .locator('.clio-sprite__frame')
+            .evaluate('f => [f.style.getPropertyValue("--x"), f.style.getPropertyValue("--y")]')
+        )
+
+    def sheet_frame(self, name):
+        return self.page.evaluate(
+            'name => { const f = document.querySelector("[data-clio-owl]").clioSprite.frames[name]; '
+            'return [String(f.x), String(f.y)]; }',
+            name,
+        )
+
+    def settle(self):
+        """Waits for a scroll stop and any flight it starts (at most 700 ms), until she stays put."""
+        self.page.wait_for_timeout(250)
+        box = self.owl().bounding_box()
+        for _ in range(40):
+            self.page.wait_for_timeout(60)
+            previous, box = box, self.owl().bounding_box()
+            if box == previous and self.owl().get_attribute('data-animation') not in self.FLIGHT:
+                return box
+        self.fail('The owl never settled')
+
+    def scroll_through(self, step):
+        """Scrolls the page from top to bottom, step px at a time, stopping after each; yields after each stop."""
+        bottom = self.page.evaluate('document.documentElement.scrollHeight - innerHeight')
+        position = 0
+        while True:
+            yield self.settle()
+            if position >= bottom:
+                return
+            position = min(bottom, position + step)
+            self.page.evaluate('y => window.scrollTo(0, y)', position)
+
+    def scroll_by_sections(self):
+        """Scrolls the home from top to bottom, stopping as each section's top comes to 30 % or 15 % down the view
+        (in turn, as a reader's scrolling would), and at the bottom; yields after each stop."""
+        tops = self.page.evaluate(
+            '[...document.querySelectorAll("main > section")].map(s => s.getBoundingClientRect().top + scrollY)'
+        )
+        bottom = self.page.evaluate('document.documentElement.scrollHeight - innerHeight')
+        yield self.settle()
+        for index, top in enumerate(tops[1:]):
+            offset = self.HEIGHT * (0.3 - 0.15 * (index % 2))
+            self.page.evaluate('y => window.scrollTo(0, y)', min(bottom, top - offset))
+            yield self.settle()
+        self.page.evaluate('y => window.scrollTo(0, y)', bottom)
+        yield self.settle()
+
+    def test_on_the_rail_she_follows_the_sections_of_the_home(self):
+        for width, scale in [(1905, 2), (1425, 2), (1351, 1)]:
+            with self.subTest(width=width):
+                self.at_width(width)
+                self.visit_and_wait(reverse_in('en', 'main:index'))
+                expect(self.owl()).to_have_attribute('data-mode', 'rail')
+                expect(self.owl()).to_have_attribute('data-scale', str(scale))
+                sections = self.page.evaluate(
+                    '[...document.querySelectorAll("main > section")].map(s => s.id || s.className)'
+                )
+
+                visited = []
+                stop = None
+                for _ in self.scroll_by_sections():
+                    reading = self.page.evaluate(READING)
+                    expect(self.owl()).to_have_attribute('data-perch', 'rail')
+                    # At a new stop she is beside it, or as near as the collision rule lets her: within one owl
+                    # height; within a stop she stays where she was
+                    if reading['stop'] != stop:
+                        self.assertLessEqual(abs(reading['y'] - reading['wanted']), 64 * scale, reading)
+                    stop = reading['stop']
+                    self.assertIsNone(self.page.evaluate(CLICKABLE_UNDER_HER), reading)
+                    if not visited or visited[-1] != reading['section']:
+                        visited.append(reading['section'])
+
+                # Beside every section, flying at least once per change of section
+                self.assertEqual(visited, sections)
+                self.assertGreaterEqual(self.shown().count('despegue'), len(sections) - 1)
+                self.assertNotIn(None, self.shown())
+
+    def stop_at(self, element):
+        """Scrolls the element's top to 30 % down the view, just above the reading line, and waits for her; returns its
+        top and hers, in the view."""
+        element.evaluate(
+            '(element, height) => window.scrollTo(0, scrollY + element.getBoundingClientRect().top - height * 0.3)',
+            self.HEIGHT,
+        )
+        box = self.settle()
+        return element.evaluate('element => element.getBoundingClientRect().top'), box['y']
+
+    def test_on_the_rail_she_stops_at_headings_case_cards_and_sections(self):
+        paragraphs = '\n\n'.join(['A paragraph of the post, long enough to take a line or two of the page.'] * 12)
+        post = create_post(
+            'Rail stops', body_en='\n\n'.join(f'## Part {n}\n\n{paragraphs}' for n in (1, 2, 3)), slug='rail-stops'
+        )
+        self.at_width(1425)
+        pages = [
+            # The body's h2s, marked by data-clio-stop="h2"
+            (reverse_in('en', 'blog:post-detail', slug=post.slug), '.post__content h2', [0, 1]),
+            # A row of case cards, marked by data-clio-stop=".case-card"
+            (reverse_in('en', 'main:index'), '#cases .case-card', [0]),
+            # Nothing marked: the generic stops, main > section and main h2
+            (reverse_in('en', 'main:about'), 'main h2', [0, 1]),
+        ]
+        for path, selector, indexes in pages:
+            with self.subTest(path=path):
+                self.visit_and_wait(path)
+                expect(self.owl()).to_have_attribute('data-perch', 'rail')
+                for index in indexes:
+                    top, y = self.stop_at(self.page.locator(selector).nth(index))
+                    self.assertLessEqual(abs(y - top), 64 * 2, (selector, index))
+
+    def test_a_flight_takes_off_flies_and_lands_in_its_time(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        start = self.owl().bounding_box()['y']
+
+        self.page.evaluate('document.getElementById("how-i-work").scrollIntoView()')
+
+        # Each step is in the log below: polling alone could miss the 90 ms takeoff
+        expect(self.owl()).not_to_have_attribute('data-animation', 'posada')
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        # 250 ms + 0.5 ms per px, at most 700 ms; the stand-in for the new sprites flaps
+        duration = self.owl().evaluate('owl => getComputedStyle(owl).transitionDuration').split(', ')
+        distance = abs(self.settle()['y'] - start)
+        expected = round(min(700, 250 + 0.5 * distance)) / 1000
+        self.assertAlmostEqual(float(duration[0].rstrip('s')), expected, delta=0.01)
+        self.assertEqual(self.shown()[:4], ['despegue', 'vuelo', 'aterrizaje', 'posada'])
+
+    def test_within_a_section_she_stays(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.page.evaluate('document.getElementById("how-i-work").scrollIntoView()')
+        box = self.settle()
+        self.page.evaluate(RECORD_OWL)
+
+        self.page.evaluate('window.scrollBy(0, 120)')
+
+        self.assertEqual(self.settle(), box)
+        self.assertEqual(self.shown(), [])
+
+    def test_with_no_free_place_on_the_rail_she_stays(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        before = self.owl().bounding_box()
+        # A link over the whole margin: nowhere on the rail is free
+        self.page.evaluate(
+            """() => {
+                const link = document.createElement('a');
+                link.href = '#';
+                link.style.cssText = 'position: fixed; left: 0; top: 0; width: 140px; height: 100vh; z-index: 1;';
+                document.body.append(link);
+            }"""
+        )
+
+        self.page.evaluate('document.getElementById("services").scrollIntoView()')
+        self.settle()
+
+        self.assertNotIn('despegue', self.shown())
+        # Where she was is taken too: she steps off the left edge until a place is free
+        expect(self.owl()).to_have_attribute('data-ducked', '')
+        self.assertLess(self.owl().bounding_box()['x'] + self.owl().bounding_box()['width'], 1)
+        self.assertEqual(self.owl().bounding_box()['y'], before['y'])
+        self.page.evaluate('document.querySelector("body > a:last-of-type").remove()')
+        self.page.evaluate('window.scrollBy(0, -400)')
+        self.settle()
+        expect(self.owl()).not_to_have_attribute('data-ducked', '')
+
+    def test_on_the_fixed_and_phone_perches_she_never_follows_the_sections(self):
+        for width, height in [(1265, self.HEIGHT), (375, 812)]:
+            with self.subTest(width=width):
+                self.at_width(width, height)
+                self.visit_and_wait(reverse_in('en', 'main:index'))
+                for _ in self.scroll_through(400):
+                    expect(self.owl()).to_have_attribute('data-perch', 'low')
+                self.assertFalse(set(self.FLIGHT) & set(self.shown()))
+
+    def test_with_reduced_motion_she_never_moves_and_no_loop_runs(self):
+        self.new_page(color_scheme='dark', reduced_motion='reduce')
+        self.at_width(1905)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        box = self.owl().bounding_box()
+        self.assertEqual(self.owl().evaluate('owl => getComputedStyle(owl).transitionDuration'), '0s')
+
+        for _ in self.scroll_through(400):
+            self.assertEqual(self.owl().bounding_box(), box)
+        self.assertFalse(set(self.FLIGHT) & set(self.shown()))
+
+        # Thinking is one frame, which never changes
+        self.page.evaluate('window.scrollTo(0, 0)')
+        self.clio.hold_questions = True
+        self.page.keyboard.press('/')
+        self.page.locator('.clio__input').fill('Hi')
+        self.page.locator('.clio__input').press('Enter')
+        expect(self.owl()).to_have_attribute('data-animation', 'pensar')
+        frame = self.frame()
+        self.page.wait_for_timeout(1500)
+        self.assertEqual(self.frame(), frame)
+        self.assertEqual(self.owl().evaluate('owl => getComputedStyle(owl).transitionDuration'), '0s')
+        self.clio.release_questions()
+
+    def scroll_to_a_free_perch(self):
+        """Scrolls down until nothing clickable is under her perch, so she is in view; returns the scroll."""
+        for _ in range(60):
+            self.page.wait_for_timeout(150)
+            if self.owl().get_attribute('data-ducked') is None:
+                return self.page.evaluate('scrollY')
+            self.page.evaluate('window.scrollBy(0, 40)')
+        self.fail('No free place for her perch')
+
+    def put_a_link_on_the_page(self, top):
+        """A link at the left of the page, top px from the top of the document."""
+        self.page.evaluate(
+            """top => {
+                const link = document.createElement('a');
+                link.href = '#';
+                link.textContent = 'a link';
+                link.id = 'passing-link';
+                link.style.cssText = `position: absolute; left: 0; top: ${top}px; width: 120px; height: 30px;`;
+                document.body.append(link);
+            }""",
+            top,
+        )
+
+    def test_on_the_fixed_and_phone_perches_she_ducks_under_a_link(self):
+        for width, height, reduced in [(1265, self.HEIGHT, False), (375, 812, False), (375, 812, True)]:
+            with self.subTest(width=width, reduced_motion=reduced):
+                self.new_page(color_scheme='dark', reduced_motion='reduce' if reduced else 'no-preference')
+                self.at_width(width, height)
+                self.visit_and_wait(reverse_in('en', 'main:about'))
+                free = self.scroll_to_a_free_perch()
+                perch = self.owl().bounding_box()['y']
+                transition = self.owl().evaluate('owl => getComputedStyle(owl).transitionDuration')
+                # Just below her perch: a pixel of scrolling brings it under her
+                self.put_a_link_on_the_page(free + perch + 41 + 8)
+
+                # The link passes under her perch: out of the view, below it, in 150 ms or at once
+                self.page.evaluate('y => window.scrollTo(0, y)', free + 16)
+                expect(self.owl()).to_have_attribute('data-ducked', '')
+                self.page.wait_for_timeout(200)
+                self.assertGreaterEqual(self.owl().bounding_box()['y'], height)
+                if reduced:
+                    self.assertEqual(transition, '0s')
+                else:
+                    self.assertIn('0.15s', transition)
+
+                # Clear again: back
+                self.page.evaluate('y => window.scrollTo(0, y)', free)
+                expect(self.owl()).not_to_have_attribute('data-ducked', '')
+                self.page.wait_for_timeout(200)
+                self.assertEqual(self.owl().bounding_box()['y'], perch)
+
+    def test_on_a_phone_she_ducks_by_the_footer(self):
+        # At any page height (fonts change it): a footer link that really comes under her §6 box, scrolled as far as
+        # the page goes. Her box is her perch's: offsetLeft and offsetTop ignore the duck's transform (with other fonts
+        # the hero's links can be under her corner at the top of the page, and she starts ducked). The link's middle
+        # goes to the box's middle, and it must overlap the box by 8 px both ways, so the owl's 8 px sampling meets it.
+        under_her = """() => {
+            const owl = document.querySelector('[data-clio-owl]');
+            const scale = Number(owl.dataset.scale);
+            const box = {left: owl.offsetLeft - 8, top: owl.offsetTop - 8, right: owl.offsetLeft + 48 * scale + 8,
+                bottom: owl.offsetTop + 41 * scale + 8};
+            const middle = (box.top + box.bottom) / 2;
+            const most = document.documentElement.scrollHeight - innerHeight;
+            for (const link of document.querySelectorAll('.site-footer a[href]')) {
+                const rect = link.getBoundingClientRect();
+                window.scrollTo(0, Math.min(most, Math.max(0, rect.top + rect.height / 2 + scrollY - middle)));
+                const at = link.getBoundingClientRect();
+                if (Math.min(at.right, box.right) - Math.max(at.left, box.left) >= 8
+                    && Math.min(at.bottom, box.bottom) - Math.max(at.top, box.top) >= 8) {
+                    return true;
+                }
+            }
+            return false;
+        }"""
+        for height in [812, 700, 640]:
+            with self.subTest(height=height):
+                self.at_width(375, height)
+                self.visit_and_wait(reverse_in('en', 'main:index'))
+
+                self.assertTrue(self.page.evaluate(under_her))
+
+                self.page.wait_for_function(
+                    'height => document.querySelector("[data-clio-owl]").getBoundingClientRect().top >= height',
+                    arg=height,
+                )
+                # Still ducked once the scroll has settled
+                self.page.wait_for_timeout(400)
+                expect(self.owl()).to_have_attribute('data-ducked', '')
+                self.assertGreaterEqual(self.owl().bounding_box()['y'], height)
+                # The keyboard's focus brings her back into view
+                self.owl().focus()
+                expect(self.owl()).not_to_have_attribute('data-ducked', '')
+
+    def test_she_looks_toward_a_case_card_and_back(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        card = self.page.locator('.case-card').first
+        card.scroll_into_view_if_needed()
+        self.settle()
+        self.page.evaluate(RECORD_OWL)
+
+        box = card.bounding_box()
+        self.page.mouse.move(box['x'] + box['width'] / 2, box['y'] + 10)
+
+        # A card on her right: she looks right, and after 3 s at most she is back, though it is still pointed at
+        expect(self.owl()).to_have_attribute('data-animation', 'mira-derecha')
+        self.page.wait_for_timeout(3500)
+        self.assertEqual(self.shown(), ['mira-derecha', 'mira-vuelta', 'posada'])
+        self.assertLessEqual(self.time_between('mira-derecha', 'posada'), 3300)
+
+        # Left, she is back 300 ms later
+        self.page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] + 400)
+        self.page.mouse.move(box['x'] + box['width'] / 2, box['y'] + 10)
+        expect(self.owl()).to_have_attribute('data-animation', 'mira-derecha')
+        self.page.mouse.move(5, 5)
+        expect(self.owl()).to_have_attribute('data-animation', 'posada', timeout=800)
+
+    def test_she_looks_toward_what_the_keyboard_focuses(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+
+        self.page.keyboard.press('Tab')
+
+        expect(self.owl()).to_have_attribute('data-animation', re.compile(r'^mira-(derecha|izquierda)$'))
+
+    def test_on_a_phone_the_pointer_is_not_looked_at_but_the_focus_is(self):
+        self.at_width(375, 812)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.scroll_to_a_free_perch()
+        self.page.evaluate(RECORD_OWL)
+
+        self.page.locator('.site-header a[href]').first.hover()
+        self.page.wait_for_timeout(400)
+        self.assertEqual(self.shown(), [])
+
+        self.page.keyboard.press('Tab')
+        expect(self.owl()).to_have_attribute('data-animation', re.compile(r'^mira-'))
+
+    def read_block(self, block):
+        """Puts the block 30 % down the view, just above the reading line (35 %)."""
+        block.evaluate(
+            '(element, height) => window.scrollTo(0, scrollY + element.getBoundingClientRect().top - height * 0.3)',
+            self.HEIGHT,
+        )
+
+    def test_reading_a_case_for_ten_seconds_tilts_her_head_once_a_minute(self):
+        self.page.clock.install()
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:case-detail', slug='this-site'))
+        blocks = self.page.locator('.case-block')
+        self.read_block(blocks.nth(0))
+        self.settle()
+        self.page.evaluate(RECORD_OWL)
+
+        self.page.clock.run_for(9000)
+        self.assertEqual(self.shown(), [])
+        self.page.clock.run_for(1500)
+        self.assertEqual(self.shown()[0], 'curiosa')
+        # The stand-in: posada, then the tilted head
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+
+        # Another block 10 s: not again within the minute
+        self.read_block(blocks.nth(1))
+        self.settle()
+        self.page.clock.run_for(15000)
+        self.assertEqual(self.shown().count('curiosa'), 1)
+        # After the minute, 10 s more on that block (it was not tilted at): again
+        self.page.clock.run_for(40000)
+        self.page.evaluate('window.scrollBy(0, 50)')
+        self.settle()
+        self.page.clock.run_for(11000)
+        self.assertEqual(self.shown().count('curiosa'), 2)
+        # But never twice for the same block
+        self.read_block(blocks.nth(0))
+        self.settle()
+        self.page.clock.run_for(75000)
+        self.assertEqual(self.shown().count('curiosa'), 2)
+
+    def test_after_a_minute_without_input_she_sleeps_and_wakes_on_a_move(self):
+        self.page.clock.install()
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        ahuecada = self.sheet_frame('ahuecada')
+
+        self.page.clock.run_for(59000)
+        self.assertEqual(self.shown(), [])
+        self.page.clock.run_for(2000)
+        expect(self.owl()).to_have_attribute('data-animation', 'dormida')
+        self.assertEqual(self.shown(), ['dormirse', 'dormida'])
+        # The stand-in until "dormida" is drawn: her fluffed-up frame
+        self.assertEqual(self.frame(), ahuecada)
+
+        self.page.mouse.move(700, 450)
+        self.page.mouse.move(710, 460)
+
+        expect(self.owl()).to_have_attribute('data-animation', 'despertar')
+        self.page.clock.run_for(500)
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+
+    def test_a_tab_hidden_for_a_minute_comes_back_with_her_asleep(self):
+        self.page.clock.install()
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        visibility = """state => {
+            Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => state});
+            Object.defineProperty(document, 'hidden', {configurable: true, get: () => state === 'hidden'});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }"""
+
+        self.page.evaluate(visibility, 'hidden')
+        self.page.clock.run_for(61000)
+        self.page.evaluate(visibility, 'visible')
+
+        # Asleep at once: nobody saw her fall asleep
+        expect(self.owl()).to_have_attribute('data-animation', 'dormida')
+        self.assertNotIn('dormirse', self.shown())
+
+    def test_with_the_chat_open_she_does_not_sleep(self):
+        self.page.clock.install()
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+        expect(self.panel()).to_be_visible()
+        self.settle()
+        self.page.evaluate(RECORD_OWL)
+
+        self.page.clock.run_for(130000)
+
+        self.assertNotIn('dormida', self.shown())
+
+    def test_she_thinks_then_writes_and_never_rests_in_between(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+        self.settle()
+        self.page.evaluate(RECORD_OWL)
+        self.clio.hold_questions = True
+        self.clio.reply(answer(' '.join(['word'] * 25)))
+
+        self.page.locator('.clio__input').fill('Hi')
+        self.page.locator('.clio__input').press('Enter')
+
+        expect(self.owl()).to_have_attribute('data-animation', 'pensar')
+        # The stand-in until "pensar" is drawn: her tilted head
+        self.assertEqual(self.frame(), self.sheet_frame('ladeada'))
+        self.page.wait_for_timeout(300)
+        self.clio.release_questions()
+        expect(self.owl()).to_have_attribute('data-animation', 'escribir')
+        self.assertEqual(self.frame(), self.sheet_frame('ala'))
+        # 25 words: 2 s of writing
+        self.page.wait_for_timeout(2500)
+        self.assertEqual(self.shown(), ['pensar', 'escribir', 'posada'])
+        self.assertAlmostEqual(self.time_between('escribir', 'posada'), 2000, delta=150)
+
+    def test_typing_ends_her_writing(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+        self.clio.reply(answer(' '.join(['word'] * 50)))
+        self.page.locator('.clio__input').fill('Hi')
+        self.page.locator('.clio__input').press('Enter')
+        expect(self.owl()).to_have_attribute('data-animation', 'escribir')
+
+        self.page.keyboard.type('A')
+
+        expect(self.owl()).to_have_attribute('data-animation', 'posada', timeout=500)
+
+    def test_an_error_tilts_her_head(self):
+        self.clio.reply({'detail': 'Clio is unavailable right now.'}, status=503)
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+        self.settle()
+        self.page.evaluate(RECORD_OWL)
+
+        self.page.locator('.clio__input').fill('Hi')
+        self.page.locator('.clio__input').press('Enter')
+
+        expect(self.owl()).to_have_attribute('data-animation', 'posada', timeout=2500)
+        self.assertEqual(self.shown()[:2], ['pensar', 'curiosa'])
+
+    def send_to_sleep(self):
+        self.page.locator('[data-clio-menu-button]').click()
+        self.page.locator('#clio-menu').get_by_role('button', name='Send Clio to sleep').click()
+
+    def test_send_clio_to_sleep_for_the_session(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+        expect(self.page.locator('#clio-sleep-note')).to_have_text('Until you close this tab')
+
+        self.send_to_sleep()
+
+        expect(self.panel()).to_be_hidden()
+        expect(self.owl()).to_be_hidden()
+        # The focus goes to the page, not to the body, and no opener announces a shortcut
+        expect(self.page.locator('main#content')).to_be_focused()
+        self.assertIsNone(self.owl().get_attribute('aria-keyshortcuts'))
+        self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-asleep")'), '1')
+        self.assertIsNone(self.page.evaluate('localStorage.getItem("clio-asleep")'))
+        # The shortcuts sleep too: nothing opens and nothing is typed anywhere
+        for key in ['/', '?']:
+            self.page.evaluate('document.activeElement && document.activeElement.blur()')
+            self.page.keyboard.press(key)
+            expect(self.panel()).to_be_hidden()
+            expect(self.page.locator('.clio__input')).to_have_value('')
+        self.assertEqual(self.clio_api('balloon', 'example-quiet'), [None])
+
+        # The next page of the session: no owl, no shortcuts
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate('clio.ready')
+        expect(self.page.locator('[data-clio]')).to_have_attribute('data-started', '')
+        self.page.wait_for_timeout(200)
+        expect(self.owl()).to_be_hidden()
+        self.assertIsNone(self.owl().get_attribute('aria-keyshortcuts'))
+        self.page.keyboard.press('/')
+        expect(self.panel()).to_be_hidden()
+        # The error pages' "Ask Clio" still opens the chat, and announces no shortcut
+        self.visit('/en/no-such-page/')
+        ask = self.page.get_by_role('button', name='Ask Clio')
+        expect(ask).to_be_visible()
+        self.assertIsNone(ask.get_attribute('aria-keyshortcuts'))
+        ask.click()
+        expect(self.panel()).to_be_visible()
+
+        # A new session (a new tab) brings her back
+        self.new_page(color_scheme='dark')
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+
+    def test_back_from_the_history_after_sleep_elsewhere_she_stays_hidden(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+
+        # Sent to sleep on another page of the tab, then back here from the history's cache
+        self.page.evaluate(
+            '() => { sessionStorage.setItem("clio-asleep", "1"); '
+            'window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true})); }'
+        )
+
+        expect(self.owl()).to_be_hidden()
+        self.assertIsNone(self.owl().get_attribute('aria-keyshortcuts'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+        expect(self.panel()).to_be_hidden()
+
+    def test_send_clio_to_sleep_is_translated(self):
+        self.visit_and_wait(reverse_in('es', 'main:about'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+        self.page.locator('[data-clio-menu-button]').click()
+
+        expect(self.page.locator('#clio-menu').get_by_role('button', name='Mandar a Clio a dormir')).to_be_visible()
+        expect(self.page.locator('#clio-sleep-note')).to_have_text('Hasta que cierres la pestaña')
+
+    def test_without_session_storage_she_sleeps_for_this_page(self):
+        self.page.add_init_script(
+            'Object.defineProperty(window, "sessionStorage", {get() { throw new Error("refused"); }})'
+        )
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+        self.page.keyboard.press('/')
+
+        self.send_to_sleep()
+
+        expect(self.owl()).to_be_hidden()
+        self.page.keyboard.press('/')
+        expect(self.panel()).to_be_hidden()
+        self.visit_and_wait(reverse_in('en', 'main:index'))
 
 
 # A fixed "now" for the memory tests, at noon UTC with the browser in UTC, so "the same day" never straddles midnight

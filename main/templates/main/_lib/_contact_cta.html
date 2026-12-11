@@ -2,11 +2,12 @@
 {% comment %}
     The home's contact block, which every page that sells ends with: the home, the service pages and How I work.
     Its "Write to me" is the page's main call to action (data-main-cta, which Clio's panel never covers), except on
-    the home, whose hero has it: the home includes this with hero_has_main_cta=True.
+    the home, whose hero has it: the home includes this with hero_has_main_cta=True. clio_stop=True makes it one of the
+    owl's stops (data-clio-stop), on a page that marks its own.
 {% endcomment %}
 {% url 'main:contact' as contact_url %}
 {% url 'main:cv' as cv_url %}
-<section class="section section--alt cta" id="contact" aria-labelledby="contact-title">
+<section class="section section--alt cta" id="contact" aria-labelledby="contact-title"{% if clio_stop %} data-clio-stop{% endif %}>
     <div class="container cta__inner">
         <div class="cta__text">
             <h2 class="cta__title" id="contact-title">{% translate 'Have a project or an open role? Let’s talk.' %}</h2>

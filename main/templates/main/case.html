@@ -3,14 +3,15 @@
 
 {% comment %}
     A case's page (main/cases.py): docs/home-design.md, section 6, and docs/design/case-detail.html. The view lists
-    the blocks the case has (main.views.case_blocks), numbered without gaps.
+    the blocks the case has (main.views.case_blocks), numbered without gaps. data-clio-stop marks the owl's stops on
+    the rail (docs/design/clio-owl-experience.md §4.2).
 {% endcomment %}
 
 {% block content %}
 {% url 'main:contact' as contact_url %}
 {% url 'main:cv' as cv_url %}
 
-<section class="case-hero" aria-labelledby="case-title">
+<section class="case-hero" aria-labelledby="case-title" data-clio-stop>
     <div class="container case-hero__inner">
         <nav class="breadcrumb" aria-label="{% translate 'Breadcrumb' %}">
             <a href="{% url 'main:cases' %}"><span aria-hidden="true">~/</span>{% translate 'cases' %}</a>
@@ -27,7 +28,7 @@
 </section>
 
 {% if case.client or case.period or case.role or case.outcome or case.authorship %}
-<section class="case-facts" aria-label="{% translate 'Case facts' %}">
+<section class="case-facts" data-clio-stop aria-label="{% translate 'Case facts' %}">
     <dl class="container case-facts__list">
         {% if case.client %}<div class="case-facts__item"><dt>{% translate 'client' %}</dt><dd>{{ case.client }}</dd></div>{% endif %}
         {% if case.period %}<div class="case-facts__item"><dt>{% translate 'period' %}</dt><dd>{{ case.period }}</dd></div>{% endif %}
@@ -47,7 +48,7 @@
                     <img src="{% static case.screenshot.path %}" alt="{{ case.screenshot.alt }}" loading="lazy" decoding="async">
                 </figure>
             {% else %}
-                <div class="case-block">
+                <div class="case-block" data-clio-stop>
                     <h2 class="case-block__label"><span class="section-label__mark" aria-hidden="true"></span>{{ block.number }} / {{ block.label }}</h2>
                     {% if block.kind == 'solution' %}
                         <ol class="case-block__content case-solution">
@@ -79,7 +80,7 @@
 
 {# The posts that tell this case's story (main.views.linked_posts) #}
 {% if posts %}
-<section class="case-services case-posts" aria-labelledby="case-posts-title">
+<section class="case-services case-posts" aria-labelledby="case-posts-title" data-clio-stop>
     <div class="container case-services__inner">
         <h2 class="case-services__label" id="case-posts-title"><span class="section-label__mark" aria-hidden="true"></span>{% translate 'Article' %}</h2>
         <div class="links">
@@ -93,7 +94,7 @@
 
 {# The services whose pages list this case (main.services.services_for_case) #}
 {% if services %}
-<section class="case-services" aria-labelledby="case-services-title">
+<section class="case-services" aria-labelledby="case-services-title" data-clio-stop>
     <div class="container case-services__inner">
         <h2 class="case-services__label" id="case-services-title"><span class="section-label__mark" aria-hidden="true"></span>{% translate 'Service' %}</h2>
         <div class="links">
@@ -106,7 +107,7 @@
 {% endif %}
 
 {% if next_case.slug != case.slug %}
-<section class="next-case" aria-label="{% translate 'Next case' %}">
+<section class="next-case" data-clio-stop aria-label="{% translate 'Next case' %}">
     <div class="container">
         <a class="next-case__link" href="{{ next_case.url }}">
             <span class="next-case__text">
@@ -119,7 +120,7 @@
 </section>
 {% endif %}
 
-<section class="section section--alt cta cta--case" aria-labelledby="contact-title">
+<section class="section section--alt cta cta--case" aria-labelledby="contact-title" data-clio-stop>
     <div class="container cta__inner">
         <div class="cta__text">
             <h2 class="cta__title" id="contact-title">{% translate 'Have a similar problem? Let’s talk.' %}</h2>

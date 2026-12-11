@@ -2026,6 +2026,7 @@ class ClioOneCharacterTests(ClioBrowserTestCase):
         self.visit('/en/no-such-page/')
         ask = self.page.get_by_role('button', name='Ask Clio')
         expect(ask).to_have_attribute('aria-expanded', 'false')
+        expect(ask).to_have_attribute('aria-keyshortcuts', '/ ?')
 
         ask.click()
 
@@ -2072,6 +2073,51 @@ class ClioOneCharacterTests(ClioBrowserTestCase):
         # Opening with the keyboard sends nothing
         self.assertEqual(self.clio.requests, [])
 
+    def test_escape_in_a_field_of_the_page_leaves_the_chat_open(self):
+        self.visit_and_wait(reverse_in('en', 'main:contact'))
+        self.press_slash()
+        expect(self.panel()).to_be_visible()
+        field = self.page.locator('#form-name')
+
+        # Typing in the contact form with the chat open: Escape is the field's, and the focus stays there
+        field.focus()
+        self.page.keyboard.type('Ada')
+        self.page.keyboard.press('Escape')
+
+        expect(self.panel()).to_be_visible()
+        expect(field).to_be_focused()
+        expect(field).to_have_value('Ada')
+
+        # From the page itself, or from her, it still closes the chat
+        self.page.evaluate('document.activeElement.blur()')
+        self.page.keyboard.press('Escape')
+        expect(self.panel()).to_be_hidden()
+        expect(self.owl()).to_be_focused()
+        self.owl().press('Enter')
+        expect(self.panel()).to_be_visible()
+        self.owl().focus()
+        self.page.keyboard.press('Escape')
+        expect(self.panel()).to_be_hidden()
+        expect(self.owl()).to_be_focused()
+
+    def test_a_shortcut_held_down_opens_the_chat_once_and_types_nothing(self):
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        input_ = self.page.locator('.clio__input')
+        self.page.evaluate('document.activeElement && document.activeElement.blur()')
+
+        # The browser repeats a key held down: every keydown after the first has event.repeat
+        for _ in range(5):
+            self.page.keyboard.down('/')
+        self.page.keyboard.up('/')
+
+        expect(self.panel()).to_be_visible()
+        expect(input_).to_be_focused()
+        expect(input_).to_have_value('')
+        # Pressed again in the field, it is typed
+        self.page.keyboard.press('/')
+        expect(input_).to_have_value('/')
+        self.assertEqual(self.clio.requests, [])
+
     def test_a_modal_dialog_keeps_the_keys(self):
         self.at_width(1425)
         self.visit_and_wait(reverse_in('en', 'main:about'))
@@ -2100,7 +2146,7 @@ class ClioOneCharacterTests(ClioBrowserTestCase):
         """§13: Tab to the owl, Enter opens the panel, Escape closes it and gives her the focus, / opens the field."""
         self.visit_and_wait(reverse_in('en', 'main:about'))
         owl = self.owl()
-        expect(owl).to_have_attribute('aria-keyshortcuts', '/')
+        expect(owl).to_have_attribute('aria-keyshortcuts', '/ ?')
         expect(owl).to_have_attribute('aria-controls', 'clio-panel')
         expect(owl).to_have_attribute('aria-expanded', 'false')
         expect(owl).to_have_accessible_description(re.compile(r'^ask Clio\s+press /$'))
@@ -2121,6 +2167,17 @@ class ClioOneCharacterTests(ClioBrowserTestCase):
         expect(self.panel()).to_be_hidden()
         expect(owl).to_be_focused()
         expect(owl).to_have_attribute('aria-expanded', 'false')
+        # Back on her perch with the focus, her tooltip is by her, where she landed
+        box = self.settled_box()
+        tooltip = self.page.get_by_role('tooltip')
+        expect(tooltip).to_be_visible()
+        self.page.wait_for_timeout(500)
+        expect(tooltip).to_be_visible()
+        self.assertAlmostEqual(tooltip.bounding_box()['x'], box['x'], delta=1)
+        # Escape with the focus on her dismisses it
+        self.page.keyboard.press('Escape')
+        expect(tooltip).to_be_hidden()
+        expect(owl).to_be_focused()
 
         self.page.keyboard.press('/')
         expect(self.page.locator('.clio__input')).to_be_focused()
@@ -2850,6 +2907,90 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.ask('Again')
         expect(self.page.locator('.clio__message--error')).to_have_count(1)
         self.assertEqual(self.memory()['last'], iso(later))
+
+    def restored_open_on_a_new_visit(self, later):
+        """The chat left open in the tab, and the tab reloaded on a new visit (§9.1): the panel opens with the page."""
+        self.remembered(NOW - timedelta(minutes=10))
+        self.open_chat()
+        self.page.evaluate('document.activeElement.blur()')
+        self.context.clock.set_fixed_time(later)
+        self.page.reload()
+        expect(self.page.locator('[data-clio]')).to_have_attribute('data-started', '')
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+
+    def test_a_panel_restored_open_on_a_new_visit_carries_the_welcome(self):
+        self.clio.reply(answer('Welcome back.'))
+        later = NOW + timedelta(minutes=31)
+
+        self.restored_open_on_a_new_visit(later)
+
+        # The returning-visitor turn says it, once the catalog is in, and leaves the focus where it was
+        expect(self.page.locator('.clio__message--stage')).to_have_text('You come back.')
+        expect(self.last_answer()).to_have_text('Welcome back.')
+        self.assertEqual([request.get('trigger') for request in self.clio.requests], ['returning-visitor'])
+        # Said by the turn, not as a phrase of its own: nothing to report with it
+        self.assertEqual(self.clio.requests[0].get('events', []), [])
+        expect(self.page.locator('.clio__input')).not_to_be_focused()
+        self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
+        self.assertEqual(self.memory(), {'conversationId': CONVERSATION, 'visits': 3, 'last': iso(later)})
+
+        # Never twice: no balloon when the visitor closes it, none on reopening, no second turn
+        self.page.locator('[data-clio-close]').click()
+        self.page.wait_for_timeout(2000)
+        expect(self.said()).to_have_count(0)
+        self.open_chat()
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate('clio.ready')
+        self.page.wait_for_timeout(2000)
+        expect(self.said()).to_have_count(0)
+        self.assertEqual(len(self.clio.requests), 1)
+
+    def test_a_panel_restored_open_on_an_expired_visit_says_it_once_the_catalog_is_in(self):
+        later = NOW + timedelta(days=100)
+        self.clio.hold_catalog = True
+
+        self.restored_open_on_a_new_visit(later)
+
+        # Waiting for the catalog, nothing yet; then memory-expired as a line of Clio's in the log
+        self.page.wait_for_timeout(300)
+        expect(self.page.locator('.clio__message--line')).to_have_count(0)
+        self.clio.release_catalog()
+        expect(self.page.locator('.clio__message--line')).to_have_text(['Your record expired.'])
+        self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
+        self.assertEqual(self.memory(), {'conversationId': None, 'visits': 1, 'last': iso(later)})
+        self.page.wait_for_timeout(2000)
+        expect(self.said()).to_have_count(0)
+
+        # No returning-visitor turn: the next question goes in a new conversation, with what she said
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertEqual(len(self.clio.requests), 1)
+        self.assertNotIn('trigger', self.clio.requests[0])
+        self.assert_events(self.clio.requests[0]['events'], [('memory-expired', '/en/cv/')])
+        self.page.keyboard.press('Escape')
+        self.open_chat()
+        expect(self.page.locator('.clio__message--line')).to_have_count(1)
+
+    def test_a_panel_closed_before_the_catalog_keeps_the_expired_notice_for_the_next_opening(self):
+        self.clio.hold_catalog = True
+        self.restored_open_on_a_new_visit(NOW + timedelta(days=100))
+
+        self.page.locator('[data-clio-close]').click()
+        self.clio.release_catalog()
+        self.page.evaluate('clio.ready')
+        expect(self.page.locator('.clio__message--line')).to_have_count(0)
+
+        self.open_chat()
+        expect(self.page.locator('.clio__message--line')).to_have_text(['Your record expired.'])
+        self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
+
+    def test_a_panel_restored_open_in_the_same_visit_sends_nothing(self):
+        self.restored_open_on_a_new_visit(NOW + timedelta(minutes=5))
+        self.page.evaluate('clio.ready')
+        self.page.wait_for_timeout(500)
+
+        self.assertEqual(self.clio.requests, [])
+        expect(self.page.locator('.clio__message--stage')).to_have_count(0)
 
     def test_a_return_without_a_remembered_conversation(self):
         self.remembered(NOW - timedelta(days=2), conversation_id=None)

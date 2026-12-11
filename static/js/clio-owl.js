@@ -28,7 +28,9 @@
 // opens the chat or, open, focuses its field. The count lives in the page only: a reload starts over.
 //
 // Until the first interaction of a first visit (§7.3), "> ask" sits under her feet: gone for the session once the chat
-// opens in any way. A tooltip (§7.4), after 400 ms of hover or at once on keyboard focus, says "ask Clio / press /".
+// opens in any way. A tooltip (§7.4), after 400 ms of hover or at once on keyboard focus, says "ask Clio / press /";
+// a flight hides it, and she shows it again where she lands while she has the keyboard's focus (as after Escape closes
+// the chat and gives her the focus).
 // On the first page of a returning visit (§9.1), 1.5 s after she lands, she shows Clio's welcome in a balloon by her
 // (clio.welcome) and plays "tu-ficha" while it is up; with no free place for it she waits for a scroll stop with one,
 // for 20 s at most. The collision rule (§6: nothing of hers covers a clickable element or text being read) is checked
@@ -297,6 +299,9 @@
                 window.clearTimeout(flightTimer);
                 pendingLanding = null;
                 play("posada");
+                if (owl.matches(":focus-visible")) {
+                    showTooltip();
+                }
                 if (landed) {
                     landed();
                 }
@@ -460,8 +465,9 @@
             }
         });
         owl.addEventListener("blur", hideTooltip);
+        // Escape dismisses it, except the Escape in the panel that closes the chat and gives her the focus
         document.addEventListener("keydown", function (event) {
-            if (event.key === "Escape") {
+            if (event.key === "Escape" && !(panel && panel.contains(event.target))) {
                 hideTooltip();
             }
         });

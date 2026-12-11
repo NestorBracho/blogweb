@@ -953,7 +953,9 @@ class ErrorPageTests(TestCase):
                 self.assertContains(response, "I'd say someone moved it to another directory.", status_code=404)
                 # "Ask Clio" opens the chat, hidden until static/js/clio.js has started it
                 self.assertContains(
-                    response, 'data-clio-open aria-controls="clio-panel" hidden>Ask Clio</button>', status_code=404
+                    response,
+                    'data-clio-open aria-controls="clio-panel" aria-keyshortcuts="/ ?" hidden>Ask Clio</button>',
+                    status_code=404,
                 )
                 self.assertNotContains(response, 'clio-lost', status_code=404)
                 self.assertNotContains(response, 'name="description"', status_code=404)
@@ -1117,7 +1119,7 @@ class ClioWidgetTests(TestCase):
         self.assertNotContains(response, 'clio__launcher')
         self.assertContains(
             response,
-            'aria-keyshortcuts="/"\n        aria-controls="clio-panel" aria-expanded="false" '
+            'aria-keyshortcuts="/ ?"\n        aria-controls="clio-panel" aria-expanded="false" '
             'aria-describedby="clio-owl-tooltip" hidden>',
         )
         self.assertContains(response, 'id="clio-owl-tooltip" role="tooltip" data-clio-owl-tooltip hidden>')

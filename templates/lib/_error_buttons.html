@@ -1,10 +1,12 @@
 {% load i18n %}
 {% comment %}
     The error pages' way out (templates/404.html and 500.html): back home, or ask Clio. "Ask Clio" opens the chat
-    (static/js/clio.js), so it stays hidden until the chat has started, and isn't there at all without CLIO_URL.
+    (static/js/clio.js), so it stays hidden until the chat has started, and isn't there at all without CLIO_URL. These
+    pages have no owl, so "Ask Clio" is the chat's way in, and "Back to homepage" is the main call to action
+    (data-main-cta), which the panel never covers.
 {% endcomment %}
 <div class="buttons">
-    <a class="button button--primary" href="{% url 'main:index' %}">{% translate 'Back to homepage' %} <span class="arrow" aria-hidden="true">→</span></a>
+    <a class="button button--primary" href="{% url 'main:index' %}" data-main-cta>{% translate 'Back to homepage' %} <span class="arrow" aria-hidden="true">→</span></a>
     {% if clio_url %}
     <button type="button" class="button" data-clio-open aria-controls="clio-panel" hidden>{% translate 'Ask Clio' %}</button>
     {% endif %}

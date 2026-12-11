@@ -16,14 +16,33 @@
 //                                  // else by el; at most once per visit per id. The phrase, or null if not shown.
 //     clio.balloon("id", el, {repeat: true}); // the same, every time it is asked (the owl's answers to a click)
 //     clio.balloon("id", el, {byAnchor: true}); // by el even when a sprite is on screen
+//     clio.balloon("id", el, {place: fn, onClose: fn, opens: true}); // place(element) puts the balloon, its words
+//                                  // already in it, and returns false when there is no room (then it isn't shown,
+//                                  // said nor counted); onClose runs when it goes, whatever closes it; opens makes a
+//                                  // click on its words open the chat
 //     clio.closeBalloon();         // closes the balloon on screen, if any (the owl flying away from it)
-//     clio.open();                 // opens the chat, as the launcher does (with the returning-visitor hint below)
+//     clio.open();                 // opens the chat as the visitor does (with the returning-visitor hint below), or,
+//                                  // open already, focuses its field
 //     clio.trigger("some-id");     // opens the chat and sends Clio a trigger turn instead of a question (the owl's
 //                                  // first click): the catalog's phrase shows as a stage line, then her answer.
 //                                  // Only opens it when it can't be sent (no valid page path, chat off or waiting,
 //                                  // a request in flight). True if sent.
 //     clio.arriving();             // true if Clio brought the visitor to this page (FR74), else false; true at most
 //                                  // once per page load (the owl, to arrive with her lantern)
+//     clio.panelRect();            // the open panel's rectangle in the viewport, or null while it is closed
+//     clio.sayInLog("some-id");    // the catalog's phrase as a line of Clio's in the conversation, remembered like
+//                                  // say() (the owl's cycles, no model call); null, and nothing shown, without it
+//     clio.welcome(place, onClose); // the return welcome (below) in a balloon placed by place, as balloon() does:
+//                                  // its words; false when place found no room (it stays pending); null when there
+//                                  // is none to show on this page
+//     clio.firstVisit();           // false once "Remember me" counts more than one visit: the owl's "> ask" label
+//
+// The panel and its turns are also events on document, for the owl (docs/design/clio-owl-experience.md §12):
+// clio:open and clio:close when the panel opens or closes, clio:request when a question or a trigger turn is sent,
+// clio:answer (detail.words: the answer's words) when Clio's answer or notice is in the log, clio:error when the turn
+// failed. There is no launcher (FR85): the owl, the error pages' "Ask Clio" buttons ([data-clio-open]) and the / or ?
+// key, outside a field and without Ctrl, Alt or Meta, open the chat and its field; Escape closes it and gives the focus
+// to the owl, or else to what opened it. The owl and those buttons say in aria-expanded whether it is open.
 //
 // What she said is kept as {id, path, at} with the chat, in session storage, until the next question carries it to
 // Clio: never a request of its own, and never the phrase's text. Without the catalog every phrase is null and nothing
@@ -48,12 +67,15 @@
 // then stays as it is. The box shows whether a record exists, read again each time the menu opens, since other tabs
 // may change it; unchecking removes the record and the chat goes on in session storage. A page load less than 30
 // minutes after last is the same visit (Clio's VISIT_GAP_MINUTES), in any tab; each tab marks the visit in session
-// storage (clio-visit). A new visit with an id: over 90 days since last drops the id (balloon memory-expired, visits
-// back to 1); else visits + 1 and a welcome balloon by the launcher (welcome-same-day, welcome-long-absence or
-// welcome-visit-N), and the first time the visitor opens the chat, if nothing was sent yet in the visit, a
-// returning-visitor trigger turn. The phrases are the catalog's: without them, no balloon. "New conversation" drops
-// the id; an answer with forgotten: true drops it and sets visits back to 1. Without local or session storage, none
-// of this, and the menu has no box: the chat works as it always did.
+// storage (clio-visit). A new visit with an id: over 90 days since last drops the id (memory-expired, visits back to
+// 1); else visits + 1 and a welcome (welcome-same-day, welcome-long-absence or welcome-visit-N), and the first time the
+// visitor opens the chat, if nothing was sent yet in the visit, a returning-visitor trigger turn. The welcome is the
+// visit's one unasked message (FR90, §9.1): the owl shows it in a balloon by her on the visit's first page
+// (clio.welcome); opened first, or on a phone or a page without the owl, the chat carries it instead: the
+// returning-visitor turn, or memory-expired as a line in the log. Shown or carried, session storage marks it
+// (clio-spoke), and it never comes twice. The phrases are the catalog's: without them, no balloon. "New
+// conversation" drops the id; an answer with forgotten: true drops it and sets visits back to 1. Without local or
+// session storage, none of this, and the menu has no box: the chat works as it always did.
 //
 // Clio can also take the visitor to another page (FR74): an answer (status 200) with navigation: {path} is shown as
 // usual, then, if it was "answered" and the path is a page of this site and not this one, the chat stays open, its
@@ -91,6 +113,9 @@
     const MEMORY_EXPIRES_MS = 90 * DAY_MS;
     const WELCOME_VISITS = [2, 3, 5, 7, 10, 15, 20];
     const RETURNING_ID = "returning-visitor";
+    const EXPIRED_ID = "memory-expired";
+    // The visit's one unasked message was shown or carried (FR90): nothing more unasked until the tab closes
+    const SPOKE_KEY = "clio-spoke";
 
     // Clio's rules for the page fields: a request that breaks them gets a 400 and no answer, so they are left out
     const PAGE_PATH = /^\/(?:es|en)(?:\/[a-z0-9-]+)*\/?$/;
@@ -306,6 +331,7 @@
     let balloonAnchor = null;
     let balloonTimer = null;
     let balloonFill = null;
+    let balloonOnClose = null;
 
     // The ids already shown in this visit, or null when session storage is refused: then no balloon at all, since
     // nothing could stop it from repeating
@@ -353,13 +379,18 @@
         document.removeEventListener("keydown", onBalloonKey);
         const element = balloonElement;
         const anchor = balloonAnchor;
+        const onClose = balloonOnClose;
         balloonElement = null;
         balloonAnchor = null;
+        balloonOnClose = null;
         if (element) {
             if (element.contains(document.activeElement) && anchor) {
                 anchor.focus();
             }
             element.remove();
+        }
+        if (onClose) {
+            onClose();
         }
     }
 
@@ -424,17 +455,15 @@
 
     function balloon(id, anchor, options) {
         const root = document.querySelector("[data-clio]");
+        const settings = options || {};
         if (!root || phrase(id) === null) {
             return null;
         }
         // A repeatable balloon answers something the visitor just did, so it skips the once-per-visit list
-        if (!(options && options.repeat)) {
-            const shown = shownBalloons();
-            if (shown === null || shown.includes(id) || !markShown(shown, id)) {
-                return null;
-            }
+        const shown = settings.repeat ? [] : shownBalloons();
+        if (shown === null || shown.includes(id)) {
+            return null;
         }
-        const words = say(id);
         closeBalloon();
 
         const element = document.createElement("div");
@@ -452,12 +481,42 @@
         // Inside the widget's root, so it has the widget's tokens and theme
         root.append(element);
         const anchorElement = anchor instanceof Element ? anchor : null;
-        // Some balloons belong by what they talk about (the welcome, by the chat's launcher), not by the sprite
-        const target = (options && options.byAnchor && anchorElement) || visibleSprite() || anchorElement;
-        placeBalloon(element, target);
+        // Some balloons belong by what they talk about, not by the sprite
+        const target = (settings.byAnchor && anchorElement) || visibleSprite() || anchorElement;
+        let place = function () {
+            placeBalloon(element, target);
+        };
+        if (typeof settings.place === "function") {
+            // Placed with its words in it, so its size is the real one, and unseen until it has a place
+            element.style.visibility = "hidden";
+            text.textContent = phrase(id);
+            if (!settings.place(element)) {
+                element.remove();
+                return null;
+            }
+            element.style.visibility = "";
+            text.textContent = "";
+            // Where it was put stays: its words come back the same size
+            place = function () {};
+        } else {
+            place();
+        }
+        if (!settings.repeat && !markShown(shown, id)) {
+            element.remove();
+            return null;
+        }
+        const words = say(id);
+        if (settings.opens) {
+            text.classList.add("clio-balloon__text--opens");
+            text.addEventListener("click", function () {
+                closeBalloon();
+                open();
+            });
+        }
 
         balloonElement = element;
-        balloonAnchor = anchor instanceof Element ? anchor : null;
+        balloonAnchor = anchorElement;
+        balloonOnClose = typeof settings.onClose === "function" ? settings.onClose : null;
         holdWhileUsed(element);
         document.addEventListener("keydown", onBalloonKey);
         startBalloonTimer();
@@ -465,7 +524,7 @@
         balloonFill = setTimeout(function () {
             if (balloonElement === element) {
                 text.textContent = words;
-                placeBalloon(element, target);
+                place();
             }
         }, 0);
         return words;
@@ -479,6 +538,33 @@
 
     function trigger(id) {
         return sendTrigger ? sendTrigger(id) : false;
+    }
+
+    // Set by start(): the panel, a line in the log, the welcome, and what the memory says of the visit
+    let panelElement = null;
+    let lineInLog = null;
+    let showWelcome = null;
+    let countsVisits = null;
+
+    function panelRect() {
+        if (!panelElement || panelElement.hidden) {
+            return null;
+        }
+        const rect = panelElement.getBoundingClientRect();
+        return {left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width,
+            height: rect.height};
+    }
+
+    function sayInLog(id) {
+        return lineInLog ? lineInLog(id) : null;
+    }
+
+    function welcome(place, onClose) {
+        return showWelcome ? showWelcome(place, onClose) : null;
+    }
+
+    function firstVisit() {
+        return countsVisits ? countsVisits() <= 1 : true;
     }
 
     // Set by start() from the chat's state: the page Clio was taking the visitor to when the last page left, if any
@@ -507,6 +593,10 @@
         open: open,
         trigger: trigger,
         arriving: arriving,
+        panelRect: panelRect,
+        sayInLog: sayInLog,
+        welcome: welcome,
+        firstVisit: firstVisit,
     });
 
     // The catalog: {version, entries: [{id, phrases: {es, en}, …}]}. Anything unexpected leaves it empty or partial.
@@ -548,7 +638,6 @@
             return;
         }
 
-        const launcher = root.querySelector(".clio__launcher");
         const panel = root.querySelector(".clio__panel");
         const log = root.querySelector(".clio__log");
         const form = root.querySelector(".clio__form");
@@ -621,8 +710,10 @@
         let memory = null;
         // The record's id as this tab last read or wrote it: another tab may change it in the meantime
         let memoryId = null;
-        let visit = {hint: false};
-        let welcomeId = null;
+        // visit.welcome: the welcome still to be shown or carried in this visit, if any
+        let visit = {hint: false, welcome: null};
+        // Only the visit's first page shows it in a balloon
+        let welcomeHere = false;
 
         function storageWorks() {
             try {
@@ -672,7 +763,8 @@
             try {
                 const saved = JSON.parse(sessionStorage.getItem(VISIT_KEY));
                 if (saved && typeof saved === "object") {
-                    return {hint: saved.hint === true};
+                    const welcome = typeof saved.welcome === "string" ? saved.welcome : null;
+                    return {hint: saved.hint === true, welcome: welcome};
                 }
             } catch (error) {
                 // Not marked
@@ -715,17 +807,21 @@
                 const newVisit = !(away >= 0 && away < VISIT_GAP_MS);
                 if (newVisit) {
                     visit.hint = false;
+                    visit.welcome = null;
                     if (memory.conversationId && away > MEMORY_EXPIRES_MS) {
-                        welcomeId = "memory-expired";
+                        visit.welcome = EXPIRED_ID;
                         memory.conversationId = null;
                         memory.visits = 1;
                     } else {
                         memory.visits += 1;
                         if (memory.conversationId) {
-                            welcomeId = welcomeFor(last, now, memory.visits);
+                            visit.welcome = welcomeFor(last, now, memory.visits);
                             visit.hint = true;
                         }
                     }
+                    // A new visit may speak unasked again, once
+                    spoke(false);
+                    welcomeHere = Boolean(visit.welcome);
                 }
                 // A new tab or a new visit carries on the remembered conversation
                 if (!marked || newVisit) {
@@ -771,8 +867,61 @@
             memory = null;
             memoryId = null;
             visit.hint = false;
+            visit.welcome = null;
             saveVisit();
             memoryBox.checked = Boolean(readMemory());
+        }
+
+        // Whether the visit's unasked message was shown or carried; spoke(false) clears the mark for a new visit
+        function hasSpoken() {
+            try {
+                return sessionStorage.getItem(SPOKE_KEY) !== null;
+            } catch (error) {
+                return true;
+            }
+        }
+
+        function spoke(done) {
+            try {
+                if (done === false) {
+                    sessionStorage.removeItem(SPOKE_KEY);
+                } else {
+                    sessionStorage.setItem(SPOKE_KEY, "1");
+                }
+            } catch (error) {
+                // Without session storage there is no welcome at all
+            }
+        }
+
+        // The welcome is no longer pending: shown or carried (said is true), or let go
+        function settleWelcome(said) {
+            visit.welcome = null;
+            welcomeHere = false;
+            saveVisit();
+            if (said) {
+                spoke(true);
+            }
+        }
+
+        // The return welcome in a balloon by the owl (clio.welcome): only on the visit's first page, with the panel
+        // closed, its phrase in the catalog and nothing said unasked yet
+        function welcomeBalloon(place, onClose) {
+            const id = visit.welcome;
+            if (!id || !welcomeHere || !panel.hidden || hasSpoken() || phrase(id) === null) {
+                return null;
+            }
+            const words = balloon(id, null, {place: place, onClose: onClose, opens: true});
+            if (words === null) {
+                return false;
+            }
+            settleWelcome(true);
+            return words;
+        }
+
+        // The visits "Remember me" counts, 0 without it
+        function visits() {
+            const stored = memoryWorks ? readMemory() : null;
+            return stored ? stored.visits : 0;
         }
 
         // Drops the remembered conversation; the counter and the date stay, as the record now stands
@@ -802,6 +951,7 @@
             } else if (message.from === "user" || message.from === "stage") {
                 element.textContent = message.text;
             } else {
+                // Clio's answers, and her lines from the catalog ("line": the owl's cycles, no question behind them)
                 appendInline(element, message.text);
             }
             if (message.sources && message.sources.length) {
@@ -842,10 +992,34 @@
             log.scrollTop = log.scrollHeight;
         }
 
+        // What opens the chat and says whether it is open: the owl and the error pages' "Ask Clio"
+        function openers() {
+            return Array.from(document.querySelectorAll("[data-clio-owl], [data-clio-open]"));
+        }
+
+        // The owl, when she is on the page to take the focus back
+        function owlInView() {
+            const owl = document.querySelector("[data-clio-owl]");
+            return owl && !owl.hidden ? owl : null;
+        }
+
+        // What had the focus when the visitor opened the chat, to give it back when there is no owl
+        let opener = null;
+
+        function announce(name, detail) {
+            document.dispatchEvent(new CustomEvent("clio:" + name, {detail: detail || {}}));
+        }
+
         function setOpen(open, focus) {
             closeMenu(false);
+            const was = !panel.hidden;
+            if (open && !was && document.activeElement && !panel.contains(document.activeElement)) {
+                opener = document.activeElement;
+            }
             panel.hidden = !open;
-            launcher.setAttribute("aria-expanded", String(open));
+            openers().forEach(function (button) {
+                button.setAttribute("aria-expanded", String(open));
+            });
             state.open = open;
             save();
             if (open) {
@@ -854,7 +1028,23 @@
                     input.focus();
                 }
             } else if (focus) {
-                launcher.focus();
+                const back = owlInView() || (opener && opener.isConnected ? opener : null)
+                    || document.querySelector("[data-clio-open]");
+                if (back) {
+                    back.focus();
+                }
+            }
+            if (open !== was) {
+                if (open) {
+                    // The welcome never stays out once the chat is open: the conversation carries it or it goes
+                    if (visit.welcome && !hasSpoken() && visit.welcome === EXPIRED_ID) {
+                        sayInLog(EXPIRED_ID);
+                        settleWelcome(true);
+                    } else if (visit.welcome) {
+                        settleWelcome(false);
+                    }
+                }
+                announce(open ? "open" : "close");
             }
         }
 
@@ -945,6 +1135,10 @@
             }
         }
 
+        function wordsIn(words) {
+            return words.trim().split(/\s+/).length;
+        }
+
         function hasAnswer(data) {
             return data && typeof data.answer === "string" && data.answer.trim() !== "";
         }
@@ -985,6 +1179,7 @@
                 saveVisit();
             }
             thinking(true);
+            announce("request");
 
             const sentId = state.conversationId;
             const reply = await ask(turn);
@@ -1028,6 +1223,7 @@
             if (reply.status === 200 && hasAnswer(data)) {
                 // "answered", and also "budget_reached", whose fixed text sends to the contact form
                 add({from: "clio", text: data.answer, sources: cleanSources(data.sources, text.language)});
+                announce("answer", {words: wordsIn(data.answer)});
                 if (data.reason === "disabled") {
                     off = true;
                 }
@@ -1037,11 +1233,13 @@
                 }
             } else if (reply.status === 429 && hasAnswer(data)) {
                 add({from: "notice", text: data.answer});
+                announce("answer", {words: wordsIn(data.answer)});
                 const seconds = parseInt(reply.retryAfter, 10);
                 waitFor(Number.isFinite(seconds) && seconds > 0 ? seconds : 60);
             } else {
                 // 400, 413, 502, 503, 504, a timeout or no network: a quiet failure that leaves the contact form
                 add({from: "error"});
+                announce("error");
             }
             updateSend();
             if (!input.disabled) {
@@ -1057,6 +1255,10 @@
                 memory = memoryWorks ? readMemory() : null;
             }
             if (visit.hint && memory && state.conversationId && panel.hidden) {
+                // The returning-visitor turn says the welcome inside the conversation: it counts as said
+                if (visit.welcome && !hasSpoken()) {
+                    settleWelcome(true);
+                }
                 triggerTurn(RETURNING_ID);
             } else {
                 setOpen(true, true);
@@ -1080,14 +1282,18 @@
 
         openChat = openByVisitor;
         sendTrigger = triggerTurn;
-
-        launcher.addEventListener("click", function () {
-            if (panel.hidden) {
-                openByVisitor();
-            } else {
-                setOpen(false, true);
+        panelElement = panel;
+        lineInLog = function (id) {
+            const line = phrase(id);
+            if (line === null) {
+                return null;
             }
-        });
+            add({from: "line", text: line});
+            note(id);
+            return line;
+        };
+        showWelcome = welcomeBalloon;
+        countsVisits = visits;
 
         root.querySelector("[data-clio-close]").addEventListener("click", function () {
             setOpen(false, true);
@@ -1176,9 +1382,31 @@
             if (event.key !== "Escape") {
                 return;
             }
+            event.preventDefault();
             if (menuOpen()) {
                 closeMenu(true);
             } else {
+                setOpen(false, true);
+            }
+        });
+
+        // A field, where / and ? are typed, not shortcuts
+        function typing(element) {
+            return Boolean(element) && (element.isContentEditable
+                || /^(?:INPUT|TEXTAREA|SELECT)$/.test(element.tagName));
+        }
+
+        // The keyboard's way in: / or ? opens the chat and its field (a first interaction, like the owl's click, but
+        // without her trigger); Escape outside the panel, with no balloon to close first, closes it
+        document.addEventListener("keydown", function (event) {
+            if (event.defaultPrevented || event.isComposing) {
+                return;
+            }
+            if ((event.key === "/" || event.key === "?") && !event.ctrlKey && !event.altKey && !event.metaKey
+                && !typing(event.target) && !typing(document.activeElement)) {
+                event.preventDefault();
+                openByVisitor();
+            } else if (event.key === "Escape" && !panel.hidden && !balloonElement && !departing) {
                 setOpen(false, true);
             }
         });
@@ -1296,18 +1524,9 @@
 
         render();
         scheduleEndOfWait();
-        launcher.hidden = false;
         setOpen(Boolean(state.open), false);
-
-        // The welcome back, or the news that the record expired, by the launcher once the catalog is in
-        if (welcomeId) {
-            const id = welcomeId;
-            ready.then(function () {
-                if (panel.hidden) {
-                    balloon(id, launcher, {byAnchor: true});
-                }
-            });
-        }
+        // Wired: the owl may show herself (static/js/clio-owl.js)
+        root.setAttribute("data-started", "");
     }
 
     if (document.readyState === "loading") {

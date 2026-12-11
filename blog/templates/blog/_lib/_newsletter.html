@@ -15,7 +15,7 @@
             <label class="screen-reader-text" for="newsletter-email">{% translate 'Email address' %}</label>
             <input class="form__input" id="newsletter-email" type="email" name="email" required autocomplete="email"
                    placeholder="{% translate 'Your email address...' %}">
-            <button class="button button--primary" type="submit">{% translate 'Join Now' %}</button>
+            <button class="button button--primary" type="submit" data-main-cta>{% translate 'Join Now' %}</button>
             <p class="form__note">
                 {% translate 'You will receive an email to confirm your subscription.' %}
                 <a href="{% url 'main:privacy' %}">{% translate 'Privacy policy' %}</a>

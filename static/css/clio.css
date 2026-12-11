@@ -54,41 +54,16 @@
     outline-offset: 2px;
 }
 
-/* The launcher, bottom right on every page */
-.clio__launcher {
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    z-index: 900;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 10px 16px;
-    border: 1px solid var(--clio-btn-bg);
-    border-radius: 0;
-    background: var(--clio-btn-bg);
-    color: var(--clio-btn-text) !important;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.clio__mark {
-    font-family: var(--clio-mono);
-    color: var(--clio-accent);
-}
-
-.clio__launcher[aria-expanded="true"] {
-    display: none;
-}
-
-/* The blog's "back to top" button sits in the same corner: lift it over the launcher */
-body:has(.clio__launcher:not([hidden])) .top.is-active {
-    bottom: 72px;
-}
-
-/* The panel */
+/*
+ * The panel. There is no launcher: the owl opens it (docs/design/clio-owl-experience.md §8). static/js/clio-owl.js
+ * puts it beside her, data-place 1 to 4: her side at the bottom, her side at the top (--clio-panel-top, under the
+ * header while it is in view, with her room above), the far side at the bottom (the default: the error pages, which
+ * have no owl), the far side at the top. Above it, --clio-owl-room (40 px at her scale) for her body, perched on its
+ * top edge.
+ */
 .clio__panel {
+    --clio-owl-room: 0px;
+
     position: fixed;
     right: 16px;
     bottom: 16px;
@@ -97,10 +72,22 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
     flex-direction: column;
     width: 380px;
     max-width: calc(100vw - 32px);
-    height: min(600px, calc(100vh - 32px));
-    height: min(600px, calc(100dvh - 32px));
+    height: min(600px, calc(100vh - 32px - var(--clio-owl-room)));
+    height: min(600px, calc(100dvh - 32px - var(--clio-owl-room)));
     border: 1px solid var(--clio-line);
     background: var(--clio-bg);
+}
+
+.clio__panel[data-place="1"],
+.clio__panel[data-place="2"] {
+    right: auto;
+    left: 16px;
+}
+
+.clio__panel[data-place="2"],
+.clio__panel[data-place="4"] {
+    top: var(--clio-panel-top, 16px);
+    bottom: auto;
 }
 
 .clio__head {
@@ -273,6 +260,7 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
 }
 
 .clio__message--clio,
+.clio__message--line,
 .clio__message--notice,
 .clio__message--error,
 .clio__message--thinking {
@@ -412,12 +400,12 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
 
 /*
  * Clio's balloon (clio.balloon in static/js/clio.js): a phrase of hers by her sprite or by what she talks about, such
- * as the theme button. It lives inside .clio for the tokens, and clio.js places it in page coordinates. No animation,
- * so nothing moves for prefers-reduced-motion either.
+ * as the theme button. It lives inside .clio for the tokens, and clio.js places it in page coordinates, or the owl
+ * (her welcome) in the viewport's. No animation, so nothing moves for prefers-reduced-motion either.
  */
 .clio-balloon {
     position: absolute;
-    /* Under the launcher and the chat panel (900), which it must never cover */
+    /* Under the chat panel (900), which it must never cover */
     z-index: 850;
     display: flex;
     align-items: flex-start;
@@ -443,6 +431,11 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
     padding-top: 4px;
 }
 
+/* The welcome's words open the chat */
+.clio-balloon__text--opens {
+    cursor: pointer;
+}
+
 .clio-balloon__close {
     flex: none;
     min-width: 32px;
@@ -466,20 +459,21 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
 }
 
 /*
- * Clio's owl (templates/lib/_clio_owl.html, static/js/clio-owl.js): her sprite, fixed on the left edge so it is
- * always in view and never near the launcher. Perch "low" is the bottom left, "high" the left under the header,
- * "widget" just above the launcher, once she moves into the chat, "away" off the screen at the top right, where she
- * flies with her lantern when Clio takes the visitor to another page and from where she arrives on the next one. The
- * perches are set with top and left so the flight between them is one transition, as long as the flight animation
- * (0.6 s). Under the balloon (850), the launcher and the panel (900). Pixel art at scale 1 on narrow screens, 2 from
- * 1024px.
+ * Clio's owl (templates/lib/_clio_owl.html, static/js/clio-owl.js; docs/design/clio-owl-experience.md §4, §7, §8),
+ * the chat's only way in. Fixed on the left edge, in the mode clio-owl.js decides from the content column: data-mode
+ * "rail" (16 px in, beside the content, at the page's perch: "low" at the bottom left, "high" under the header),
+ * "fixed" (bottom left, 16 px in) or "phone" (bottom left, 8 px in), at data-scale 2 only on the wide rail. Perch
+ * "panel" puts her on the open panel's top edge (--owl-x, --owl-y), where her box ends at her feet so she never covers
+ * its head; "away" is off the screen at the top right, where she flies with her lantern when Clio takes the visitor
+ * to another page and from where she arrives on the next one. The perches are set with top and left so a flight
+ * between them is one transition, as long as the flight animation (0.6 s). Under the balloon (850) and the panel
+ * (900), except on it, where her feet stand on its border.
  */
 .clio-owl.clio-sprite {
     --scale: 1;
     --owl-gap: 16px;
     /* Under the header; clio-owl.js measures it */
     --owl-high: 96px;
-    --owl-launcher: 52px;
 
     position: fixed;
     z-index: 800;
@@ -488,14 +482,26 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
     transition: top .6s ease-in-out, left .6s ease-in-out;
 }
 
+.clio-owl.clio-sprite[data-scale="2"] {
+    --scale: 2;
+}
+
+.clio-owl.clio-sprite[data-mode="phone"] {
+    --owl-gap: 8px;
+}
+
 /* Never below the low perch, on a short screen */
 .clio-owl.clio-sprite[data-perch="high"] {
     top: min(var(--owl-high), calc(100% - var(--owl-gap) - var(--cell-h) * var(--scale) * 1px));
 }
 
-.clio-owl.clio-sprite[data-perch="widget"] {
-    left: calc(100% - var(--owl-gap) - var(--cell-w) * var(--scale) * 1px);
-    top: calc(100% - var(--owl-gap) - var(--owl-launcher) - var(--cell-h) * var(--scale) * 1px);
+.clio-owl.clio-sprite[data-perch="panel"] {
+    z-index: 901;
+    left: var(--owl-x);
+    top: var(--owl-y);
+    /* Down to her feet (row 40): the panel's head stays hers to click */
+    height: calc(41px * var(--scale));
+    overflow: hidden;
 }
 
 .clio-owl.clio-sprite[data-perch="away"] {
@@ -507,15 +513,9 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
     display: none;
 }
 
-/* Set by clio-owl.js when the visitor asks for reduced motion: she disappears and appears at the new place */
+/* Set by clio-owl.js when the visitor asks for reduced motion, or the mode changes: she disappears and appears */
 .clio-owl.clio-sprite.clio-owl--still {
     transition: none;
-}
-
-@media (min-width: 1024px) {
-    .clio-owl.clio-sprite {
-        --scale: 2;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -524,33 +524,79 @@ body:has(.clio__launcher:not([hidden])) .top.is-active {
     }
 }
 
-/* The blog's "back to top" button goes over her too once she is above the launcher (64px tall at scale 1, 128 at 2) */
-body:has(.clio-owl[data-perch="widget"]:not([hidden])) .top.is-active {
-    bottom: 148px;
+/* §7.3: "> ask" on a first visit, centred under her feet, in the free bottom of her cell; may spill into the margin */
+.clio-owl__label {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    height: calc(23px * var(--scale));
+    display: flex;
+    align-items: center;
+    transform: translateX(-50%);
+    font-family: "Roboto Mono", "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--muted, #94a3b8);
+    pointer-events: none;
 }
 
-@media (min-width: 1024px) {
-    body:has(.clio-owl[data-perch="widget"]:not([hidden])) .top.is-active {
-        bottom: 212px;
-    }
+.clio-owl__label[hidden] {
+    display: none;
+}
+
+.clio-owl__prompt {
+    margin-right: .5ch;
+    color: var(--accent, #ae00ee);
+}
+
+/* §7.4: "ask Clio / press /", by her on hover or keyboard focus; clio-owl.js places it in the viewport */
+.clio-owl__tooltip {
+    position: fixed;
+    z-index: 850;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 4px 8px;
+    border: 1px solid var(--line, #2c3446);
+    border-left: 3px solid var(--accent, #ae00ee);
+    background: var(--bg, #10141f);
+    color: var(--text, #f0f0f0);
+    font-family: "Roboto Mono", "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.clio-owl__tooltip[hidden] {
+    display: none;
 }
 
 @media print {
-    .clio-owl.clio-sprite {
+    .clio-owl.clio-sprite,
+    .clio-owl__tooltip {
         display: none;
     }
 }
 
-/* Phones: the panel takes the whole screen */
+/* Phones: the panel takes the whole screen, and the owl waits hidden until it closes */
 @media (max-width: 480px) {
-    .clio__panel {
+    .clio__panel,
+    .clio__panel[data-place] {
+        top: 0;
         right: 0;
         bottom: 0;
+        left: 0;
         width: 100vw;
         max-width: none;
         height: 100vh;
         height: 100dvh;
         border: 0;
+    }
+
+    .clio:has(.clio__panel:not([hidden])) ~ .clio-owl {
+        display: none;
     }
 
     /* 16px keeps iOS from zooming into the field */

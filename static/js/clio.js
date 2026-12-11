@@ -64,10 +64,13 @@
 // the same words under one of her answers; it is off by default. Every request tells Clio the state as memory: "on"
 // while the record below exists, "declined" once the visitor dismissed her offer (×) in this tab (session storage,
 // clio-memory-declined, never local storage), else "off"; without local or session storage it is left out. Clio may
-// then offer, in her own words, to remember them: an answer (status 200) with memory_offer: true, while the state is
-// off, carries a "Remember me in this browser" button, which does exactly what checking the box does, and a × ("No,
-// thanks"). Either one, clicked, removes the offer and gives the focus to the field; the offer stays with its answer
-// from page to page until then, and goes as soon as the state is no longer off. Checking the box is "on", unchecking it
+// then offer to remember them: an answered turn (status 200, reason "answered") with memory_offer: true, while the
+// state is off, carries under the answer the server's memory_offer_line (a catalog phrase in Clio's voice, never taken
+// from the answer; an older Clio that leaves it out gets the buttons alone), then a "Remember me in this browser"
+// button, which does exactly what checking the box does, and a × ("No, thanks"). Either one, clicked, removes the
+// offer and gives the focus to the field; the button also leaves a short confirmation in the log, and nothing is sent
+// until the next question, which says "on". The offer stays with its answer from page to page until then, and goes as
+// soon as the state is no longer off. Checking the box is "on", unchecking it
 // is "off", and both forget a "declined". Only a click writes anything to local storage. Unchecked, nothing of Clio's
 // is written to local storage: the conversation lives in session storage and is gone with the tab. Checked, local
 // storage keeps, under clio-memory, exactly {conversationId, visits, last} (last: ISO time, refreshed on each page load
@@ -991,12 +994,25 @@
             }
         }
 
+        // The server's offer line, as plain text: a string of reasonable length, or null (also when left out)
+        function offerLine(line) {
+            if (typeof line !== "string") {
+                return null;
+            }
+            const trimmed = line.trim();
+            return trimmed && trimmed.length <= 400 ? trimmed : null;
+        }
+
         // The offer's two buttons: "Remember me" does what checking the box does; × says no for this tab. Either way
         // the offer goes and the focus goes to the field
         function acceptOffer() {
             rememberMe();
             setDeclined(false);
             dropOffers();
+            // Only when the browser kept it: a refused write leaves memory off, and the box unchecked
+            if (memoryState() === "on") {
+                add({from: "memory", text: text.textRemembered});
+            }
             input.focus();
         }
 
@@ -1006,9 +1022,18 @@
             input.focus();
         }
 
-        function offerElement() {
+        // The offer under an answer: Clio's line, when the server sent one, then the two buttons
+        function offerElement(line) {
             const offer = document.createElement("span");
             offer.className = "clio__offer";
+            if (line) {
+                const words = document.createElement("span");
+                words.className = "clio__offer-line";
+                words.textContent = line;
+                offer.append(words);
+            }
+            const buttons = document.createElement("span");
+            buttons.className = "clio__offer-buttons";
             const accept = document.createElement("button");
             accept.type = "button";
             accept.className = "clio__offer-accept";
@@ -1021,7 +1046,8 @@
             decline.setAttribute("aria-label", text.textNoThanks);
             decline.title = text.textNoThanks;
             decline.addEventListener("click", declineOffer);
-            offer.append(accept, decline);
+            buttons.append(accept, decline);
+            offer.append(buttons);
             return offer;
         }
 
@@ -1049,7 +1075,7 @@
                 link.href = text.contactUrl;
                 link.textContent = text.textContact;
                 element.append(link, ".");
-            } else if (message.from === "user" || message.from === "stage") {
+            } else if (message.from === "user" || message.from === "stage" || message.from === "memory") {
                 element.textContent = message.text;
             } else {
                 // Clio's answers, and her lines from the catalog ("line": the owl's cycles, no question behind them)
@@ -1073,7 +1099,8 @@
                 element.append(list);
             }
             if (message.offer) {
-                element.append(offerElement());
+                // The line, or true for an offer that came without one
+                element.append(offerElement(typeof message.offer === "string" ? message.offer : null));
             }
             return element;
         }
@@ -1383,10 +1410,10 @@
                 const answer = {from: "clio", text: data.answer, sources: cleanSources(data.sources, text.language)};
                 // Clio offers to remember the visitor, in her words; the buttons under them, only while memory is off
                 settleOffers();
-                if (data.memory_offer === true && !forgotten && memoryState() === "off") {
-                    // Only the latest answer carries it
+                if (data.memory_offer === true && data.reason === "answered" && !forgotten && memoryState() === "off") {
+                    // Only the latest answer carries it. The line is the server's, a short string or nothing
                     dropOffers();
-                    answer.offer = true;
+                    answer.offer = offerLine(data.memory_offer_line) || true;
                 }
                 add(answer);
                 announce("answer", {words: wordsIn(data.answer)});

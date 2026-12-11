@@ -3048,8 +3048,11 @@ class ClioMemoryTests(ClioBrowserTestCase):
 class ClioMemoryOfferTests(ClioBrowserTestCase):
     """Story 16.3: each request says where memory stands, and Clio's offer to remember carries a button (clio.js)."""
 
-    def offer_answer(self, text='I could remember you, if you like.', offer=True):
-        return {**answer(text), 'memory_offer': offer}
+    LINE = 'Shall I open a file on you in the archive?'
+
+    def offer_answer(self, text='Here is your answer.', offer=True, line=LINE):
+        """An answer as Clio sends it: the line comes with an offer, and is null without one."""
+        return {**answer(text), 'memory_offer': offer, 'memory_offer_line': line if offer is True else None}
 
     def offer(self):
         return self.page.locator('.clio__offer')
@@ -3301,7 +3304,7 @@ class ClioMemoryOfferTests(ClioBrowserTestCase):
                 else:
                     self.visit(reverse_in('en', 'main:cv'))
                     expect(self.page.locator('[data-clio]')).to_have_attribute('data-started', '')
-                    expect(self.last_answer()).to_have_text('I could remember you, if you like.')
+                    expect(self.last_answer()).to_have_text('Here is your answer.')
 
                 expect(self.offer()).to_have_count(0)
 
@@ -3322,6 +3325,8 @@ class ClioMemoryOfferTests(ClioBrowserTestCase):
         self.accept().click()
 
         expect(self.offer()).to_have_count(0)
+        # Nothing was kept, so nothing is confirmed
+        expect(self.page.locator('.clio__message--memory')).to_have_count(0)
         self.assertEqual(self.clio_keys(), [])
         self.open_menu()
         expect(self.remember_me()).not_to_be_checked()
@@ -3336,6 +3341,86 @@ class ClioMemoryOfferTests(ClioBrowserTestCase):
 
         expect(self.offer().get_by_role('button', name='Recuérdame en este navegador')).to_be_visible()
         expect(self.offer().get_by_role('button', name='No, gracias')).to_have_text('×')
+
+    def test_the_line_comes_from_the_response_under_the_answer(self):
+        self.offered()
+
+        # Under the answer's own words, which stay as Clio wrote them; then the button and the ×
+        line = self.offer().locator('.clio__offer-line')
+        expect(line).to_have_text(self.LINE)
+        self.assertTrue(self.last_answer().inner_text().startswith('Here is your answer.'))
+        order = self.offer().evaluate(
+            'offer => Array.from(offer.querySelectorAll(".clio__offer-line, button")).map(node => node.textContent)'
+        )
+        self.assertEqual(order, [self.LINE, 'Remember me in this browser', '×'])
+        # Inside the log, not over the page
+        self.assertTrue(self.offer().evaluate('offer => offer.closest(".clio__log") !== null'))
+
+        # And on the next page of the tab
+        self.visit(reverse_in('en', 'main:cv'))
+        self.open_chat()
+        expect(self.offer().locator('.clio__offer-line')).to_have_text(self.LINE)
+
+    def test_an_older_clio_without_the_line_gets_the_buttons_alone(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        reply = self.offer_answer()
+        del reply['memory_offer_line']
+        self.clio.reply(reply)
+        self.ask('Hi')
+        self.wait_for_answer()
+
+        expect(self.accept()).to_be_visible()
+        expect(self.offer().locator('.clio__offer-line')).to_have_count(0)
+
+        # A line that is not a string is no line either
+        self.clio.reply(self.offer_answer(line=['not', 'a', 'line']))
+        self.ask('Again')
+        self.wait_for_answer(2)
+        expect(self.offer()).to_have_count(1)
+        expect(self.offer().locator('.clio__offer-line')).to_have_count(0)
+
+    def test_accepting_confirms_in_the_log_without_a_request(self):
+        self.offered()
+        sent = len(self.clio.requests)
+
+        self.accept().click()
+
+        confirmation = self.page.locator('.clio__message--memory')
+        expect(confirmation).to_have_text('Done: this browser will remember you. The ⋯ menu undoes it.')
+        # Last in the log, where the live region reads it
+        self.assertTrue(confirmation.evaluate('node => node === node.parentElement.lastElementChild'))
+        self.page.wait_for_timeout(300)
+        self.assertEqual(len(self.clio.requests), sent)
+        # Still there on the next page
+        self.visit(reverse_in('en', 'main:cv'))
+        self.open_chat()
+        expect(self.page.locator('.clio__message--memory')).to_have_count(1)
+
+    def test_the_confirmation_speaks_the_language_of_the_page(self):
+        self.visit(reverse_in('es', 'main:index'))
+        self.open_chat()
+        self.clio.reply(self.offer_answer('Aquí tienes.', line='¿Te abro ficha en el archivo?'))
+        self.ask('Hola')
+        self.wait_for_answer()
+        expect(self.offer().locator('.clio__offer-line')).to_have_text('¿Te abro ficha en el archivo?')
+
+        self.offer().get_by_role('button', name='Recuérdame en este navegador').click()
+
+        expect(self.page.locator('.clio__message--memory')).to_have_text(
+            'Hecho: este navegador te recordará. El menú ⋯ lo deshace.'
+        )
+
+    def test_static_replies_never_offer(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.open_chat()
+        for count, reason in enumerate(['budget_reached', 'disabled'], start=1):
+            with self.subTest(reason=reason):
+                # Even if one said so: only an answered turn carries the offer
+                self.clio.reply({**self.offer_answer('A fixed text.'), 'reason': reason})
+                self.ask('Hi ' + reason)
+                self.wait_for_answer(count)
+                expect(self.offer()).to_have_count(0)
 
     def test_without_storage_the_field_is_left_out_and_nothing_is_offered(self):
         self.page.add_init_script(

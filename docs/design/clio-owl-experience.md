@@ -335,10 +335,17 @@ stay".
 ### 7.2 Keyboard
 
 - The owl is a `<button>` with an accessible name ("Clio, the archive's owl" / "Clio, la lechuza del archivo"), a
-  visible focus ring (`2px solid var(--accent)`, offset 2 px, as today) and `aria-keyshortcuts="/"`.
+  visible focus ring (`2px solid var(--accent)`, offset 2 px, as today) and `aria-keyshortcuts="/ ?"` (both
+  shortcuts, space-separated). The error pages' "Ask Clio" button announces the same.
 - `/` or `?` anywhere opens the panel and focuses the input, unless the focus is in a field, a `contenteditable` or a
-  modifier key is held. It is a first interaction, like a click, but it does not send `owl-first-click`.
-- `Esc` closes the panel and returns the focus to the owl, which flies back to her perch (section 8).
+  modifier key is held. It is a first interaction, like a click, but it does not send `owl-first-click`. A key held
+  down opens it once: its repeats (`event.repeat`) type nothing in the input.
+- `Esc` closes the panel and returns the focus to the owl, which flies back to her perch (section 8). It does so from
+  the panel, the owl or the page itself, never from a field outside the panel (a visitor typing in the contact form
+  keeps the chat open and the focus where it is).
+- **Known debt: WCAG 2.1.4 (Character Key Shortcuts).** `/` and `?` are single-character shortcuts with no way to turn
+  them off or remap them, which 2.1.4 requires. They are active only outside fields, which the criterion does not
+  accept as enough on its own. Story 16.6 resolves it with a switch to turn the shortcuts off.
 - Everything in this document that responds to the pointer also responds to focus: looking toward a case or a CTA
   (state 2) follows keyboard focus too.
 
@@ -359,7 +366,9 @@ stay".
 
 ### 7.4 The tooltip
 
-- On hover after 400 ms and on keyboard focus at once; gone on leave, blur or `Esc`.
+- On hover after 400 ms and on keyboard focus at once; gone on leave, blur or `Esc` (except the `Esc` in the panel
+  that closes it and gives her the focus). A flight hides it; where she lands, it shows again while she has the
+  keyboard's focus, so after `Esc` closes the panel it is by her on her perch.
 - Two short lines, so it fits in the narrowest rail (128 px): `ask Clio` / `press /` (`pregúntale` / `pulsa /`).
   Terminal style: `--bg`, a 1 px `--line` border, a 3 px accent border on the left like the balloons, Roboto Mono
   12 px, no shadow.
@@ -437,6 +446,10 @@ owl. It needs "Remember me" (it is the visit counter that knows the visitor retu
   then dropped (dropped, it does not count as the visit's message).
 - **Where, on a fixed perch.** Above her, left-aligned with her, with the same collision test.
 - **Phones.** Never a balloon: the welcome is the first line of the log the next time the visitor opens the panel.
+- **A panel left open.** When the panel was open in the tab and the new visit restores it open with the page, the
+  conversation carries the welcome as if the visitor had opened it first: the returning-visitor turn (without taking
+  the focus), or `memory-expired` as a line in the log; both wait for the catalog. It counts as the visit's message
+  and never comes twice.
 - **How long.** 8 s (`BALLOON_MS`, as today), held while hovered or focused.
 - **How it closes.** Its × button, `Esc`, the 8 s, or a flight of the owl (the balloon never stays behind her). A
   click on its text opens the panel.

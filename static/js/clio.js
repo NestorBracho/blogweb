@@ -41,8 +41,9 @@
 // clio:open and clio:close when the panel opens or closes, clio:request when a question or a trigger turn is sent,
 // clio:answer (detail.words: the answer's words) when Clio's answer or notice is in the log, clio:error when the turn
 // failed. There is no launcher (FR85): the owl, the error pages' "Ask Clio" buttons ([data-clio-open]) and the / or ?
-// key, outside a field and without Ctrl, Alt or Meta, open the chat and its field; Escape closes it and gives the focus
-// to the owl, or else to what opened it. The owl and those buttons say in aria-expanded whether it is open.
+// key, outside a field and without Ctrl, Alt or Meta, open the chat and its field (a key held down opens it once and
+// types nothing more); Escape, in the panel or anywhere but a field of the page, closes it and gives the focus to the
+// owl, or else to what opened it. The owl and those buttons say in aria-expanded whether it is open.
 //
 // What she said is kept as {id, path, at} with the chat, in session storage, until the next question carries it to
 // Clio: never a request of its own, and never the phrase's text. Without the catalog every phrase is null and nothing
@@ -72,8 +73,9 @@
 // visitor opens the chat, if nothing was sent yet in the visit, a returning-visitor trigger turn. The welcome is the
 // visit's one unasked message (FR90, §9.1): the owl shows it in a balloon by her on the visit's first page
 // (clio.welcome); opened first, or on a phone or a page without the owl, the chat carries it instead: the
-// returning-visitor turn, or memory-expired as a line in the log. Shown or carried, session storage marks it
-// (clio-spoke), and it never comes twice. The phrases are the catalog's: without them, no balloon. "New
+// returning-visitor turn, or memory-expired as a line in the log (once the catalog is in, if it is not yet). A panel
+// left open in the tab opens with the page: on a new visit it carries the welcome too, without taking the focus, once
+// the catalog is in. Shown or carried, session storage marks it (clio-spoke), and it never comes twice. The phrases are the catalog's: without them, no balloon. "New
 // conversation" drops the id; an answer with forgotten: true drops it and sets visits back to 1. Without local or
 // session storage, none of this, and the menu has no box: the chat works as it always did.
 //
@@ -714,6 +716,8 @@
         let visit = {hint: false, welcome: null};
         // Only the visit's first page shows it in a balloon
         let welcomeHere = false;
+        // Whether this page load started a new visit
+        let visitStartsHere = false;
 
         function storageWorks() {
             try {
@@ -822,6 +826,7 @@
                     // A new visit may speak unasked again, once
                     spoke(false);
                     welcomeHere = Boolean(visit.welcome);
+                    visitStartsHere = true;
                 }
                 // A new tab or a new visit carries on the remembered conversation
                 if (!marked || newVisit) {
@@ -1006,6 +1011,9 @@
         // What had the focus when the visitor opened the chat, to give it back when there is no owl
         let opener = null;
 
+        // Set while start() restores a panel left open in the tab
+        let restoring = false;
+
         function announce(name, detail) {
             document.dispatchEvent(new CustomEvent("clio:" + name, {detail: detail || {}}));
         }
@@ -1036,18 +1044,55 @@
                 }
             }
             if (open !== was) {
-                if (open) {
-                    // The welcome never stays out once the chat is open: the conversation carries it or it goes
-                    // Without the catalog's line yet, the expired notice stays pending for the next opening
-                    if (visit.welcome && !hasSpoken() && visit.welcome === EXPIRED_ID) {
-                        if (sayInLog(EXPIRED_ID) !== null) {
-                            settleWelcome(true);
-                        }
-                    } else if (visit.welcome) {
-                        settleWelcome(false);
+                if (open && restoring && visitStartsHere) {
+                    // Restored with the page on a new visit: the conversation carries the welcome once the catalog
+                    // is in
+                    if (visit.hint || visit.welcome) {
+                        ready.then(function () {
+                            carryWelcome(true);
+                        });
                     }
+                } else if (open && visit.welcome && !hasSpoken() && visit.welcome === EXPIRED_ID) {
+                    // Without the catalog's line yet, the expired notice waits for it
+                    if (phrase(EXPIRED_ID) === null) {
+                        ready.then(function () {
+                            carryWelcome(false);
+                        });
+                    } else {
+                        carryWelcome(false);
+                    }
+                } else if (open && visit.welcome) {
+                    // The welcome never stays out once the chat is open: the conversation carries it or it goes
+                    settleWelcome(false);
                 }
                 announce(open ? "open" : "close");
+            }
+        }
+
+        // §9.1: with the panel open, the conversation carries the welcome. On a restored panel (restored), the
+        // returning-visitor turn, as openByVisitor sends it but leaving the focus where it is; else memory-expired as
+        // a line in the log, which stays pending without the catalog's line; any other welcome goes unsaid. Closed
+        // meanwhile, it stays pending for the owl or the next opening.
+        function carryWelcome(restored) {
+            if (panel.hidden || departing) {
+                return;
+            }
+            if (restored && visit.hint) {
+                memory = memoryWorks ? readMemory() : null;
+                if (memory && state.conversationId && triggerTurn(RETURNING_ID, false)) {
+                    // The turn used up the hint and marked the visit spoken: the welcome was said with it
+                    if (visit.welcome) {
+                        settleWelcome(true);
+                    }
+                    return;
+                }
+            }
+            if (visit.welcome === EXPIRED_ID && !hasSpoken()) {
+                if (sayInLog(EXPIRED_ID) !== null) {
+                    settleWelcome(true);
+                }
+            } else if (visit.welcome) {
+                settleWelcome(false);
             }
         }
 
@@ -1160,9 +1205,10 @@
             await sendTurn({message: question});
         }
 
-        // A trigger turn: it needs the page's path, and goes only when a question could
-        function triggerTurn(id) {
-            setOpen(true, true);
+        // A trigger turn: it needs the page's path, and goes only when a question could. It focuses the field, unless
+        // focus is false
+        function triggerTurn(id, focus) {
+            setOpen(true, focus !== false);
             if (typeof id !== "string" || !EVENT_ID.test(id) || !pagePath() || send.disabled) {
                 return false;
             }
@@ -1171,11 +1217,12 @@
             if (stage !== null) {
                 add({from: "stage", text: stage});
             }
-            sendTurn({trigger: id});
+            sendTurn({trigger: id}, focus);
             return true;
         }
 
-        async function sendTurn(turn) {
+        // The field has the focus after the answer, unless focus is false (a turn the visitor did not start here)
+        async function sendTurn(turn, focus) {
             // Any turn sent first uses up the returning-visitor hint: Clio adds it after the answer, so it is the
             // visit's message and no welcome follows
             if (visit.hint) {
@@ -1247,7 +1294,7 @@
                 announce("error");
             }
             updateSend();
-            if (!input.disabled) {
+            if (!input.disabled && focus !== false) {
                 input.focus();
             }
         }
@@ -1401,20 +1448,43 @@
                 || /^(?:INPUT|TEXTAREA|SELECT)$/.test(element.tagName));
         }
 
+        // The key, by its code, that opened the chat and is still down: its repeats type nothing in the field
+        let heldKey = null;
+
         // The keyboard's way in: / or ? opens the chat and its field (a first interaction, like the owl's click, but
-        // without her trigger); Escape outside the panel, with no balloon to close first, closes it
+        // without her trigger), once however long the key is held; Escape outside the panel, with no balloon to close
+        // first, closes it, unless the visitor is typing in a field of the page
         document.addEventListener("keydown", function (event) {
             // A modal dialog has the keyboard: the chat stays as it is behind it
             if (event.defaultPrevented || event.isComposing || document.querySelector("dialog:modal")) {
                 return;
             }
-            if ((event.key === "/" || event.key === "?") && !event.ctrlKey && !event.altKey && !event.metaKey
-                && !typing(event.target) && !typing(document.activeElement)) {
+            const shortcut = (event.key === "/" || event.key === "?") && !event.ctrlKey && !event.altKey
+                && !event.metaKey;
+            const inField = typing(event.target) || typing(document.activeElement);
+            if (!event.repeat) {
+                heldKey = null;
+            }
+            if (shortcut && event.repeat) {
+                if (event.code === heldKey) {
+                    event.preventDefault();
+                }
+            } else if (shortcut && !inField) {
                 event.preventDefault();
+                heldKey = event.code;
                 openByVisitor();
-            } else if (event.key === "Escape" && !panel.hidden && !balloonElement && !departing) {
+            } else if (event.key === "Escape" && !panel.hidden && !balloonElement && !departing && !inField) {
                 setOpen(false, true);
             }
+        });
+        document.addEventListener("keyup", function (event) {
+            if (event.code === heldKey) {
+                heldKey = null;
+            }
+        });
+        // Its keyup may never come here (the window lost the focus meanwhile)
+        window.addEventListener("blur", function () {
+            heldKey = null;
         });
 
         // Enter sends; Shift+Enter starts a new line
@@ -1530,7 +1600,9 @@
 
         render();
         scheduleEndOfWait();
+        restoring = true;
         setOpen(Boolean(state.open), false);
+        restoring = false;
         // Wired: the owl may show herself (static/js/clio-owl.js)
         root.setAttribute("data-started", "");
     }

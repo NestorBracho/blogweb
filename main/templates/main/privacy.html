@@ -87,8 +87,9 @@
                                 en el almacenamiento local: el identificador de la conversación sigue en el
                                 almacenamiento de sesión y desaparece al cerrar la pestaña, sin bienvenida ni alusiones
                                 a visitas anteriores. Si la marcas, el almacenamiento local de tu navegador guarda solo
-                                el identificador de la conversación, un contador de visitas y la fecha de la última
-                                visita, para seguir la misma conversación en el servidor, saludarte cuando vuelves y, de
+                                el identificador de la conversación, un contador de visitas, la fecha de la última
+                                visita y, si ya ocurrió, una marca de que Clio dijo en esta visita lo único que dice sin
+                                que le preguntes (para no repetirlo en otra pestaña), para seguir la misma conversación en el servidor, saludarte cuando vuelves y, de
                                 vez en cuando, hacerte una pregunta vaga sobre lo que hablaste con ella. Nada más
                                 personal se guarda en el navegador. Así Clio te reconoce en ese navegador, pero en el
                                 servidor no se guarda nada nuevo sobre ti: el historial que ya se guarda, con la fecha y
@@ -103,7 +104,7 @@
                                 le pides a Clio que te olvide, te pide confirmación y, solo si dices que sí, vacía la
                                 conversación actual en el servidor en el momento, como hace el borrado de los 90 días,
                                 dejando solo los datos que se indican arriba; además, la memoria se desactiva: el
-                                navegador borra lo que guardaba (identificador, contador y fecha) y olvida un «no» que
+                                navegador borra lo que guardaba (identificador, contador, fecha y esa marca) y olvida un «no» que
                                 hubieras dado. Las
                                 copias de seguridad caducan igualmente a los 14 días. Para borrar una conversación
                                 anterior, o también esos datos que quedan, escríbeme por el formulario de contacto. Los
@@ -147,7 +148,8 @@
                             <li>
                                 Almacenamiento local del navegador, solo si marcas «Recuérdame en este navegador» en el
                                 menú <code>⋯</code> («Opciones del chat») del chat: el identificador de tu conversación,
-                                un contador de visitas y la fecha de la última visita (también si pulsas el botón con esas
+                                un contador de visitas, la fecha de la última visita y una marca de que Clio ya dijo en
+                                la visita lo único que dice sin que le preguntes (también si pulsas el botón con esas
                                 palabras que Clio puede ofrecerte bajo una respuesta). Desmarcarla, pedirle a Clio que te
                                 olvide o borrar los datos del sitio lo borra todo; «Nueva conversación» quita de ahí el
                                 identificador.
@@ -271,8 +273,9 @@
                                 is kept in session storage only. Until you check it, nothing of Clio's is kept in local
                                 storage: the conversation id stays in session storage and is gone when you close the
                                 tab, with no welcome and no hints about earlier visits. If you check it, your browser's
-                                local storage keeps only the conversation id, a visit counter and the date of your last
-                                visit, to continue the same conversation on the server, greet you when you come back
+                                local storage keeps only the conversation id, a visit counter, the date of your last
+                                visit and, once it happens, a mark that Clio already said the one thing she says unasked
+                                in this visit (so another tab doesn't say it again), to continue the same conversation on the server, greet you when you come back
                                 and, now and then, ask you a vague question about what you talked about. Nothing else
                                 personal is kept in the browser. That way Clio recognises you in that browser, but the
                                 server keeps nothing new about you: the history it already keeps, with the date and page
@@ -286,7 +289,7 @@
                                 conversation until it is emptied at 90 days. If you ask Clio to forget you, it asks you
                                 to confirm and, only if you say yes, empties the current conversation on the server
                                 right away, as the 90-day purge does, keeping only the details listed above; memory is
-                                also turned off: your browser deletes what it kept (the id, the counter and the date)
+                                also turned off: your browser deletes what it kept (the id, the counter, the date and that mark)
                                 and forgets any "no" you gave. Backups still expire after 14 days. To erase an earlier
                                 conversation, or those remaining details too, write to me through the contact form.
                                 Contact details are not touched: they follow the "Contact through Clio" rule.
@@ -328,8 +331,9 @@
                             {% if clio_url %}
                             <li>
                                 Your browser's local storage, only if you check "Remember me in this browser" in the
-                                chat's <code>⋯</code> ("Chat options") menu: your conversation id, a visit counter and
-                                the date of your last visit (also if you click the button with those words that Clio
+                                chat's <code>⋯</code> ("Chat options") menu: your conversation id, a visit counter, the
+                                date of your last visit and a mark that Clio already said the one thing she says unasked
+                                in the visit (also if you click the button with those words that Clio
                                 may offer under an answer). Unchecking it, asking Clio to forget you or clearing the
                                 site's data deletes all of it; "New conversation" removes the id from it.
                             </li>

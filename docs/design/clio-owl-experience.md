@@ -695,3 +695,38 @@ As built in 16.8:
 - While it shows she is in `mira-derecha` (above looking and tilting, below thinking, like the welcome), and back to
   `posada` when it goes; a flight or a duck closes it, as it does the welcome. Shown, it marks `clio-spoke`, and its id
   travels with the next request like any phrase she said.
+
+Follow-ups after review (the reviews of 16.6 and 16.8):
+
+- **The whisper is the visit's message, all of it.** Shown, it settles the return welcome and drops the
+  returning-visitor turn (`visit.welcome = null`, `visit.hint = false`): a welcome waiting for room never follows it,
+  and opening the chat afterwards sends no returning-visitor turn. The welcome balloon still leaves that turn in place:
+  the turn continues the welcome in the conversation, as §9.1 says, so opening the chat checks only whether *another
+  tab* of the visit spoke.
+- **Per visit, not per tab (FR90).** With "Remember me", the record in local storage gains one key, `spoke`: the number
+  of the visit whose message was said (`{conversationId, visits, last, spoke}`). A tab reads its own `clio-spoke` and
+  the record (`spoke === visits`); a new visit drops the key, so a stale mark never silences the next visit. Without
+  memory a tab is the visit, as before, and nothing is written to local storage: only a record that already exists
+  (made by a click, story 15.7) gets the mark. Checking the box after the visit spoke carries the mark into the new
+  record. The privacy policy says so.
+- **Not while a question could not be sent.** The whisper is not offered while the send button is disabled: a 429's
+  wait (which survives page changes), Clio off, a turn on its way. Its click would open the chat without the trigger
+  turn and spend the visit's message.
+- **Never over another balloon.** With a balloon up (one the visitor caused, as the theme protest) the whisper is not
+  shown and does not count; the next scroll stop at the end of a case tries again.
+- **Never over her label.** Below her, the whisper (and the welcome) goes under the `> ask` label, which is also
+  avoided as a rectangle; the label stays where it is.
+- **Accessibility and old Safari.** The whisper's words are described by a visually hidden span (`aria-describedby`)
+  instead of `aria-description` (ARIA 1.3, unevenly announced). The `> ` prompt has a plain `content` before the one
+  with alternative text, which Safari before 17.4 drops whole.
+- **She sleeps again.** Every input after she woke arms the next minute, so she falls asleep each time the visitor
+  leaves her alone, not once per page view.
+- **The rail after a flight.** A scroll stop during a flight was dropped; she now looks at the rail again when she
+  lands (and falls back to keeping her place free), and the label is checked there too.
+- **The collision rule, in two more places (NFR27).** Losing the focus on the rail checks her place, as it already did
+  on the fixed perches; a resize that changes only the height checks the fixed and phone perches.
+- **"Send Clio to sleep" from the panel's edge** hides her at once: playing `dormirse` there would leave her over the
+  page for 600 ms after the panel closed. Elsewhere she still plays it where she is.
+- **A turn already on its way when she starts** (a restored panel's returning-visitor turn): `clio.busy()` tells the owl,
+  and she starts in `pensar`.
+- **The rail's search** measures each text block's line boxes once for the whole search, not once per place tried.

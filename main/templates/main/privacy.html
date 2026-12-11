@@ -75,7 +75,15 @@
                             <li>
                                 <strong>Memoria de Clio entre visitas:</strong> Clio solo te recuerda entre visitas si
                                 marcas la casilla «Recuérdame en este navegador» del menú <code>⋯</code> («Opciones del
-                                chat») del chat, que empieza desmarcada. Mientras no la marques, nada de Clio se guarda
+                                chat») del chat, que empieza desmarcada, o si pulsas el botón con esas mismas palabras
+                                que Clio puede ofrecerte, a su manera, bajo alguna de sus respuestas: hace lo mismo que
+                                marcar la casilla, y la casilla queda marcada. Junto al botón hay una <code>×</code> («No,
+                                gracias») para decir que no; tu respuesta solo cuenta si pulsas uno de los dos, y hasta
+                                entonces no se guarda nada. Con cada mensaje, el chat le dice a Clio en qué punto está
+                                la memoria: activada, desactivada o rechazada en esta pestaña; ese dato solo sirve para
+                                que sepa si ofrecértela y no se guarda como tal. Si dices que no, Clio no vuelve a
+                                ofrecerla mientras la pestaña siga abierta; ese «no» se guarda solo en el almacenamiento
+                                de sesión. Mientras no la marques, nada de Clio se guarda
                                 en el almacenamiento local: el identificador de la conversación sigue en el
                                 almacenamiento de sesión y desaparece al cerrar la pestaña, sin bienvenida ni alusiones
                                 a visitas anteriores. Si la marcas, el almacenamiento local de tu navegador guarda solo
@@ -94,7 +102,9 @@
                                 cero; el servidor conserva la conversación anterior hasta que se vacía a los 90 días. Si
                                 le pides a Clio que te olvide, te pide confirmación y, solo si dices que sí, vacía la
                                 conversación actual en el servidor en el momento, como hace el borrado de los 90 días,
-                                dejando solo los datos que se indican arriba; el navegador olvida el identificador. Las
+                                dejando solo los datos que se indican arriba; además, la memoria se desactiva: el
+                                navegador borra lo que guardaba (identificador, contador y fecha) y olvida un «no» que
+                                hubieras dado. Las
                                 copias de seguridad caducan igualmente a los 14 días. Para borrar una conversación
                                 anterior, o también esos datos que quedan, escríbeme por el formulario de contacto. Los
                                 datos de contacto no se tocan: siguen la regla de «Contacto a través de Clio».
@@ -137,16 +147,18 @@
                             <li>
                                 Almacenamiento local del navegador, solo si marcas «Recuérdame en este navegador» en el
                                 menú <code>⋯</code> («Opciones del chat») del chat: el identificador de tu conversación,
-                                un contador de visitas y la fecha de la última visita. Desmarcarla, o borrar los datos
-                                del sitio, lo borra todo; «Nueva conversación» o pedirle a Clio que te olvide quitan de
-                                ahí el identificador.
+                                un contador de visitas y la fecha de la última visita (también si pulsas el botón con esas
+                                palabras que Clio puede ofrecerte bajo una respuesta). Desmarcarla, pedirle a Clio que te
+                                olvide o borrar los datos del sitio lo borra todo; «Nueva conversación» quita de ahí el
+                                identificador.
                             </li>
                             <li>
                                 Almacenamiento de sesión del navegador: tu conversación con Clio (su identificador, los
                                 mensajes que se ven, si el chat está abierto y las interacciones que esperan a viajar
                                 con la siguiente petición), para que siga al cambiar de página, y, durante la visita,
                                 qué globos de Clio ya se mostraron, si ya protestó por el tema y cuántas veces lo
-                                cambiaste. No sale de tu dispositivo y se borra al cerrar la pestaña.
+                                cambiaste, y, si rechazaste con la <code>×</code> su oferta de recordarte, una marca
+                                para no volver a ofrecerla. No sale de tu dispositivo y se borra al cerrar la pestaña.
                             </li>
                             {% endif %}
                         </ul>
@@ -162,8 +174,8 @@
                             <li>
                                 <strong>Anthropic</strong> escribe las respuestas de Clio con sus modelos Claude: recibe
                                 tus mensajes, la página en la que estás y el historial reciente de la conversación, con
-                                las interacciones guardadas y, si dejas que Clio te recuerde, lo hablado en visitas
-                                anteriores.
+                                las interacciones guardadas, si su memoria está activada, desactivada o rechazada y, si
+                                dejas que te recuerde, lo hablado en visitas anteriores.
                             </li>
                             <li>
                                 <strong>Amazon Web Services</strong> aloja el servidor y la base de datos de Clio, en Suecia.
@@ -249,7 +261,14 @@
                             <li>
                                 <strong>Clio's memory between visits:</strong> Clio only remembers you between visits if
                                 you check "Remember me in this browser" in the chat's <code>⋯</code> ("Chat options")
-                                menu, which starts unchecked. Until you check it, nothing of Clio's is kept in local
+                                menu, which starts unchecked, or if you click the button with those same words that Clio
+                                may offer you, in her own way, under one of her answers: it does the same as checking
+                                the box, and the box ends up checked. Next to the button there is a <code>×</code> ("No,
+                                thanks") to say no; your answer only counts if you click one of them, and until then
+                                nothing is kept. With each message, the chat tells Clio where memory stands: on, off, or
+                                declined in this tab; that is only so she knows whether to offer it, and it is not kept
+                                as such. If you say no, Clio doesn't offer it again while the tab stays open; that "no"
+                                is kept in session storage only. Until you check it, nothing of Clio's is kept in local
                                 storage: the conversation id stays in session storage and is gone when you close the
                                 tab, with no welcome and no hints about earlier visits. If you check it, your browser's
                                 local storage keeps only the conversation id, a visit counter and the date of your last
@@ -266,8 +285,9 @@
                                 menu, drops the id in this browser and starts afresh; the server keeps the old
                                 conversation until it is emptied at 90 days. If you ask Clio to forget you, it asks you
                                 to confirm and, only if you say yes, empties the current conversation on the server
-                                right away, as the 90-day purge does, keeping only the details listed above; your
-                                browser drops the id. Backups still expire after 14 days. To erase an earlier
+                                right away, as the 90-day purge does, keeping only the details listed above; memory is
+                                also turned off: your browser deletes what it kept (the id, the counter and the date)
+                                and forgets any "no" you gave. Backups still expire after 14 days. To erase an earlier
                                 conversation, or those remaining details too, write to me through the contact form.
                                 Contact details are not touched: they follow the "Contact through Clio" rule.
                             </li>
@@ -309,15 +329,18 @@
                             <li>
                                 Your browser's local storage, only if you check "Remember me in this browser" in the
                                 chat's <code>⋯</code> ("Chat options") menu: your conversation id, a visit counter and
-                                the date of your last visit. Unchecking it, or clearing the site's data, deletes all of
-                                it; "New conversation" or asking Clio to forget you removes the id from it.
+                                the date of your last visit (also if you click the button with those words that Clio
+                                may offer under an answer). Unchecking it, asking Clio to forget you or clearing the
+                                site's data deletes all of it; "New conversation" removes the id from it.
                             </li>
                             <li>
                                 Your browser's session storage: your conversation with Clio (its id, the messages on
                                 screen, whether the chat is open and the interactions waiting to travel with the next
                                 request), so it carries on from page to page, and, for the visit, which of Clio's
                                 balloons were already shown, whether it already protested about the theme and how many
-                                times you changed it. It never leaves your device and is deleted when you close the tab.
+                                times you changed it, and, if you turned down her offer to remember you with the
+                                <code>×</code>, a mark so she doesn't offer it again. It never leaves your device and is
+                                deleted when you close the tab.
                             </li>
                             {% endif %}
                         </ul>
@@ -333,8 +356,8 @@
                             <li>
                                 <strong>Anthropic</strong> writes Clio's answers with its Claude models: it receives
                                 your messages, the page you are on and the recent history of the conversation, with the
-                                stored interactions and, if you let Clio remember you, what you talked about on earlier
-                                visits.
+                                stored interactions, whether her memory is on, off or declined and, if you let her
+                                remember you, what you talked about on earlier visits.
                             </li>
                             <li>
                                 <strong>Amazon Web Services</strong> hosts Clio's server and database, in Sweden.

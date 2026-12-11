@@ -60,24 +60,32 @@
 // The panel opens onto the conversation only. Its head says "> Clio · AI", with a tooltip that says she is an AI
 // (FR78-FR79), and a ⋯ menu (FR80): "New conversation", "Remember me in this browser" and a link to the privacy policy.
 //
-// Clio remembers a visitor between visits only if they check "Remember me in this browser" (FR68-FR73, FR80); it is
-// off by default and nothing asks. Unchecked, nothing of Clio's is written to local storage: the conversation lives
-// in session storage and is gone with the tab. Checked, local storage keeps, under clio-memory, exactly
-// {conversationId, visits, last} (last: ISO time, refreshed on each page load and each answered turn); the current
-// visit is visit 1 and the current conversation id moves into it, unless another tab made the record first, which
-// then stays as it is. The box shows whether a record exists, read again each time the menu opens, since other tabs
-// may change it; unchecking removes the record and the chat goes on in session storage. A page load less than 30
-// minutes after last is the same visit (Clio's VISIT_GAP_MINUTES), in any tab; each tab marks the visit in session
-// storage (clio-visit). A new visit with an id: over 90 days since last drops the id (memory-expired, visits back to
-// 1); else visits + 1 and a welcome (welcome-same-day, welcome-long-absence or welcome-visit-N), and the first time the
-// visitor opens the chat, if nothing was sent yet in the visit, a returning-visitor trigger turn. The welcome is the
-// visit's one unasked message (FR90, §9.1): the owl shows it in a balloon by her on the visit's first page
-// (clio.welcome); opened first, or on a phone or a page without the owl, the chat carries it instead: the
-// returning-visitor turn, or memory-expired as a line in the log (once the catalog is in, if it is not yet). A panel
-// left open in the tab opens with the page: on a new visit it carries the welcome too, without taking the focus, once
-// the catalog is in. Shown or carried, session storage marks it (clio-spoke), and it never comes twice. The phrases are the catalog's: without them, no balloon. "New
-// conversation" drops the id; an answer with forgotten: true drops it and sets visits back to 1. Without local or
-// session storage, none of this, and the menu has no box: the chat works as it always did.
+// Clio remembers a visitor between visits only if they check "Remember me in this browser" (FR68-FR73, FR80), or click
+// the same words under one of her answers; it is off by default. Every request tells Clio the state as memory: "on"
+// while the record below exists, "declined" once the visitor dismissed her offer (×) in this tab (session storage,
+// clio-memory-declined, never local storage), else "off"; without local or session storage it is left out. Clio may
+// then offer, in her own words, to remember them: an answer (status 200) with memory_offer: true, while the state is
+// off, carries a "Remember me in this browser" button, which does exactly what checking the box does, and a × ("No,
+// thanks"). Either one, clicked, removes the offer and gives the focus to the field; the offer stays with its answer
+// from page to page until then, and goes as soon as the state is no longer off. Checking the box is "on", unchecking it
+// is "off", and both forget a "declined". Only a click writes anything to local storage. Unchecked, nothing of Clio's
+// is written to local storage: the conversation lives in session storage and is gone with the tab. Checked, local
+// storage keeps, under clio-memory, exactly {conversationId, visits, last} (last: ISO time, refreshed on each page load
+// and each answered turn); the current visit is visit 1 and the current conversation id moves into it, unless another
+// tab made the record first, which then stays as it is. The box shows whether a record exists, read again each time the
+// menu opens, since other tabs may change it; unchecking removes the record and the chat goes on in session storage. A
+// page load less than 30 minutes after last is the same visit (Clio's VISIT_GAP_MINUTES), in any tab; each tab marks
+// the visit in session storage (clio-visit). A new visit with an id: over 90 days since last drops the id
+// (memory-expired, visits back to 1); else visits + 1 and a welcome (welcome-same-day, welcome-long-absence or
+// welcome-visit-N), and the first time the visitor opens the chat, if nothing was sent yet in the visit, a
+// returning-visitor trigger turn. The welcome is the visit's one unasked message (FR90, §9.1): the owl shows it in a
+// balloon by her on the visit's first page (clio.welcome); opened first, or on a phone or a page without the owl, the
+// chat carries it instead: the returning-visitor turn, or memory-expired as a line in the log (once the catalog is in,
+// if it is not yet). A panel left open in the tab opens with the page: on a new visit it carries the welcome too,
+// without taking the focus, once the catalog is in. Shown or carried, session storage marks it (clio-spoke), and it
+// never comes twice. The phrases are the catalog's: without them, no balloon. "New conversation" drops the id; an
+// answer with forgotten: true turns memory off (FR83): the record goes, counter and date with it, and so does a
+// "declined". Without local or session storage, none of this, and the menu has no box: the chat works as it always did.
 //
 // Clio can also take the visitor to another page (FR74): an answer (status 200) with navigation: {path} is shown as
 // usual, then, if it was "answered" and the path is a page of this site and not this one, the chat stays open, its
@@ -118,6 +126,8 @@
     const EXPIRED_ID = "memory-expired";
     // The visit's one unasked message was shown or carried (FR90): nothing more unasked until the tab closes
     const SPOKE_KEY = "clio-spoke";
+    // The visitor dismissed Clio's offer to remember them (×): session storage only, for the tab's life
+    const DECLINED_KEY = "clio-memory-declined";
 
     // Clio's rules for the page fields: a request that breaks them gets a 400 and no answer, so they are left out
     const PAGE_PATH = /^\/(?:es|en)(?:\/[a-z0-9-]+)*\/?$/;
@@ -929,6 +939,92 @@
             return stored ? stored.visits : 0;
         }
 
+        // What each request tells Clio about memory: "on" with a record, "declined" once the visitor said no to her
+        // offer in this tab, else "off"; null (left out of the request) when the browser keeps nothing
+        function memoryState() {
+            if (!memoryWorks) {
+                return null;
+            }
+            if (readMemory()) {
+                return "on";
+            }
+            try {
+                return sessionStorage.getItem(DECLINED_KEY) !== null ? "declined" : "off";
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function setDeclined(declined) {
+            try {
+                if (declined) {
+                    sessionStorage.setItem(DECLINED_KEY, "1");
+                } else {
+                    sessionStorage.removeItem(DECLINED_KEY);
+                }
+            } catch (error) {
+                // Not kept: the next request says "off" again, and Clio may offer once more
+            }
+        }
+
+        // Clio's offer goes from every answer that carried it, in the log and in session storage
+        function dropOffers() {
+            let dropped = false;
+            state.messages.forEach(function (message) {
+                if (message.offer) {
+                    delete message.offer;
+                    dropped = true;
+                }
+            });
+            if (dropped) {
+                save();
+            }
+            log.querySelectorAll(".clio__offer").forEach(function (offer) {
+                offer.remove();
+            });
+        }
+
+        // The offer only stands while memory is off: checked, declined or impossible, it goes
+        function settleOffers() {
+            if (memoryState() !== "off") {
+                dropOffers();
+            }
+        }
+
+        // The offer's two buttons: "Remember me" does what checking the box does; × says no for this tab. Either way
+        // the offer goes and the focus goes to the field
+        function acceptOffer() {
+            rememberMe();
+            setDeclined(false);
+            dropOffers();
+            input.focus();
+        }
+
+        function declineOffer() {
+            setDeclined(true);
+            dropOffers();
+            input.focus();
+        }
+
+        function offerElement() {
+            const offer = document.createElement("span");
+            offer.className = "clio__offer";
+            const accept = document.createElement("button");
+            accept.type = "button";
+            accept.className = "clio__offer-accept";
+            accept.textContent = text.textRemember;
+            accept.addEventListener("click", acceptOffer);
+            const decline = document.createElement("button");
+            decline.type = "button";
+            decline.className = "clio__offer-decline";
+            decline.textContent = "×";
+            decline.setAttribute("aria-label", text.textNoThanks);
+            decline.title = text.textNoThanks;
+            decline.addEventListener("click", declineOffer);
+            offer.append(accept, decline);
+            return offer;
+        }
+
         // Drops the remembered conversation; the counter and the date stay, as the record now stands
         function forgetConversation() {
             const stored = readMemory();
@@ -975,6 +1071,9 @@
                     list.append(anchor);
                 });
                 element.append(list);
+            }
+            if (message.offer) {
+                element.append(offerElement());
             }
             return element;
         }
@@ -1152,6 +1251,11 @@
                 page_language: text.language,
                 conversation_id: state.conversationId,
             }, pageContext());
+            // Whether the visitor is remembered, said no, or neither; left out when the browser keeps nothing
+            const memoryNow = memoryState();
+            if (memoryNow) {
+                body.memory = memoryNow;
+            }
             // What Clio said on the pages since the last question; left out when there is nothing
             const carried = state.events.slice();
             if (carried.length) {
@@ -1248,13 +1352,15 @@
                 state.conversationId = null;
                 save();
             }
+            // Forgetting turns memory off (FR83): the record goes, counter and date with it, and so does a "no"
+            if (forgotten && memoryWorks) {
+                forgetMe();
+                setDeclined(false);
+            }
             // The record as it is now, which another tab may have changed since this one read it
             memory = memoryWorks ? readMemory() : null;
             if (memory) {
-                if (forgotten) {
-                    memory.conversationId = null;
-                    memory.visits = 1;
-                } else if (memory.conversationId === memoryId || state.conversationId !== sentId) {
+                if (memory.conversationId === memoryId || state.conversationId !== sentId) {
                     // Only over the id this tab knew, unless this turn started a new conversation: an id another
                     // tab dropped stays dropped
                     memory.conversationId = state.conversationId;
@@ -1274,7 +1380,15 @@
 
             if (reply.status === 200 && hasAnswer(data)) {
                 // "answered", and also "budget_reached", whose fixed text sends to the contact form
-                add({from: "clio", text: data.answer, sources: cleanSources(data.sources, text.language)});
+                const answer = {from: "clio", text: data.answer, sources: cleanSources(data.sources, text.language)};
+                // Clio offers to remember the visitor, in her words; the buttons under them, only while memory is off
+                settleOffers();
+                if (data.memory_offer === true && !forgotten && memoryState() === "off") {
+                    // Only the latest answer carries it
+                    dropOffers();
+                    answer.offer = true;
+                }
+                add(answer);
                 announce("answer", {words: wordsIn(data.answer)});
                 if (data.reason === "disabled") {
                     off = true;
@@ -1372,6 +1486,7 @@
         function openMenu() {
             if (memoryWorks) {
                 showMemory();
+                settleOffers();
             }
             menu.hidden = false;
             menuButton.setAttribute("aria-expanded", "true");
@@ -1406,6 +1521,9 @@
                 } else {
                     forgetMe();
                 }
+                // The box is the visitor's answer either way: on or off, never "declined"
+                setDeclined(false);
+                settleOffers();
             });
         } else {
             // Nothing could be remembered: no box to promise it
@@ -1598,6 +1716,8 @@
             }
         });
 
+        // An offer left from another page goes if memory is no longer off (another tab may have checked the box)
+        settleOffers();
         render();
         scheduleEndOfWait();
         restoring = true;

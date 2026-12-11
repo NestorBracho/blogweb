@@ -340,6 +340,39 @@
     border-style: solid;
 }
 
+/* Clio's offer to remember the visitor, under her answer: a button like the suggestions, and a small × to say no */
+.clio__offer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.clio__offer button {
+    border: 1px dashed var(--clio-line);
+    border-radius: 0;
+    background: var(--clio-bg);
+    cursor: pointer;
+}
+
+.clio__offer button:hover {
+    border-style: solid;
+}
+
+.clio__offer-accept {
+    padding: 6px 10px;
+    font-size: 14px;
+    text-align: left;
+}
+
+.clio__offer-decline {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0 6px;
+    font-size: 16px;
+    line-height: 1;
+}
+
 /* The question */
 .clio__form {
     padding: 12px 16px;

@@ -1,8 +1,8 @@
 # Clio's owl: the experience
 
 Status: reviewed by Nestor, 11 Dec 2026 (his answers are the decisions of section 14) · story 16.4 (FR84) · built
-by story 16.5 for section 4 (without following the page's sections on scroll, story 16.6), sections 6 to 10
-(without sleep), 12 and 13
+by stories 16.5 and 16.6: sections 4 to 8, 9.1, 10, 11.3 (with the stand-ins until the new sprites exist), 12 and 13;
+the whisper (9.2) is story 16.8
 
 This document specifies how the owl behaves before any of it is built. Stories 16.5 (the owl and the chat are one
 character), 16.6 (the owl reacts to the visitor) and 16.8 (one earned intervention per visit) build from it; where
@@ -256,7 +256,7 @@ stateDiagram-v2
     Writing --> Posada: 1.2 to 4 s, or the visitor types
 
     Posada --> Hidden: Send Clio to sleep, or ducking
-    Hidden --> Posada: the / key wakes her, or the corner is clear
+    Hidden --> Posada: the corner is clear (asleep: a new tab)
 ```
 
 ## 6. The collision rule
@@ -343,9 +343,10 @@ stay".
 - `Esc` closes the panel and returns the focus to the owl, which flies back to her perch (section 8). It does so from
   the panel, the owl or the page itself, never from a field outside the panel (a visitor typing in the contact form
   keeps the chat open and the focus where it is).
-- **Known debt: WCAG 2.1.4 (Character Key Shortcuts).** `/` and `?` are single-character shortcuts with no way to turn
-  them off or remap them, which 2.1.4 requires. They are active only outside fields, which the criterion does not
-  accept as enough on its own. Story 16.6 resolves it with a switch to turn the shortcuts off.
+- **WCAG 2.1.4 (Character Key Shortcuts), resolved by story 16.6.** `/` and `?` are single-character shortcuts,
+  active only outside fields. "Send Clio to sleep" (section 10.3) is the way to turn them off: while she sleeps, the
+  keys are the page's again (nothing opens, nothing is typed), the owl and the error pages' buttons no longer announce
+  them in `aria-keyshortcuts`, and it lasts until the tab closes.
 - Everything in this document that responds to the pointer also responds to focus: looking toward a case or a CTA
   (state 2) follows keyboard focus too.
 
@@ -502,13 +503,15 @@ Nothing moves across the screen; only frames change (NFR28).
 
 ### 10.3 "Send Clio to sleep"
 
-An item of the panel's `⋯` menu (16.2's menu), "Send Clio to sleep" / "Manda a Clio a dormir", with one line under
-it: "Press / to wake her" / "Pulsa / para despertarla".
+An item of the panel's `⋯` menu (16.2's menu), "Send Clio to sleep" / "Mandar a Clio a dormir", with one line under
+it: "Until you close this tab" / "Hasta que cierres la pestaña" (Nestor, 11 Dec 2026: nothing wakes her in that tab).
 
 - Choosing it closes the panel, she plays `dormirse` where she is (or not, with reduced motion) and is hidden for the
-  session (`sessionStorage`, `clio-asleep`).
-- While she is asleep: no owl, no label, no balloon, no whisper, no reaction. The chat still works.
-- `/` or `?` wakes her: the panel opens, and she appears on it. A new tab or session also brings her back.
+  session (`sessionStorage`, `clio-asleep`; without session storage, for that page only).
+- While she is asleep: no owl, no label, no balloon, no whisper, no reaction, and no `/` or `?` shortcut (they are
+  the page's keys again: section 7.2). The focus goes to the page's content.
+- Nothing wakes her in that tab: no key, no element. A new tab or session brings her back. On the error pages, which
+  have no owl, "Ask Clio" still opens the chat.
 - It is not "Remember me": nothing goes to `localStorage`.
 
 ## 11. New sprites
@@ -640,3 +643,27 @@ As built in 16.5, where this document left a choice:
   newsletter on, and "Download PDF" only with a PDF for that language: without them, those pages have none.
 - On a phone or a page without the owl, a pending welcome is not a balloon: on the next opening of the chat the
   returning-visitor turn carries it, or, after an expired record, `memory-expired` is a line of Clio's in the log.
+
+As built in 16.6:
+
+- The rail replaces the page's perch: `data-perch="rail"` at the height `--owl-y`. The stops are marked with
+  `data-clio-stop` on the home, a case, the blog list, a post and the CV; with a value, the element's descendants that
+  match it are stops too (`data-clio-stop=".case-card"` on the home's cases, `".post-card"` on the blog's list, `"h2"`
+  on a post's body and the CV). Other pages use the generic rule. Stops less than 24 px apart are one.
+- The reading line is 35 % down the view, but over the page's last screen of scrolling it slides down to the view's
+  bottom: the last sections, which can never reach 35 %, still become current, so every section has its turn.
+- A flight's time is `--owl-flight`, set before each flight; she plays `despegue` for 90 ms, `vuelo`, and
+  `aterrizaje` for the last 120 ms. A flight that cannot leave the rail's bounds or find a free place within one owl
+  height does not start, and the next scroll stop tries again. Where she sits stops being free (a scroll within a
+  section, the main column resizing): the nearest free place, else off the left edge (`data-ducked`).
+- Ducking (`data-ducked`) is a 150 ms `transform`, down by her height plus her gap on the fixed and phone perches, and
+  never while she has the keyboard's focus (the focus is never out of view). On a fixed or phone perch, text is not an
+  obstacle, only clickable elements are. On a phone at the top of the home she starts ducked: the hero's links are
+  under her corner.
+- Priorities are those of section 5.2; thinking and writing are states the chat sets, which every reaction ends in
+  (`pensar`, `escribir`), and a flight lands in them. A click during a cycle's animation while Clio thinks plays
+  nothing (the cycle's line and hop still happen). An error tilts her (`curiosa`) where she is not flying.
+- A tilt the minute does not allow is not kept for later: the block is not marked, and 10 s more on it (after a
+  scroll) tilts her once the minute is over.
+- The fallbacks of section 11.3 are `FALLBACKS` in `static/js/clio-owl.js`; with reduced motion `curiosa` shows the
+  `ladeada` frame. `clio-sprite.js` exposes the sheet's `animations` and `frames` and announces `clio-sprite:ready`.

@@ -1,12 +1,12 @@
 {% load i18n static %}
 {% comment %}
-    Clio as an owl (FR67, FR85), on every page of templates/site.html but the error pages, whose scene already is her:
-    the chat's only way in. Her sprite (static/js/clio-sprite.js) at the page's perch, perch="low" (bottom left, the
-    default) or "high" (left, under the header), on the rail beside the content when the page is wide enough, else at
-    the bottom left (docs/design/clio-owl-experience.md §4). static/js/clio-owl.js shows it once the chat works and
-    answers the clicks: the first opens the chat with a trigger turn, the next open it, and with it open they run her
-    cycles. Under her feet, the "> ask" label of a first visit; the tooltip names the / key. Styled by
-    static/css/clio.css (.clio-owl).
+    Clio as an owl (FR67, FR85, FR87), on every page of templates/site.html but the error pages, whose scene already is
+    her: the chat's only way in. Her sprite (static/js/clio-sprite.js), hidden until static/js/clio-owl.js places her:
+    on the rail beside the content when the page is wide enough, following its sections (data-clio-stop), else at the
+    bottom left (docs/design/clio-owl-experience.md §4); perch="high" or "low" is only where she starts, and the script
+    moves her from there. The script shows her once the chat works and answers the clicks: the first opens the chat
+    with a trigger turn, the next open it, and with it open they run her cycles. Under her feet, the "> ask" label of a
+    first visit; the tooltip names the / key. Styled by static/css/clio.css (.clio-owl).
 {% endcomment %}
 {% if clio_url %}
 <button type="button" class="clio-sprite clio-owl" data-clio-sprite data-clio-owl

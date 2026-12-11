@@ -36,6 +36,7 @@
 //                                  // its words; false when place found no room (it stays pending); null when there
 //                                  // is none to show on this page
 //     clio.firstVisit();           // false once "Remember me" counts more than one visit: the owl's "> ask" label
+//     clio.asleep();               // true once the visitor sent Clio to sleep in this tab (below): no owl
 //
 // The panel and its turns are also events on document, for the owl (docs/design/clio-owl-experience.md §12):
 // clio:open and clio:close when the panel opens or closes, clio:request when a question or a trigger turn is sent,
@@ -44,6 +45,10 @@
 // key, outside a field and without Ctrl, Alt or Meta, open the chat and its field (a key held down opens it once and
 // types nothing more); Escape, in the panel or anywhere but a field of the page, closes it and gives the focus to the
 // owl, or else to what opened it. The owl and those buttons say in aria-expanded whether it is open.
+//
+// "Send Clio to sleep", in the ⋯ menu (§10.3, WCAG 2.1.4), closes the chat and announces clio:sleep: the owl goes for
+// the rest of the tab's session (session storage, clio-asleep; without it, for this page), and so do the / and ?
+// shortcuts and the balloons. Nothing wakes her in that tab; the error pages' "Ask Clio" still opens the chat.
 //
 // What she said is kept as {id, path, at} with the chat, in session storage, until the next question carries it to
 // Clio: never a request of its own, and never the phrase's text. Without the catalog every phrase is null and nothing
@@ -131,6 +136,20 @@
     const SPOKE_KEY = "clio-spoke";
     // The visitor dismissed Clio's offer to remember them (×): session storage only, for the tab's life
     const DECLINED_KEY = "clio-memory-declined";
+    // Sent to sleep (§10.3): no owl, no shortcuts and no balloons until the tab closes
+    const ASLEEP_KEY = "clio-asleep";
+    let asleepHere = false;
+
+    function asleep() {
+        if (asleepHere) {
+            return true;
+        }
+        try {
+            return sessionStorage.getItem(ASLEEP_KEY) !== null;
+        } catch (error) {
+            return false;
+        }
+    }
 
     // Clio's rules for the page fields: a request that breaks them gets a 400 and no answer, so they are left out
     const PAGE_PATH = /^\/(?:es|en)(?:\/[a-z0-9-]+)*\/?$/;
@@ -471,7 +490,7 @@
     function balloon(id, anchor, options) {
         const root = document.querySelector("[data-clio]");
         const settings = options || {};
-        if (!root || phrase(id) === null) {
+        if (!root || phrase(id) === null || asleep()) {
             return null;
         }
         // A repeatable balloon answers something the visitor just did, so it skips the once-per-visit list
@@ -612,6 +631,7 @@
         sayInLog: sayInLog,
         welcome: welcome,
         firstVisit: firstVisit,
+        asleep: asleep,
     });
 
     // The catalog: {version, entries: [{id, phrases: {es, en}, …}]}. Anything unexpected leaves it empty or partial.
@@ -1131,7 +1151,7 @@
         // The owl, when she is on the page to take the focus back
         function owlInView() {
             const owl = document.querySelector("[data-clio-owl]");
-            return owl && !owl.hidden ? owl : null;
+            return owl && !owl.hidden && !asleep() ? owl : null;
         }
 
         // What had the focus when the visitor opened the chat, to give it back when there is no owl
@@ -1163,8 +1183,9 @@
                     input.focus();
                 }
             } else if (focus) {
-                const back = owlInView() || (opener && opener.isConnected ? opener : null)
-                    || document.querySelector("[data-clio-open]");
+                // Never an owl sent to sleep
+                const usable = opener && opener.isConnected && !opener.hidden && !opener.matches("[data-clio-owl]");
+                const back = owlInView() || (usable ? opener : null) || document.querySelector("[data-clio-open]");
                 if (back) {
                     back.focus();
                 }
@@ -1560,6 +1581,39 @@
             }
         }
 
+        // §10.3: no shortcuts to announce while she sleeps
+        function quietShortcuts() {
+            openers().forEach(function (button) {
+                button.removeAttribute("aria-keyshortcuts");
+            });
+        }
+
+        const sleepItem = root.querySelector("[data-clio-sleep]");
+        if (sleepItem) {
+            sleepItem.addEventListener("click", function () {
+                asleepHere = true;
+                try {
+                    sessionStorage.setItem(ASLEEP_KEY, "1");
+                } catch (error) {
+                    // Asleep on this page only
+                }
+                quietShortcuts();
+                closeBalloon();
+                announce("sleep");
+                setOpen(false, true);
+                // No owl to take the focus back, nor anything else: the page's content, where it is
+                if (panel.contains(document.activeElement) || document.activeElement === document.body) {
+                    const main = document.querySelector("main[tabindex]");
+                    if (main) {
+                        main.focus({preventScroll: true});
+                    }
+                }
+            });
+        }
+        if (asleep()) {
+            quietShortcuts();
+        }
+
         root.querySelector("[data-clio-reset]").addEventListener("click", function () {
             closeMenu(false);
             // Not while leaving: the next page continues this conversation
@@ -1604,8 +1658,9 @@
             if (event.defaultPrevented || event.isComposing || document.querySelector("dialog:modal")) {
                 return;
             }
+            // Asleep, the keys are the page's again
             const shortcut = (event.key === "/" || event.key === "?") && !event.ctrlKey && !event.altKey
-                && !event.metaKey;
+                && !event.metaKey && !asleep();
             const inField = typing(event.target) || typing(document.activeElement);
             if (!event.repeat) {
                 heldKey = null;

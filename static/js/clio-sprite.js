@@ -10,8 +10,9 @@
 // first cell without JavaScript. This script only moves the atlas from frame to frame. With prefers-reduced-motion it
 // never runs a timer: it shows the animation's last frame, or the first one of a loop. Clicking replays the animation,
 // except on the owl (data-clio-owl), which static/js/clio-owl.js drives; other scripts can call
-// element.clioSprite.play("ciclo2") or .show("espaldas") and listen for "clio-sprite:end". Loaded twice on a page
-// (the layout's and a page's own), each sprite is still set up once.
+// element.clioSprite.play("ciclo2") or .show("espaldas"), read the sheet's .animations and .frames (to tell a name the
+// sheet doesn't have yet) and listen for "clio-sprite:ready", once the sheet is in, and "clio-sprite:end". Loaded twice
+// on a page (the layout's and a page's own), each sprite is still set up once.
 (function () {
     "use strict";
 
@@ -107,8 +108,15 @@
             play(current);
         });
 
-        button.clioSprite = {play: play, show: show, stop: stop};
+        button.clioSprite = {
+            play: play,
+            show: show,
+            stop: stop,
+            animations: Object.freeze(Object.assign({}, sheet.animations)),
+            frames: Object.freeze(Object.assign({}, sheet.frames)),
+        };
         play(button.dataset.animation || DEFAULT_ANIMATION);
+        button.dispatchEvent(new CustomEvent("clio-sprite:ready"));
     }
 
     function start() {

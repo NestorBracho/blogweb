@@ -1633,6 +1633,14 @@ msgstr ""
 msgid "Privacy"
 msgstr "Privacidad"
 
+#: templates/lib/_clio.html:52
+msgid "Send Clio to sleep"
+msgstr "Mandar a Clio a dormir"
+
+#: templates/lib/_clio.html:53
+msgid "Until you close this tab"
+msgstr "Hasta que cierres la pestaña"
+
 #: templates/lib/_clio.html:51
 msgid "Close Clio"
 msgstr "Cerrar Clio"

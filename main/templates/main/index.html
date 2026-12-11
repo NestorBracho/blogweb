@@ -3,6 +3,8 @@
 
 {% comment %}
     The home: docs/home-redesign.md (section 4) and docs/design/home.html. Header and footer come from site.html.
+    data-clio-stop marks the sections Clio's owl sits beside on the rail, and each row of case cards
+    (docs/design/clio-owl-experience.md §4.2).
 {% endcomment %}
 
 {% block content %}
@@ -10,7 +12,7 @@
 {% url 'main:cv' as cv_url %}
 
 {# 2. Hero #}
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero" aria-labelledby="hero-title" data-clio-stop>
     <div class="container hero__inner">
         <div class="hero__main">
             <p class="hero__kicker">Nestor Bracho · {{ owner.role }}</p>
@@ -37,7 +39,7 @@
 </section>
 
 {# 3. Clients, in text: no logos #}
-<section class="clients" aria-label="{% translate 'Clients' %}">
+<section class="clients" data-clio-stop aria-label="{% translate 'Clients' %}">
     <div class="container clients__inner">
         <p class="clients__intro">{% translate 'I have worked for' %}</p>
         <ul class="clients__list">
@@ -51,7 +53,7 @@
 </section>
 
 {# 4. Cases #}
-<section class="section" id="cases" aria-labelledby="cases-title">
+<section class="section" id="cases" aria-labelledby="cases-title" data-clio-stop=".case-card">
     <div class="container">
         <div class="section__head">
             <p class="section-label"><span class="section-label__mark" aria-hidden="true"></span>01 / {% translate 'Cases' %}</p>
@@ -66,7 +68,7 @@
 </section>
 
 {# 5. How I work #}
-<section class="section section--alt" id="how-i-work" aria-labelledby="how-i-work-title">
+<section class="section section--alt" id="how-i-work" aria-labelledby="how-i-work-title" data-clio-stop>
     <div class="container">
         <div class="section__head section__head--narrow">
             <p class="section-label"><span class="section-label__mark" aria-hidden="true"></span>02 / {% translate 'How I work' %}</p>
@@ -104,7 +106,7 @@
 </section>
 
 {# 6. What I offer #}
-<section class="section" id="services" aria-labelledby="services-title">
+<section class="section" id="services" aria-labelledby="services-title" data-clio-stop>
     <div class="container">
         <div class="section__head">
             <p class="section-label"><span class="section-label__mark" aria-hidden="true"></span>03 / {% translate 'What I offer' %}</p>
@@ -128,11 +130,11 @@
 </section>
 
 {# 7. Contact: the form lives on its own page #}
-{% include 'main/_lib/_contact_cta.html' with hero_has_main_cta=True %}
+{% include 'main/_lib/_contact_cta.html' with hero_has_main_cta=True clio_stop=True %}
 
 {# 8. From the blog: only while its latest post is less than a year old, so a quiet blog doesn't date the home #}
 {% if latest_posts and latest_posts.0.published_at >= blog_shown_since %}
-<section class="section blog-teaser" id="blog" aria-labelledby="blog-title">
+<section class="section blog-teaser" id="blog" aria-labelledby="blog-title" data-clio-stop>
     <div class="container">
         <div class="blog-teaser__head">
             <h2 class="blog-teaser__title" id="blog-title">{% translate 'From the blog' %}</h2>

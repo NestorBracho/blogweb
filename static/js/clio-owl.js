@@ -1483,8 +1483,10 @@
         // margin allows; where it is narrow, up to 320 px over the page where the rule lets it. On a fixed perch, above
         // her. Never on a phone.
         function placeByHer(element) {
-            const box = owl.getBoundingClientRect();
-            const feet = box.top + (FEET + 1) * scale();
+            // Where she sits, not where she is drawn: just back from a duck she is still sliding in from off the
+            // view, and her drawn box would say there is no room
+            const seat = coordinates({perch: owl.dataset.perch, y: railY()});
+            const feet = seat.y + (FEET + 1) * scale();
             const rail = layout.mode === "rail";
             const margin = (contentLeft() || 0) - 2 * EDGE;
             const widths = rail && margin >= BALLOON_COMFORT ? [Math.min(margin, BALLOON_MAX)] : [BALLOON_MAX];
@@ -1493,16 +1495,16 @@
             }
             const panelBox = clio.panelRect();
             element.style.position = "fixed";
-            element.style.left = box.left + "px";
+            element.style.left = seat.x + "px";
             element.style.top = "0px";
             for (const width of widths) {
                 element.style.maxWidth = width + "px";
                 const height = element.offsetHeight;
-                const right = box.left + element.offsetWidth;
-                const above = box.top - BALLOON_GAP - height;
+                const right = seat.x + element.offsetWidth;
+                const above = seat.y - BALLOON_GAP - height;
                 const tops = rail ? [above, feet + BALLOON_GAP] : [above];
                 for (const top of tops) {
-                    const rect = {left: box.left, top: top, right: right, bottom: top + height};
+                    const rect = {left: seat.x, top: top, right: right, bottom: top + height};
                     if (inViewport(rect) && isFree(rect, [panelBox])) {
                         element.style.top = top + "px";
                         return true;

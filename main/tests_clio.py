@@ -3376,30 +3376,18 @@ class ClioMemoryTests(ClioBrowserTestCase):
         expect(self.said()).to_have_text('Visit 3.')
         self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
 
-    def test_zz_temporary_ci_diagnosis_loop(self):  # TEMPORARY: CI diagnosis for the welcome race
-        results = []
-        for attempt in range(12):
-            self.returning_with_no_room()
-            self.page.clock.run_for(5000)
-            before = self.page.evaluate(
-                "(() => { const owl = document.querySelector('[data-clio-owl]'); const r = owl.getBoundingClientRect();"
-                "return [owl.hasAttribute('data-ducked'), owl.dataset.perch, Math.round(r.left), Math.round(r.top),"
-                'getComputedStyle(owl).transform]; })()'
-            )
-            self.page.evaluate(
-                "window.__rects = []; const owl = document.querySelector('[data-clio-owl]');"
-                'const original = owl.getBoundingClientRect.bind(owl);'
-                'owl.getBoundingClientRect = () => { const r = original(); '
-                'window.__rects.push([Math.round(r.left), Math.round(r.top), owl.hasAttribute("data-ducked"),'
-                'getComputedStyle(owl).transform]); return r; };'
-            )
-            self.free_the_page_and_stop_scrolling()
-            self.page.wait_for_timeout(1500)
-            shown = self.said().count()
-            rects = self.page.evaluate('window.__rects')
-            results.append((attempt, 'ok' if shown else 'FAIL', before, rects[:6]))
-        for result in results:
-            print('DEBUG loop', result)
+    def test_the_welcome_is_placed_where_she_sits_while_she_still_slides_back_from_a_duck(self):
+        self.returning_with_no_room()
+        # Fully out of the view, then a slow way back, so the welcome comes while she is still off the left edge
+        self.page.add_style_tag(content='[data-clio-owl] { transition: none !important; }')
+        self.page.clock.run_for(5000)
+        self.assertLess(self.page.evaluate("document.querySelector('[data-clio-owl]').getBoundingClientRect().left"), 0)
+        self.page.add_style_tag(content='[data-clio-owl] { transition: transform 60s linear !important; }')
+        self.free_the_page_and_stop_scrolling()
+
+        expect(self.said()).to_have_text('Visit 3.')
+        balloon = self.page.locator('.clio-balloon').bounding_box()
+        self.assertEqual(round(balloon['x']), 16)
 
     def test_with_no_room_for_twenty_seconds_the_welcome_is_dropped_and_not_counted(self):
         self.returning_with_no_room()

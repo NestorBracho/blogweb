@@ -1617,6 +1617,10 @@ msgstr "Recuérdame en este navegador"
 msgid "No, thanks"
 msgstr "No, gracias"
 
+#: templates/lib/_clio.html:30
+msgid "Done: this browser will remember you. The ⋯ menu undoes it."
+msgstr "Hecho: este navegador te recordará. El menú ⋯ lo deshace."
+
 #: templates/lib/_clio.html:46
 msgid ""
 "Keeps only the conversation id, a visit counter and the date of your last "

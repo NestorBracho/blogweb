@@ -262,14 +262,21 @@
 .clio__message--clio,
 .clio__message--line,
 .clio__message--notice,
+.clio__message--memory,
 .clio__message--error,
 .clio__message--thinking {
     align-self: flex-start;
 }
 
 .clio__message--notice,
+.clio__message--memory,
 .clio__message--thinking {
     color: var(--clio-muted);
+}
+
+/* What clicking Clio's offer did: a short note, quieter than her answers */
+.clio__message--memory {
+    font-size: 13px;
 }
 
 .clio__message--thinking {
@@ -340,12 +347,25 @@
     border-style: solid;
 }
 
-/* Clio's offer to remember the visitor, under her answer: a button like the suggestions, and a small × to say no */
+/* Clio's offer to remember the visitor, under her answer: her line from the server, then a button like the
+   suggestions and a small × to say no. Inside the log, so it never covers the page */
 .clio__offer {
+    display: block;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--clio-line);
+}
+
+.clio__offer-line {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.clio__offer-buttons {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    margin-top: 8px;
 }
 
 .clio__offer button {

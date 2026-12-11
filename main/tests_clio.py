@@ -1722,27 +1722,6 @@ class ClioTheOwlTests(ClioBrowserTestCase):
         self.assertEqual(self.page.locator('[data-clio-owl]').count(), 0)
 
 
-# TEMPORARY: CI diagnosis for 16.8
-DEBUG_OWL = """() => {
-    const owl = document.querySelector('[data-clio-owl]');
-    const r = owl.getBoundingClientRect();
-    const under = (x, y) => document.elementsFromPoint(x, y)
-        .filter(e => !e.closest('[data-clio], [data-clio-owl], [data-clio-owl-tooltip]'))
-        .slice(0, 2).map(e => e.tagName + '.' + e.className + '#' + e.id).join(' > ');
-    return {
-        perch: owl.dataset.perch, mode: owl.dataset.mode, scale: owl.dataset.scale, anim: owl.dataset.animation,
-        ducked: owl.hasAttribute('data-ducked'), hidden: owl.hidden, y: owl.style.getPropertyValue('--owl-y'),
-        rect: [r.left, r.top, r.width, r.height], transform: getComputedStyle(owl).transform,
-        vw: document.documentElement.clientWidth, vh: innerHeight, scrollY: scrollY,
-        balloons: document.querySelectorAll('.clio-balloon').length, spoke: sessionStorage.getItem('clio-spoke'),
-        shown: sessionStorage.getItem('clio-balloons'), visit: sessionStorage.getItem('clio-visit'),
-        memory: localStorage.getItem('clio-memory'), now: new Date().toISOString(),
-        underOwl: under(r.left + 20, r.top + 20), aboveOwl: under(r.left + 20, r.top - 30),
-        belowOwl: under(r.left + 20, r.bottom + 20), cover: !!document.getElementById('cover'),
-    };
-}"""
-
-
 def overlap(a, b):
     """Whether two Playwright boxes intersect."""
     return (
@@ -3392,18 +3371,9 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.returning_with_no_room()
 
         self.page.clock.run_for(5000)
-        logs = []
-        self.page.on('console', lambda message: logs.append(message.text))
-        self.page.on('pageerror', lambda error: logs.append(f'pageerror {error}'))
-        before = self.page.evaluate(DEBUG_OWL)
         self.free_the_page_and_stop_scrolling()
-        try:
-            expect(self.said()).to_have_text('Visit 3.')
-        except AssertionError:  # TEMPORARY: CI diagnosis for 16.8
-            print('DEBUG before', before)
-            print('DEBUG after', self.page.evaluate(DEBUG_OWL))
-            print('DEBUG logs', logs)
-            raise
+
+        expect(self.said()).to_have_text('Visit 3.')
         self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
 
     def test_with_no_room_for_twenty_seconds_the_welcome_is_dropped_and_not_counted(self):

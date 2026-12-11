@@ -31,7 +31,9 @@
 // opens in any way. A tooltip (§7.4), after 400 ms of hover or at once on keyboard focus, says "ask Clio / press /".
 // On the first page of a returning visit (§9.1), 1.5 s after she lands, she shows Clio's welcome in a balloon by her
 // (clio.welcome) and plays "tu-ficha" while it is up; with no free place for it she waits for a scroll stop with one,
-// for 20 s at most. Nothing of hers covers a clickable element or text being read (§6, the collision rule).
+// for 20 s at most. The collision rule (§6: nothing of hers covers a clickable element or text being read) is checked
+// when the label, the tooltip and the welcome are placed, not while the page scrolls under them; the owl herself on
+// the fixed and phone perches is not tested until story 16.6's ducking.
 //
 // With prefers-reduced-motion, read at each move, she never flies: she disappears and appears at the new place. A
 // click never moves the focus, except one that opens the chat.
@@ -50,7 +52,6 @@
         tiltMs: 10000,
         lookMs: 3000,
         whisperMs: 6000,
-        welcomeMs: 8000,
         welcomeDelayMs: 1500,
         welcomeTriesMs: 20000,
         tooltipDelayMs: 400,
@@ -277,6 +278,10 @@
         function moveTo(place, landed, options) {
             const settings = options || {};
             if (at(place) && !settings.flight) {
+                // Already there, but an instant move still leaves her still, as one to a new place would
+                if (settings.instant) {
+                    owl.classList.add("clio-owl--still");
+                }
                 if (landed) {
                     landed();
                 }
@@ -509,6 +514,10 @@
             interacted();
             hideTooltip();
             welcomeWaiting = false;
+            // Each opening starts her at the panel's left corner, unless cycle 5 took her off it
+            if (!offPanel) {
+                corner = "left";
+            }
             if (!gone) {
                 resettle(false);
             }
@@ -528,15 +537,18 @@
                 return;
             }
             if (panelOpen()) {
-                const before = panel.dataset.place;
+                // The panel may move, and even in the same place its top may change with the header's: she follows
                 placePanel();
-                if (panel.dataset.place !== before) {
-                    moveTo(target());
-                }
+                moveTo(target());
             }
             updateLabel();
             if (welcomeWaiting) {
-                tryWelcome();
+                // Past its 20 s it is dropped, and does not count as the visit's message
+                if (Date.now() < welcomeDeadline) {
+                    tryWelcome();
+                } else {
+                    welcomeWaiting = false;
+                }
             }
         }
         if ("onscrollend" in window) {

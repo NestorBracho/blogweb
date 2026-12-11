@@ -1,7 +1,8 @@
 # Clio's owl: the experience
 
 Status: reviewed by Nestor, 11 Dec 2026 (his answers are the decisions of section 14) · story 16.4 (FR84) · built
-by story 16.5 for sections 4 (without following sections), 6 to 10 (without sleep), 12 and 13
+by story 16.5 for section 4 (without following the page's sections on scroll, story 16.6), sections 6 to 10
+(without sleep), 12 and 13
 
 This document specifies how the owl behaves before any of it is built. Stories 16.5 (the owl and the chat are one
 character), 16.6 (the owl reacts to the visitor) and 16.8 (one earned intervention per visit) build from it; where
@@ -622,6 +623,7 @@ As built in 16.5, where this document left a choice:
   on every page.
 - `data-main-cta`: the home's hero "Let's work together"; elsewhere the contact section's "Write to me" (a case, the
   cases, a service, how I work); the CV's "Download PDF"; the contact form's "Send Now"; the blog list's newsletter
-  "Join Now"; the error pages' "Back to homepage". Posts and about have none.
+  "Join Now"; the error pages' "Back to homepage". Posts and about have none. "Join Now" only exists with the
+  newsletter on, and "Download PDF" only with a PDF for that language: without them, those pages have none.
 - On a phone or a page without the owl, a pending welcome is not a balloon: on the next opening of the chat the
   returning-visitor turn carries it, or, after an expired record, `memory-expired` is a line of Clio's in the log.

@@ -3,8 +3,9 @@
     The chat widget for Clio, the AI assistant at CLIO_URL (config/settings.py), on both layouts. There is no launcher:
     the owl (templates/lib/_clio_owl.html) is the way in, and on the error pages, which have no owl, their "Ask Clio"
     button (templates/lib/_error_buttons.html); the / key opens it anywhere. static/js/clio.js sends the questions
-    straight to Clio's API, which keeps the conversation; without JavaScript nothing of it shows. The texts the script writes come from the data-text-* attributes, so they are
-    translated here like the rest, and so are the suggested questions, which change with the section of the site.
+    straight to Clio's API, which keeps the conversation; without JavaScript nothing of it shows. The texts the script
+    writes come from the data-text-* attributes, so they are translated here like the rest, and so are the suggested
+    questions, which change with the section of the site.
     The phrases Clio says on the page itself come from her catalog (data-catalog-url), in the page's language.
     Styled by static/css/clio.css.
 {% endcomment %}

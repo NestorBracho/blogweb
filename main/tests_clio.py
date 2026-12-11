@@ -1917,14 +1917,109 @@ class ClioOneCharacterTests(ClioBrowserTestCase):
         self.page.mouse.move(700, 400)
         self.page.mouse.wheel(0, -2500)
 
-        expect(self.panel()).not_to_have_attribute('data-place', '1')
+        # The hero's left column rules out her side, top and bottom: the far side, at the bottom
+        expect(self.panel()).to_have_attribute('data-place', '3')
         self.assertEqual(self.page.evaluate('window.scrollY'), 0)
         panel = self.panel().bounding_box()
         self.assertFalse(overlap(panel, self.page.locator('[data-main-cta]').bounding_box()))
-        # She hops with it
+        self.assertEqual((panel['x'] + panel['width'], panel['y'] + panel['height']), (1425 - 16, self.HEIGHT - 16))
+        # She hops with it, and stays below the header and on the screen
         box = self.settled_box()
         self.assertAlmostEqual(box['x'], panel['x'] + 8, delta=1)
         self.assertAlmostEqual(box['y'], panel['y'] - 80, delta=1)
+        header = self.page.locator('.site-header').bounding_box()
+        self.assertGreaterEqual(box['y'], header['y'] + header['height'])
+        self.assertGreaterEqual(box['y'], 0)
+
+    def test_at_the_top_the_panel_leaves_room_for_her_under_the_header(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        # A main call to action low on her side: only the bottom of it is ruled out
+        self.page.evaluate(
+            """() => {
+                const cta = document.createElement('a');
+                cta.href = '#';
+                cta.setAttribute('data-main-cta', '');
+                cta.style.cssText = 'position: fixed; left: 100px; bottom: 20px; width: 200px; height: 40px;';
+                document.body.append(cta);
+            }"""
+        )
+
+        self.press_slash()
+
+        expect(self.panel()).to_have_attribute('data-place', '2')
+        panel = self.panel().bounding_box()
+        header = self.page.locator('.site-header').bounding_box()
+        header_bottom = header['y'] + header['height']
+        self.assertEqual(panel['x'], 16)
+        self.assertAlmostEqual(panel['y'], header_bottom + 12 + 80, delta=1)
+        self.assertFalse(overlap(panel, self.page.locator('[data-main-cta]').bounding_box()))
+        box = self.settled_box()
+        self.assertAlmostEqual(box['y'], panel['y'] - 80, delta=1)
+        self.assertGreaterEqual(box['y'], header_bottom)
+        self.assertGreaterEqual(box['y'], 0)
+
+    def test_without_scrollend_a_pause_in_the_scrolling_moves_the_panel(self):
+        self.page.add_init_script('delete Window.prototype.onscrollend; delete window.onscrollend;')
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.assertFalse(self.page.evaluate('"onscrollend" in window'))
+        self.page.evaluate('window.scrollTo(0, 2500)')
+        self.page.wait_for_timeout(100)
+        self.press_slash()
+        expect(self.panel()).to_have_attribute('data-place', '1')
+
+        self.page.mouse.move(700, 400)
+        self.page.mouse.wheel(0, -2500)
+
+        expect(self.panel()).not_to_have_attribute('data-place', '1')
+        self.assertFalse(overlap(self.panel().bounding_box(), self.page.locator('[data-main-cta]').bounding_box()))
+
+    def test_a_resize_to_another_scale_makes_room_for_her_again(self):
+        height = 600
+        self.at_width(1425, height)
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+        self.press_slash()
+        expect(self.owl()).to_have_attribute('data-scale', '2')
+        self.assertEqual(self.panel().bounding_box()['height'], min(600, height - 32 - 80))
+
+        self.at_width(1351, height)
+
+        expect(self.owl()).to_have_attribute('data-scale', '1')
+        expect(self.panel()).to_have_js_property('offsetHeight', min(600, height - 32 - 40))
+        panel = self.panel().bounding_box()
+        box = self.settled_box()
+        self.assertAlmostEqual(box['y'], panel['y'] - 40, delta=1)
+        self.assertFalse(overlap(panel, self.page.locator('[data-main-cta]').bounding_box()))
+
+    def test_on_a_touch_screen_she_takes_the_phone_perch(self):
+        self.new_page(viewport={'width': 1024, 'height': 768}, has_touch=True, is_mobile=True)
+        self.visit_and_wait(reverse_in('en', 'main:cases'))
+
+        expect(self.owl()).to_have_attribute('data-mode', 'phone')
+        expect(self.owl()).to_have_attribute('data-scale', '1')
+        box = self.owl().bounding_box()
+        self.assertEqual(box['x'], 8)
+
+    def test_where_every_place_covers_the_call_to_action_the_panel_takes_the_far_side_at_the_bottom(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        # A main call to action over the whole window: no place qualifies (§8)
+        self.page.evaluate(
+            """() => {
+                const cta = document.createElement('a');
+                cta.href = '#';
+                cta.setAttribute('data-main-cta', '');
+                cta.style.cssText = 'position: fixed; inset: 0;';
+                document.body.append(cta);
+            }"""
+        )
+
+        self.press_slash()
+
+        expect(self.panel()).to_have_attribute('data-place', '3')
+        panel = self.panel().bounding_box()
+        self.assertEqual((panel['x'] + panel['width'], panel['y'] + panel['height']), (1425 - 16, self.HEIGHT - 16))
 
     def test_the_error_pages_open_the_panel_on_the_far_side(self):
         self.at_width(1425)
@@ -1976,6 +2071,30 @@ class ClioOneCharacterTests(ClioBrowserTestCase):
         expect(field).to_have_value('/')
         # Opening with the keyboard sends nothing
         self.assertEqual(self.clio.requests, [])
+
+    def test_a_modal_dialog_keeps_the_keys(self):
+        self.at_width(1425)
+        self.visit_and_wait(reverse_in('en', 'main:about'))
+        show_dialog = """() => {
+            const dialog = document.createElement('dialog');
+            dialog.textContent = 'A dialog';
+            document.body.append(dialog);
+            dialog.showModal();
+        }"""
+        self.page.evaluate(show_dialog)
+
+        self.page.keyboard.press('/')
+
+        expect(self.panel()).to_be_hidden()
+
+        # With the chat open, Escape is the dialog's
+        self.page.evaluate('document.querySelector("dialog").remove()')
+        self.press_slash()
+        expect(self.panel()).to_be_visible()
+        self.page.evaluate(show_dialog)
+        self.page.keyboard.press('Escape')
+
+        expect(self.panel()).to_be_visible()
 
     def test_keyboard_only(self):
         """§13: Tab to the owl, Enter opens the panel, Escape closes it and gives her the focus, / opens the field."""
@@ -2451,6 +2570,98 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.page.wait_for_timeout(2000)
         expect(self.said()).to_have_count(0)
         self.assertIsNone(self.page.evaluate('clio.welcome(() => true)'))
+
+    def returning_with_no_room(self, cover='a', width=1425, height=900):
+        """A return (1425 px by default) with a link, or text, over the window: no room for the welcome (§6, §9.1)."""
+        self.context.close()
+        self.context = self.browser.new_context(
+            color_scheme='dark', timezone_id='UTC', viewport={'width': width, 'height': height}
+        )
+        self.context.clock.install(time=NOW)
+        self.context.add_init_script(
+            f"const tag = '{cover}';"
+            + """document.addEventListener('DOMContentLoaded', () => {
+                const cover = document.createElement(tag);
+                if (tag === 'a') {
+                    cover.href = '#';
+                } else {
+                    cover.textContent = 'Some words being read. '.repeat(2000);
+                }
+                cover.id = 'cover';
+                cover.style.cssText = 'position: fixed; inset: 0; z-index: 1; margin: 0; overflow: hidden;';
+                document.body.append(cover);
+            });"""
+        )
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(5000)
+        self.page.route(API_URL, self.clio.handle)
+        self.page.route(CATALOG_URL, self.clio.handle_catalog)
+        self.remembered(NOW - timedelta(days=2))
+        self.page.clock.run_for(2000)
+        expect(self.said()).to_have_count(0)
+
+    def free_the_page_and_stop_scrolling(self):
+        self.page.evaluate("document.getElementById('cover').remove(); window.dispatchEvent(new Event('scrollend'))")
+
+    def test_with_no_room_the_welcome_waits_for_a_scroll_stop_with_some(self):
+        self.returning_with_no_room()
+
+        self.page.clock.run_for(5000)
+        self.free_the_page_and_stop_scrolling()
+
+        expect(self.said()).to_have_text('Visit 3.')
+        self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
+
+    def test_with_no_room_for_twenty_seconds_the_welcome_is_dropped_and_not_counted(self):
+        self.returning_with_no_room()
+
+        self.page.clock.run_for(21000)
+        self.free_the_page_and_stop_scrolling()
+        self.page.clock.run_for(2000)
+
+        expect(self.said()).to_have_count(0)
+        self.assertIsNone(self.page.evaluate('sessionStorage.getItem("clio-spoke")'))
+
+    def test_text_being_read_under_her_also_makes_the_welcome_wait(self):
+        # Text only counts in the middle of the view (25 % to 75 % of its height): on the fixed perch of a window
+        # 500 px high, the welcome's one place, above her, reaches into it
+        self.returning_with_no_room(cover='p', width=1265, height=500)
+
+        self.page.clock.run_for(5000)
+        expect(self.said()).to_have_count(0)
+        # The page's own text under her goes too, so only the cover was in the way
+        self.page.evaluate("document.querySelector('main').style.visibility = 'hidden'")
+        self.free_the_page_and_stop_scrolling()
+
+        expect(self.said()).to_have_text('Visit 3.')
+
+    def test_a_welcome_never_shown_on_the_first_page_is_not_shown_on_the_next(self):
+        self.clio.reply(answer('Welcome back.'))
+        self.returning_with_no_room()
+
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate('clio.ready')
+        self.free_the_page_and_stop_scrolling()
+        self.page.clock.run_for(3000)
+
+        expect(self.page.locator('.clio-balloon')).to_have_count(0)
+        self.assertIsNone(self.page.evaluate('sessionStorage.getItem("clio-spoke")'))
+        # The conversation carries it instead
+        self.open_chat()
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[0]['trigger'], 'returning-visitor')
+
+    def test_an_owl_click_first_is_the_visits_message(self):
+        self.remembered(NOW - timedelta(days=2))
+
+        # Before the owl's 1.5 s
+        self.page.locator('[data-clio-owl]').click()
+
+        self.wait_for_answer()
+        self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
+        self.page.locator('[data-clio-close]').click()
+        self.page.wait_for_timeout(2000)
+        expect(self.said()).to_have_count(0)
 
     def test_on_a_phone_the_welcome_waits_for_the_chat(self):
         self.new_page(color_scheme='dark', timezone_id='UTC', viewport={'width': 375, 'height': 812})

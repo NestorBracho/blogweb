@@ -1013,7 +1013,8 @@
         function setOpen(open, focus) {
             closeMenu(false);
             const was = !panel.hidden;
-            if (open && !was && document.activeElement && !panel.contains(document.activeElement)) {
+            if (open && !was && document.activeElement && document.activeElement !== document.body
+                && !panel.contains(document.activeElement)) {
                 opener = document.activeElement;
             }
             panel.hidden = !open;
@@ -1037,9 +1038,11 @@
             if (open !== was) {
                 if (open) {
                     // The welcome never stays out once the chat is open: the conversation carries it or it goes
+                    // Without the catalog's line yet, the expired notice stays pending for the next opening
                     if (visit.welcome && !hasSpoken() && visit.welcome === EXPIRED_ID) {
-                        sayInLog(EXPIRED_ID);
-                        settleWelcome(true);
+                        if (sayInLog(EXPIRED_ID) !== null) {
+                            settleWelcome(true);
+                        }
                     } else if (visit.welcome) {
                         settleWelcome(false);
                     }
@@ -1173,10 +1176,12 @@
         }
 
         async function sendTurn(turn) {
-            // Any turn sent first uses up the returning-visitor hint: Clio adds it after the answer
+            // Any turn sent first uses up the returning-visitor hint: Clio adds it after the answer, so it is the
+            // visit's message and no welcome follows
             if (visit.hint) {
                 visit.hint = false;
                 saveVisit();
+                spoke(true);
             }
             thinking(true);
             announce("request");
@@ -1399,7 +1404,8 @@
         // The keyboard's way in: / or ? opens the chat and its field (a first interaction, like the owl's click, but
         // without her trigger); Escape outside the panel, with no balloon to close first, closes it
         document.addEventListener("keydown", function (event) {
-            if (event.defaultPrevented || event.isComposing) {
+            // A modal dialog has the keyboard: the chat stays as it is behind it
+            if (event.defaultPrevented || event.isComposing || document.querySelector("dialog:modal")) {
                 return;
             }
             if ((event.key === "/" || event.key === "?") && !event.ctrlKey && !event.altKey && !event.metaKey

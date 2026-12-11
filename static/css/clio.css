@@ -535,7 +535,7 @@
     --scale: 1;
     --owl-gap: 16px;
     --owl-flight: .6s;
-    /* Under the header; clio-owl.js measures it */
+    /* Under the header: only her starting place for perch "high", before clio-owl.js places her */
     --owl-high: 96px;
 
     position: fixed;

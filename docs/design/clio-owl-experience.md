@@ -631,6 +631,8 @@ Nestor answered the questions this section asked; his answers are decisions, and
    balloon's).
 6. **`> pregunta`** on Spanish pages.
 7. **No `z`** in `dormida-b`: the breath alone.
+8. **"Send Clio to sleep" lasts until the tab closes** (11 Dec 2026, for story 16.6): nothing wakes her in that tab,
+   no key and no element, and it is the switch that turns the `/` and `?` shortcuts off (WCAG 2.1.4, section 7.2).
 
 As built in 16.5, where this document left a choice:
 

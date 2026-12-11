@@ -72,8 +72,9 @@
 // "Send Clio to sleep" (§10.3, the chat's ⋯ menu, clio.js's clio:sleep): she plays "dormirse" where she is and is
 // hidden until the tab closes; clio.asleep() keeps her hidden on the next pages of the session.
 //
-// With prefers-reduced-motion, read at each move, she never flies: she disappears and appears at the new place. A
-// click never moves the focus, except one that opens the chat.
+// With prefers-reduced-motion, read at each move, she never flies: what answers the visitor (the chat opening and
+// closing, the cycles, the lantern) makes her disappear and appear at the new place, and on the rail she does not
+// follow the reading at all (above). A click never moves the focus, except one that opens the chat.
 //
 // When Clio takes the visitor to another page (the "clio:leaving" event of clio.js, FR74), she flies off with her
 // lantern ("vuelo-farol") to the perch "away", off the screen at the top right; on the next page, clio.arriving() tells
@@ -168,6 +169,7 @@
     const BALLOON_MIN = 96;
     const TOOLTIP_EDGE = 8;
     const CYCLES = 4;
+    const CYCLE_MS = 1600;
     const LABEL_KEY = "clio-asked";
 
     // The collision rule (§6): what she, her label, her tooltip and her balloons never cover
@@ -618,9 +620,10 @@
         }
 
         // A click during a flight lands her first, so what it plays isn't undone by the landing
+        // A flight cut short by a new move or a click: she is there at once, and the caller goes on from there
         function landNow() {
             if (pendingLanding) {
-                pendingLanding();
+                pendingLanding(true);
             }
         }
 
@@ -671,11 +674,13 @@
             hideTooltip();
             const instant = still() || Boolean(settings.instant);
             owl.classList.toggle("clio-owl--still", instant);
+            // From her place, not from where ducking slid her
             const from = owl.getBoundingClientRect();
+            const shift = ducked ? new DOMMatrixReadOnly(getComputedStyle(owl).transform) : new DOMMatrixReadOnly();
             const to = coordinates(place);
-            const ms = Math.round(Math.min(TIMINGS.flightMaxMs,
-                TIMINGS.flightBaseMs + TIMINGS.flightPerPxMs * Math.hypot(to.x - from.left, to.y - from.top)));
-            function land() {
+            const ms = Math.round(Math.min(TIMINGS.flightMaxMs, TIMINGS.flightBaseMs
+                + TIMINGS.flightPerPxMs * Math.hypot(to.x - (from.left - shift.e), to.y - (from.top - shift.f))));
+            function land(forced) {
                 clearFlight();
                 pendingLanding = null;
                 settle();
@@ -685,7 +690,9 @@
                 if (landed) {
                     landed();
                 }
-                afterLanding();
+                if (!forced) {
+                    afterLanding();
+                }
             }
             owl.style.setProperty("--owl-flight", ms + "ms");
             if (place.perch === "panel") {
@@ -764,7 +771,8 @@
                 return;
             }
             const y = railY();
-            if (isFree(boxAt(EDGE, y), [clio.panelRect()])) {
+            // Never while she has the focus, which must stay in view
+            if (document.activeElement === owl || isFree(boxAt(EDGE, y), [clio.panelRect()])) {
                 setDucked(false);
                 return;
             }
@@ -1121,7 +1129,8 @@
                 armIdle(left);
                 return;
             }
-            if (!active()) {
+            // In a hidden tab nobody sees her fall asleep: coming back decides (below)
+            if (!active() || document.visibilityState === "hidden") {
                 return;
             }
             if (!fallAsleep(true)) {
@@ -1177,6 +1186,7 @@
                 fallAsleep(false);
             }
             hiddenAt = null;
+            armIdle(0);
         });
 
         // §5.1, states 5 and 6: thinking while Clio is asked, writing while her answer lands
@@ -1250,7 +1260,8 @@
                 if (mayReact(ANSWERING)) {
                     const name = "ciclo" + cycle;
                     // She stays as the animation ends (turned around after cycle 4), unless the chat needs her
-                    setMood("cycle", animationMs(name), function () {
+                    // Before the sheet is in, its animation's length isn't known
+                    setMood("cycle", animationMs(name) || CYCLE_MS, function () {
                         if (thinking || writing) {
                             settle();
                         }
@@ -1310,11 +1321,8 @@
             moveTo(target());
         });
 
-        // §10.3: sent to sleep for the session. "dormirse" where she is, then hidden; nothing of hers is left.
-        document.addEventListener("clio:sleep", function () {
-            if (!active()) {
-                return;
-            }
+        // Asleep from now on, with nothing of hers left running or shown but herself
+        function quiet() {
             asleep = true;
             clearFlight();
             pendingLanding = null;
@@ -1333,6 +1341,14 @@
             if (label) {
                 label.hidden = true;
             }
+        }
+
+        // §10.3: sent to sleep for the session. "dormirse" where she is, then hidden; nothing of hers is left.
+        document.addEventListener("clio:sleep", function () {
+            if (!active()) {
+                return;
+            }
+            quiet();
             function hide() {
                 owl.hidden = true;
             }
@@ -1538,6 +1554,12 @@
 
         // Back to this page from the history's cache: she is at her place again, and her clicks start over
         window.addEventListener("pageshow", function (event) {
+            // Sent to sleep on another page of this tab meanwhile: she stays hidden here too
+            if (event.persisted && !asleep && clio.asleep()) {
+                quiet();
+                owl.hidden = true;
+                return;
+            }
             if (event.persisted && gone && !asleep) {
                 gone = false;
                 offPanel = false;

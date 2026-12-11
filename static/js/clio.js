@@ -1789,6 +1789,10 @@
         window.addEventListener("pageshow", function (event) {
             leaving = false;
             stopTab();
+            // Sent to sleep on another page of this tab meanwhile: the shortcuts are off here too
+            if (asleep()) {
+                quietShortcuts();
+            }
             // Back to this page from the history's cache, after Clio took the visitor away: the field works again
             if (event.persisted && departing) {
                 departing = false;

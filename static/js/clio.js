@@ -19,7 +19,9 @@
 //     clio.balloon("id", el, {place: fn, onClose: fn, opens: true}); // place(element) puts the balloon, its words
 //                                  // already in it, and returns false when there is no room (then it isn't shown,
 //                                  // said nor counted); onClose runs when it goes, whatever closes it; opens makes a
-//                                  // click on its words open the chat
+//                                  // click on its words open the chat (a function: run it instead)
+//     clio.balloon("id", el, {ms: 6000, line: true}); // it lasts ms instead of 8 s; line: one line in terminal
+//                                  // style, its words a button after a "> " prompt (the whisper)
 //     clio.closeBalloon();         // closes the balloon on screen, if any (the owl flying away from it)
 //     clio.open();                 // opens the chat as the visitor does (with the returning-visitor hint below), or,
 //                                  // open already, focuses its field
@@ -35,6 +37,8 @@
 //     clio.welcome(place, onClose); // the return welcome (below) in a balloon placed by place, as balloon() does:
 //                                  // its words; false when place found no room (it stays pending); null when there
 //                                  // is none to show on this page
+//     clio.whisper(place, onClose, ms); // the whisper (below) in a balloon placed by place, for ms: its words, or
+//                                  // null when it is not shown (no room, nothing to say, or not now)
 //     clio.firstVisit();           // false once "Remember me" counts more than one visit: the owl's "> ask" label
 //     clio.asleep();               // true once the visitor sent Clio to sleep in this tab (below): no owl
 //
@@ -91,7 +95,14 @@
 // chat carries it instead: the returning-visitor turn, or memory-expired as a line in the log (once the catalog is in,
 // if it is not yet). A panel left open in the tab opens with the page: on a new visit it carries the welcome too,
 // without taking the focus, once the catalog is in. Shown or carried, session storage marks it (clio-spoke), and it
-// never comes twice. The phrases are the catalog's: without them, no balloon. "New conversation" drops the id; an
+// never comes twice. The phrases are the catalog's: without them, no balloon.
+//
+// The whisper (FR91, §9.2) is the other way a visit's one unasked message can come: the owl asks for it once the
+// visitor read a case to its end (clio.whisper). One of the catalog's case-read-whisper-N lines, picked at random among
+// those in the page's language, in a one-line balloon for 6 s, never with the panel open, once anything unasked was
+// said in the visit (clio-spoke), or while Clio sleeps. Shown, it marks clio-spoke, and its id travels with the next
+// request like every phrase said; a click on its words opens the chat with the trigger turn case-read-whisper. It
+// needs both the lines and that trigger in the catalog (catalog v8): without them there is no whisper. "New conversation" drops the id; an
 // answer with forgotten: true turns memory off (FR83): the record goes, counter and date with it, and so does a
 // "declined". Without local or session storage, none of this, and the menu has no box: the chat works as it always did.
 //
@@ -136,6 +147,9 @@
     const SPOKE_KEY = "clio-spoke";
     // The visitor dismissed Clio's offer to remember them (×): session storage only, for the tab's life
     const DECLINED_KEY = "clio-memory-declined";
+    // The whisper's lines and the trigger turn a click on it sends (§9.2)
+    const WHISPER_LINE = /^case-read-whisper-\d+$/;
+    const WHISPER_TRIGGER = "case-read-whisper";
     // Sent to sleep (§10.3): no owl, no shortcuts and no balloons until the tab closes
     const ASLEEP_KEY = "clio-asleep";
     let asleepHere = false;
@@ -366,6 +380,7 @@
     let balloonTimer = null;
     let balloonFill = null;
     let balloonOnClose = null;
+    let balloonMs = BALLOON_MS;
 
     // The ids already shown in this visit, or null when session storage is refused: then no balloon at all, since
     // nothing could stop it from repeating
@@ -430,7 +445,7 @@
 
     function startBalloonTimer() {
         clearTimeout(balloonTimer);
-        balloonTimer = setTimeout(closeBalloon, BALLOON_MS);
+        balloonTimer = setTimeout(closeBalloon, balloonMs);
     }
 
     // The timer waits while the visitor reads with the pointer on it or works its button
@@ -501,10 +516,17 @@
         closeBalloon();
 
         const element = document.createElement("div");
-        element.className = "clio-balloon";
+        element.className = settings.line ? "clio-balloon clio-balloon--line" : "clio-balloon";
         element.setAttribute("role", "status");
-        const text = document.createElement("p");
+        // A line's words are a button, so the keyboard can open the chat with them too
+        const text = document.createElement(settings.line ? "button" : "p");
         text.className = "clio-balloon__text";
+        if (settings.line) {
+            text.type = "button";
+            if (root.dataset.textOpensChat) {
+                text.setAttribute("aria-description", root.dataset.textOpensChat);
+            }
+        }
         const close = document.createElement("button");
         close.type = "button";
         close.className = "clio-balloon__close";
@@ -544,11 +566,16 @@
             text.classList.add("clio-balloon__text--opens");
             text.addEventListener("click", function () {
                 closeBalloon();
-                open();
+                if (typeof settings.opens === "function") {
+                    settings.opens();
+                } else {
+                    open();
+                }
             });
         }
 
         balloonElement = element;
+        balloonMs = settings.ms > 0 ? settings.ms : BALLOON_MS;
         balloonAnchor = anchorElement;
         balloonOnClose = typeof settings.onClose === "function" ? settings.onClose : null;
         holdWhileUsed(element);
@@ -578,6 +605,7 @@
     let panelElement = null;
     let lineInLog = null;
     let showWelcome = null;
+    let showWhisper = null;
     let countsVisits = null;
 
     function panelRect() {
@@ -595,6 +623,10 @@
 
     function welcome(place, onClose) {
         return showWelcome ? showWelcome(place, onClose) : null;
+    }
+
+    function whisper(place, onClose, ms) {
+        return showWhisper ? showWhisper(place, onClose, ms) : null;
     }
 
     function firstVisit() {
@@ -630,6 +662,7 @@
         panelRect: panelRect,
         sayInLog: sayInLog,
         welcome: welcome,
+        whisper: whisper,
         firstVisit: firstVisit,
         asleep: asleep,
     });
@@ -953,6 +986,32 @@
                 return false;
             }
             settleWelcome(true);
+            return words;
+        }
+
+        // §9.2: the whisper, by the owl (clio.whisper): one of the catalog's lines, with the panel closed and nothing
+        // said unasked yet in the visit; shown, it is the visit's message. Its words open the chat with a trigger turn.
+        function whisperBalloon(place, onClose, ms) {
+            const lines = ids("").filter(function (id) {
+                return WHISPER_LINE.test(id);
+            });
+            if (!lines.length || phrase(WHISPER_TRIGGER) === null || !panel.hidden || hasSpoken() || asleep()) {
+                return null;
+            }
+            const id = lines[Math.floor(Math.random() * lines.length)];
+            // By the owl: a focus inside it goes back to her when it closes
+            const words = balloon(id, document.querySelector("[data-clio-owl]"), {
+                place: place,
+                onClose: onClose,
+                ms: ms,
+                line: true,
+                opens: function () {
+                    trigger(WHISPER_TRIGGER);
+                },
+            });
+            if (words !== null) {
+                spoke(true);
+            }
             return words;
         }
 
@@ -1507,6 +1566,7 @@
             return line;
         };
         showWelcome = welcomeBalloon;
+        showWhisper = whisperBalloon;
         countsVisits = visits;
 
         root.querySelector("[data-clio-close]").addEventListener("click", function () {

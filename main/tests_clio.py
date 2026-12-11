@@ -1722,6 +1722,69 @@ class ClioTheOwlTests(ClioBrowserTestCase):
         self.assertEqual(self.page.locator('[data-clio-owl]').count(), 0)
 
 
+# TEMPORARY: CI diagnosis for 16.8
+DEBUG_OWL = """() => {
+    const owl = document.querySelector('[data-clio-owl]');
+    const r = owl.getBoundingClientRect();
+    const under = (x, y) => document.elementsFromPoint(x, y)
+        .filter(e => !e.closest('[data-clio], [data-clio-owl], [data-clio-owl-tooltip]'))
+        .slice(0, 2).map(e => e.tagName + '.' + e.className + '#' + e.id).join(' > ');
+    return {
+        perch: owl.dataset.perch, mode: owl.dataset.mode, scale: owl.dataset.scale, anim: owl.dataset.animation,
+        ducked: owl.hasAttribute('data-ducked'), hidden: owl.hidden, y: owl.style.getPropertyValue('--owl-y'),
+        rect: [r.left, r.top, r.width, r.height], transform: getComputedStyle(owl).transform,
+        vw: document.documentElement.clientWidth, vh: innerHeight, scrollY: scrollY,
+        balloons: document.querySelectorAll('.clio-balloon').length, spoke: sessionStorage.getItem('clio-spoke'),
+        shown: sessionStorage.getItem('clio-balloons'), visit: sessionStorage.getItem('clio-visit'),
+        memory: localStorage.getItem('clio-memory'), now: new Date().toISOString(),
+        underOwl: under(r.left + 20, r.top + 20), aboveOwl: under(r.left + 20, r.top - 30),
+        belowOwl: under(r.left + 20, r.bottom + 20), cover: !!document.getElementById('cover'),
+    };
+}"""
+
+
+DEBUG_PLACE = """() => {
+    const clickable = 'a[href], button, input, select, textarea, summary, label, [role=button], [role=link], '
+        + '[role=tab], [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"]), '
+        + '[data-clio-avoid]';
+    const text = 'p, li, h1, h2, h3, h4, h5, h6, dt, dd, blockquote, pre, figcaption, td, th';
+    const owl = document.querySelector('[data-clio-owl]').getBoundingClientRect();
+    const container = document.querySelector('main .container') || document.querySelector('.container');
+    const left = container.getBoundingClientRect().left + parseFloat(getComputedStyle(container).paddingLeft);
+    const sizes = [];
+    const result = clio.welcome(element => {
+        for (const width of [320, left - 32]) {
+            element.style.position = 'fixed';
+            element.style.maxWidth = width + 'px';
+            sizes.push([width, element.offsetWidth, element.offsetHeight]);
+        }
+        return false;
+    });
+    const blocked = (box) => {
+        const hits = [];
+        for (let y = box.top + 4; y < box.bottom; y += 8) {
+            for (let x = box.left + 4; x < box.right; x += 8) {
+                const first = document.elementsFromPoint(x, y)
+                    .find(e => !e.closest('[data-clio], [data-clio-owl], [data-clio-owl-tooltip]'));
+                if (!first) continue;
+                const c = first.closest(clickable);
+                const t = y >= innerHeight * 0.25 && y <= innerHeight * 0.75 ? first.closest(text) : null;
+                if (c) hits.push('C:' + c.tagName + '.' + c.className);
+                else if (t) hits.push('T?' + t.tagName + '.' + t.className);
+            }
+        }
+        return [...new Set(hits)].slice(0, 6);
+    };
+    const feet = owl.top + 41 * 2;
+    const out = {result, sizes, contentLeft: left, owl: [owl.left, owl.top, owl.width, owl.height]};
+    for (const [w, ow, oh] of sizes) {
+        out['above' + w] = blocked({left: owl.left, top: owl.top - 8 - oh, right: owl.left + ow, bottom: owl.top - 8});
+        out['below' + w] = blocked({left: owl.left, top: feet + 8, right: owl.left + ow, bottom: feet + 8 + oh});
+    }
+    return out;
+}"""
+
+
 def overlap(a, b):
     """Whether two Playwright boxes intersect."""
     return (
@@ -3371,9 +3434,22 @@ class ClioMemoryTests(ClioBrowserTestCase):
         self.returning_with_no_room()
 
         self.page.clock.run_for(5000)
+        logs = []
+        self.page.on('console', lambda message: logs.append(message.text))
+        self.page.on('pageerror', lambda error: logs.append(f'pageerror {error}'))
+        before = self.page.evaluate(DEBUG_OWL)
         self.free_the_page_and_stop_scrolling()
-
-        expect(self.said()).to_have_text('Visit 3.')
+        try:
+            expect(self.said()).to_have_text('Visit 3.')
+        except AssertionError:  # TEMPORARY: CI diagnosis for 16.8
+            print('DEBUG before', before)
+            print('DEBUG after', self.page.evaluate(DEBUG_OWL))
+            print('DEBUG logs', logs)
+            print('DEBUG place', self.page.evaluate(DEBUG_PLACE))
+            self.page.evaluate("window.dispatchEvent(new Event('scrollend'))")
+            self.page.wait_for_timeout(1000)
+            print('DEBUG second stop', self.page.locator('.clio-balloon__text').count())
+            raise
         self.assertEqual(self.page.evaluate('sessionStorage.getItem("clio-spoke")'), '1')
 
     def test_with_no_room_for_twenty_seconds_the_welcome_is_dropped_and_not_counted(self):
@@ -4388,3 +4464,393 @@ class ClioNavigationTests(ClioBrowserTestCase):
         expect(self.owl()).to_have_attribute('data-perch', 'panel')
         expect(self.owl()).to_have_attribute('data-animation', 'posada')
         self.assertIsNone(self.stored_arriving())
+
+
+# Catalog v8's whisper (FR91): three lines and the trigger a click on one sends
+WHISPERS = {
+    'case-read-whisper-1': ('Lo leíste entero.', 'You read it to the end.'),
+    'case-read-whisper-2': ('Ese caso tiene más detrás.', 'There is more behind that case.'),
+    'case-read-whisper-3': ('Si te sirve, te cuento más.', 'If it helps, I can tell you more.'),
+}
+WHISPER_CATALOG = {
+    **CATALOG,
+    'version': 8,
+    'entries': CATALOG['entries']
+    + [
+        {'id': entry_id, 'kind': 'event', 'significant': True, 'label': entry_id, 'phrases': {'es': es, 'en': en}}
+        for entry_id, (es, en) in WHISPERS.items()
+    ]
+    + [
+        {
+            'id': 'case-read-whisper',
+            'kind': 'trigger',
+            'significant': False,
+            'label': 'The visitor clicked the line you whispered after they read a case to the end',
+            'phrases': {'es': 'Sigues el hilo.', 'en': 'You follow the thread.'},
+        }
+    ],
+}
+
+# When the whisper first showed and when each scroll stopped, in the page's ms
+RECORD_WHISPER = """() => {
+    window.whisperAt = null;
+    window.stoppedAt = [];
+    new MutationObserver(() => {
+        if (window.whisperAt === null && document.querySelector('.clio-balloon--line')) {
+            window.whisperAt = performance.now();
+        }
+    }).observe(document.body, {childList: true, subtree: true});
+    window.addEventListener('scrollend', () => window.stoppedAt.push(performance.now()));
+}"""
+
+
+class ClioWhisperTests(ClioBrowserTestCase):
+    """Story 16.8 (FR90, FR91): one earned intervention per visit, the whisper after a case read to the end.
+
+    docs/design/clio-owl-experience.md §9.2, with §10.1 to §10.3. The catalog is v8's unless a test says otherwise.
+    """
+
+    HEIGHT = 900
+
+    def setUp(self):
+        self.clio = FakeClio()
+        self.clio.catalog = (200, json.dumps(WHISPER_CATALOG))
+        self.new_page(color_scheme='dark', viewport={'width': 1425, 'height': self.HEIGHT})
+
+    def case(self, slug='this-site'):
+        return reverse_in('en', 'main:case-detail', slug=slug)
+
+    def owl(self):
+        return self.page.locator('[data-clio-owl]')
+
+    def whisper(self):
+        return self.page.locator('.clio-balloon--line')
+
+    def line(self):
+        return self.whisper().locator('.clio-balloon__text')
+
+    def spoke(self):
+        return self.page.evaluate('sessionStorage.getItem("clio-spoke")')
+
+    def visit_and_wait(self, path):
+        self.visit(path)
+        self.page.evaluate('clio.ready')
+        expect(self.owl()).to_be_visible()
+        self.page.evaluate(RECORD_WHISPER)
+
+    def scroll_to(self, locator, by_visitor=True):
+        """Brings the element's bottom to 30 % down the view, above the reading line (35 %): first with a turn of the
+        visitor's wheel, from the right margin where nothing is pointed at, unless by_visitor is false (the browser
+        restoring the page, a link to a fragment)."""
+        if by_visitor:
+            self.page.mouse.move(self.page.viewport_size['width'] - 15, self.HEIGHT / 2)
+            self.page.mouse.wheel(0, 120)
+            self.page.wait_for_timeout(300)
+        locator.evaluate(
+            '(element, height) => window.scrollTo('
+            '{top: scrollY + element.getBoundingClientRect().bottom - height * 0.3, behavior: "instant"})',
+            self.HEIGHT,
+        )
+
+    def read_to_the_end(self, by_visitor=True):
+        self.scroll_to(self.page.locator('.case-block').last, by_visitor)
+
+    def assert_no_whisper(self, wait=2500):
+        self.page.wait_for_timeout(wait)
+        expect(self.whisper()).to_have_count(0)
+
+    def whispered(self):
+        """Reads the case on this page to the end and waits for the whisper; returns its catalog id."""
+        self.read_to_the_end()
+        expect(self.whisper()).to_be_visible()
+        text = self.line().text_content()
+        return next(entry_id for entry_id, (_, en) in WHISPERS.items() if en == text)
+
+    def returning(self, visits, path):
+        """A new visit of a browser "Remember me" counted visits times: a new tab, the record already there."""
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate(
+            '([id, visits]) => localStorage.setItem("clio-memory", JSON.stringify('
+            '{conversationId: id, visits: visits, last: new Date(Date.now() - 2 * 864e5).toISOString()}))',
+            [CONVERSATION, visits],
+        )
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(5000)
+        self.page.route(API_URL, self.clio.handle)
+        self.page.route(CATALOG_URL, self.clio.handle_catalog)
+        self.visit_and_wait(path)
+
+    def test_a_case_read_to_the_end_gets_one_line_by_the_owl(self):
+        self.visit_and_wait(self.case())
+
+        entry_id = self.whispered()
+
+        # One of the catalog's lines, as a button after the prompt, in terminal style
+        self.assertIn(entry_id, WHISPERS)
+        whisper = self.whisper()
+        self.assertIn('Roboto Mono', whisper.evaluate('e => getComputedStyle(e).fontFamily'))
+        self.assertIn('>', self.line().evaluate('e => getComputedStyle(e, "::before").content'))
+        self.assertEqual(self.line().evaluate('e => e.tagName'), 'BUTTON')
+        expect(self.line()).to_have_attribute('aria-description', 'Opens the chat with Clio')
+        expect(whisper.get_by_role('button', name='Close')).to_be_visible()
+        self.assertEqual(whisper.evaluate('e => getComputedStyle(e).animationName'), 'clio-whisper-in')
+        # 1.2 s after the scroll stopped
+        delay = self.page.evaluate('whisperAt - stoppedAt.filter(at => at <= whisperAt).pop()')
+        self.assertGreaterEqual(delay, 1200)
+        self.assertLess(delay, 1600)
+        # In the margin by her, over nothing the visitor can click, while she looks toward the case
+        box = whisper.bounding_box()
+        self.assertAlmostEqual(box['x'], self.owl().bounding_box()['x'], delta=1)
+        for clickable in self.page.locator('a[href]:visible, main button:visible, header button:visible').all():
+            self.assertFalse(overlap(box, clickable.bounding_box()))
+        expect(self.owl()).to_have_attribute('data-animation', 'mira-derecha')
+        # The visit's one unasked message, from the moment it shows
+        self.assertEqual(self.spoke(), '1')
+
+    def test_on_the_home_a_case_cards_bottom_is_the_end_of_a_case(self):
+        self.visit_and_wait(reverse_in('en', 'main:index'))
+
+        self.scroll_to(self.page.locator('.case-card').first)
+
+        expect(self.whisper()).to_be_visible()
+        self.assertIn(self.line().text_content(), [en for _, en in WHISPERS.values()])
+
+    def test_before_the_end_of_the_case_nothing_shows(self):
+        self.visit_and_wait(self.case())
+
+        self.scroll_to(self.page.locator('.case-block').first)
+
+        self.assert_no_whisper()
+
+    def test_it_goes_after_six_seconds_and_she_rests(self):
+        self.page.clock.install()
+        self.visit_and_wait(self.case())
+        self.whispered()
+
+        self.page.clock.run_for(5000)
+        expect(self.whisper()).to_be_visible()
+        self.page.clock.run_for(1500)
+
+        expect(self.whisper()).to_have_count(0)
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        self.assertEqual(self.spoke(), '1')
+
+    def test_it_stays_while_hovered(self):
+        self.page.clock.install()
+        self.visit_and_wait(self.case())
+        self.whispered()
+
+        self.whisper().hover()
+        self.page.clock.run_for(10000)
+        expect(self.whisper()).to_be_visible()
+        self.page.mouse.move(1410, 450)
+        self.page.clock.run_for(6500)
+
+        expect(self.whisper()).to_have_count(0)
+
+    def test_it_goes_on_its_close_button(self):
+        self.visit_and_wait(self.case())
+        self.whispered()
+
+        self.whisper().get_by_role('button', name='Close').click()
+
+        expect(self.whisper()).to_have_count(0)
+        expect(self.owl()).to_have_attribute('data-animation', 'posada')
+        expect(self.page.locator('.clio__panel')).to_be_hidden()
+
+    def test_it_goes_on_escape_and_never_opens_the_chat(self):
+        self.visit_and_wait(self.case())
+        self.whispered()
+
+        self.page.keyboard.press('Escape')
+
+        expect(self.whisper()).to_have_count(0)
+        expect(self.page.locator('.clio__panel')).to_be_hidden()
+        self.assertEqual(self.clio.requests, [])
+
+    def test_from_the_keyboard_its_words_open_the_chat_and_escape_gives_the_focus_to_her(self):
+        self.clio.reply(answer('Glad you read it.'))
+        self.visit_and_wait(self.case())
+        self.whispered()
+
+        self.line().focus()
+        self.page.keyboard.press('Escape')
+        expect(self.whisper()).to_have_count(0)
+        expect(self.owl()).to_be_focused()
+
+        # The next visit's whisper (a new tab), opened with Enter
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(5000)
+        self.page.route(API_URL, self.clio.handle)
+        self.page.route(CATALOG_URL, self.clio.handle_catalog)
+        self.visit_and_wait(self.case())
+        self.whispered()
+        self.line().focus()
+        self.page.keyboard.press('Enter')
+
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[0]['trigger'], 'case-read-whisper')
+
+    def test_a_click_on_its_words_opens_the_chat_with_the_trigger_and_the_line(self):
+        self.clio.reply(answer('Glad you read it.'))
+        self.visit_and_wait(self.case())
+        entry_id = self.whispered()
+
+        self.line().click()
+
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        expect(self.whisper()).to_have_count(0)
+        self.wait_for_answer()
+        request = self.clio.requests[0]
+        self.assertEqual(request['trigger'], 'case-read-whisper')
+        self.assertNotIn('message', request)
+        # The line she whispered rides with it, as the owl's cycles do
+        self.assert_events(request['events'], [(entry_id, self.case())])
+        expect(self.page.locator('.clio__log')).to_contain_text('You follow the thread.')
+
+    def test_a_second_case_read_in_the_visit_gets_nothing(self):
+        self.visit_and_wait(self.case())
+        self.whispered()
+        self.whisper().get_by_role('button', name='Close').click()
+        following = self.page.locator('.next-case__link').get_attribute('href')
+
+        # The same case again, then the next one
+        self.page.evaluate('window.scrollTo({top: 0, behavior: "instant"})')
+        self.page.wait_for_timeout(400)
+        self.read_to_the_end()
+        self.assert_no_whisper()
+        self.visit_and_wait(following)
+        self.read_to_the_end()
+
+        self.assert_no_whisper()
+
+    def test_never_on_a_phone(self):
+        self.new_page(color_scheme='dark', viewport={'width': 375, 'height': 812})
+        self.HEIGHT = 812
+        self.visit_and_wait(self.case())
+        expect(self.owl()).to_have_attribute('data-mode', 'phone')
+
+        self.read_to_the_end()
+
+        self.assert_no_whisper()
+        self.assertIsNone(self.spoke())
+
+    def test_never_after_the_return_welcome(self):
+        self.returning(2, self.case())
+        expect(self.page.locator('.clio-balloon__text')).to_have_text('Visit 3.')
+        self.page.locator('.clio-balloon').get_by_role('button', name='Close').click()
+
+        self.read_to_the_end()
+
+        self.assert_no_whisper()
+
+    def test_never_after_the_welcome_the_chat_carried(self):
+        self.clio.reply(answer('Welcome back.'))
+        self.returning(2, self.case())
+        # Opened before the owl's 1.5 s: the conversation carries the welcome
+        self.open_chat()
+        self.wait_for_answer()
+        self.page.locator('[data-clio-close]').click()
+        expect(self.page.locator('.clio__panel')).to_be_hidden()
+
+        self.read_to_the_end()
+
+        self.assert_no_whisper()
+
+    def test_on_a_first_visit_not_before_the_visitor_scrolls(self):
+        self.visit_and_wait(self.case())
+
+        # The browser takes the page there (a restored scroll, a link to a fragment): not the visitor
+        self.read_to_the_end(by_visitor=False)
+        self.assert_no_whisper()
+        # Then the visitor's own scrolling
+        self.read_to_the_end()
+
+        expect(self.whisper()).to_be_visible()
+
+    def test_on_a_return_without_a_welcome_any_scroll_to_the_end_counts(self):
+        # The fourth visit has no welcome of its own (welcome-visit-N is for 2, 3, 5…)
+        self.returning(3, self.case())
+
+        self.read_to_the_end(by_visitor=False)
+
+        expect(self.whisper()).to_be_visible()
+
+    def test_never_while_she_sleeps(self):
+        self.visit_and_wait(self.case())
+        self.open_chat()
+        self.open_menu()
+        self.menu().get_by_role('button', name='Send Clio to sleep').click()
+        expect(self.owl()).to_be_hidden()
+
+        self.read_to_the_end()
+
+        self.assert_no_whisper()
+        self.assertIsNone(self.spoke())
+
+    def test_never_with_the_chat_open(self):
+        self.visit_and_wait(self.case())
+        self.open_chat()
+
+        self.read_to_the_end()
+
+        self.assert_no_whisper()
+        self.assertIsNone(self.spoke())
+
+    def test_with_no_room_it_is_not_shown_nor_counted(self):
+        # On the fixed perch of a window 500 px high the whisper's one place, above her, reaches into the middle of
+        # the view, where text being read is in the way (§6); a cover of text makes sure there is some
+        self.HEIGHT = 500
+        self.new_page(color_scheme='dark', viewport={'width': 1265, 'height': 500})
+        self.context.add_init_script(
+            """document.addEventListener('DOMContentLoaded', () => {
+                const cover = document.createElement('p');
+                cover.textContent = 'Some words being read. '.repeat(2000);
+                cover.id = 'cover';
+                cover.style.cssText = 'position: fixed; inset: 0; z-index: 1; margin: 0; overflow: hidden;';
+                document.body.append(cover);
+            });"""
+        )
+        self.visit_and_wait(self.case())
+        expect(self.owl()).to_have_attribute('data-mode', 'fixed')
+
+        self.read_to_the_end()
+        self.assert_no_whisper()
+        self.assertIsNone(self.spoke())
+
+        # Room again, at the next scroll stop at the end of the case: it was not spent
+        self.page.evaluate(
+            "document.getElementById('cover').remove(); document.querySelector('main').style.visibility = 'hidden';"
+            "window.dispatchEvent(new Event('scrollend'))"
+        )
+        expect(self.whisper()).to_be_visible()
+
+    def test_with_reduced_motion_it_just_appears(self):
+        self.new_page(color_scheme='dark', reduced_motion='reduce', viewport={'width': 1425, 'height': self.HEIGHT})
+        self.visit_and_wait(self.case())
+
+        self.whispered()
+
+        self.assertEqual(self.whisper().evaluate('e => getComputedStyle(e).animationName'), 'none')
+
+    def test_without_the_catalogs_whisper_nothing_shows(self):
+        # An older catalog (before v8): neither the lines nor the trigger
+        self.clio.catalog = (200, json.dumps(CATALOG))
+        self.visit_and_wait(self.case())
+
+        self.read_to_the_end()
+
+        self.assert_no_whisper()
+        self.assertIsNone(self.spoke())
+
+    def test_without_the_trigger_the_lines_alone_show_nothing(self):
+        # A click would send a trigger Clio refuses
+        catalog = json.loads(json.dumps(WHISPER_CATALOG))
+        catalog['entries'] = [entry for entry in catalog['entries'] if entry['id'] != 'case-read-whisper']
+        self.clio.catalog = (200, json.dumps(catalog))
+        self.visit_and_wait(self.case())
+
+        self.read_to_the_end()
+
+        self.assert_no_whisper()

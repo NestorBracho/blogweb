@@ -69,6 +69,16 @@
 // for 20 s at most. The collision rule (§6: nothing of hers covers a clickable element or text being read) is checked
 // when the label, the tooltip and the welcome are placed, and for her own box as above.
 //
+// The whisper (§9.2, FR90, FR91): once the visitor reached the end of a case, 1.2 s after that scroll stop, a line of
+// Clio's in a one-line balloon by her (clio.whisper), placed as the welcome is; she looks toward the case
+// ("mira-derecha") while it is up and rests when it goes, after 6 s (held while hovered or focused), on its ×, on
+// Escape, or with a flight. The end of a case: on a case page, the last case block's bottom above the reading line; on
+// a page of case cards (the home), a card's bottom inside the view and above the reading line. Only with the panel
+// closed, her awake, landed and in view, never on a phone, and on a first visit only once the visitor scrolled the page
+// themselves (a scroll after their wheel, touch, key or pointer on this page, not the browser restoring it). With no
+// room for it, it is not shown and the next scroll stop at the end of a case tries again. clio.js keeps it to one
+// unasked message per visit.
+//
 // "Send Clio to sleep" (§10.3, the chat's ⋯ menu, clio.js's clio:sleep): she plays "dormirse" where she is and is
 // hidden until the tab closes; clio.asleep() keeps her hidden on the next pages of the session.
 //
@@ -84,7 +94,7 @@
     "use strict";
 
     // §14.5: the owl's timings, in one place. The welcome's 8 s is BALLOON_MS in clio.js, every balloon's; the
-    // whisper's belongs to story 16.8, which reads it from here.
+    // whisper's 6 s goes from here to clio.whisper.
     const TIMINGS = Object.freeze({
         sleepMs: 60000,
         tiltMs: 10000,
@@ -93,6 +103,7 @@
         lookDelayMs: 150,
         lookBackMs: 300,
         whisperMs: 6000,
+        whisperDelayMs: 1200,
         welcomeDelayMs: 1500,
         welcomeTriesMs: 20000,
         tooltipDelayMs: 400,
@@ -385,6 +396,10 @@
         let railStop = null;
         // The state she shows, as data-animation names it
         let shown = owl.dataset.animation || "posada";
+        // §9.2: the whisper waiting for its 1.2 s, and whether the visitor scrolled this page themselves
+        let whisperTimer = null;
+        let visitorInput = false;
+        let visitorScrolled = false;
 
         function sprite() {
             return owl.clioSprite || null;
@@ -460,7 +475,7 @@
             if (thinking || writing) {
                 return TALKING;
             }
-            if (mood === "cycle" || mood === "welcome") {
+            if (mood === "cycle" || mood === "welcome" || mood === "whisper") {
                 return ANSWERING;
             }
             if (mood === "looking" || mood === "tilting") {
@@ -1302,6 +1317,7 @@
             interacted();
             hideTooltip();
             welcomeWaiting = false;
+            window.clearTimeout(whisperTimer);
             // In the conversation she doesn't sleep
             if (mood === "sleeping" || mood === "falling") {
                 wake();
@@ -1336,6 +1352,7 @@
                 window.clearTimeout(tiltWatch.timer);
             }
             welcomeWaiting = false;
+            window.clearTimeout(whisperTimer);
             clio.closeBalloon();
             hideTooltip();
             if (label) {
@@ -1390,6 +1407,7 @@
             checkDuck();
             watchTilt();
             updateLabel();
+            considerWhisper();
             if (welcomeWaiting && !pendingLanding) {
                 // Past its 20 s it is dropped, and does not count as the visit's message
                 if (Date.now() < welcomeDeadline) {
@@ -1410,6 +1428,11 @@
             watchTilt();
         }
         window.addEventListener("scroll", function () {
+            // Moving again: the whisper waits for the next stop
+            window.clearTimeout(whisperTimer);
+            if (visitorInput) {
+                visitorScrolled = true;
+            }
             const wait = TIMINGS.duckCheckMs - (Date.now() - lastCheck);
             if (wait <= 0) {
                 window.clearTimeout(checkTimer);
@@ -1456,9 +1479,10 @@
             }).observe(main);
         }
 
-        // §9.1: the return welcome, in the margin by her (above, else below), as wide as the margin allows; where it
-        // is narrow, up to 320 px over the page where the rule lets it. On a fixed perch, above her. Never on a phone.
-        function placeWelcome(element) {
+        // §9.1, §9.2: the return welcome and the whisper, in the margin by her (above, else below), as wide as the
+        // margin allows; where it is narrow, up to 320 px over the page where the rule lets it. On a fixed perch, above
+        // her. Never on a phone.
+        function placeByHer(element) {
             const box = owl.getBoundingClientRect();
             const feet = box.top + (FEET + 1) * scale();
             const rail = layout.mode === "rail";
@@ -1498,7 +1522,7 @@
                 welcomeWaiting = Date.now() < welcomeDeadline;
                 return;
             }
-            const shown = clio.welcome(placeWelcome, function () {
+            const shown = clio.welcome(placeByHer, function () {
                 if (mood === "welcome") {
                     mood = null;
                     settle();
@@ -1526,6 +1550,63 @@
             });
         }
 
+        // §9.2: the end of a case, as the page is now
+        function caseEnded() {
+            const line = readingLine();
+            const blocks = document.querySelectorAll(".case-block");
+            if (blocks.length) {
+                const last = blocks[blocks.length - 1].getBoundingClientRect();
+                return last.height > 0 && last.bottom <= line;
+            }
+            return Array.from(document.querySelectorAll(".case-card")).some(function (card) {
+                const rect = card.getBoundingClientRect();
+                return rect.height > 0 && rect.bottom >= 0 && rect.bottom <= line;
+            });
+        }
+
+        // Everything the whisper needs but clio.js's own checks (the catalog, the panel, the visit's one message). At
+        // the scroll stop she may be taking off for the section she reached (flying), since she lands well within the
+        // 1.2 s; then she must have landed.
+        function mayWhisper(flying) {
+            return active() && !owl.hidden && layout.mode !== "phone" && !ducked && (flying || !pendingLanding)
+                && !panelOpen()
+                && !thinking && !writing && (flying || mayReact(ANSWERING))
+                && !["sleeping", "falling", "waking", "cycle", "welcome", "whisper"].includes(mood)
+                && (visitorScrolled || !clio.firstVisit()) && caseEnded();
+        }
+
+        // At a scroll stop at the end of a case, 1.2 s later, if all still holds
+        function considerWhisper() {
+            window.clearTimeout(whisperTimer);
+            if (mayWhisper(true)) {
+                whisperTimer = window.setTimeout(whisperNow, TIMINGS.whisperDelayMs);
+            }
+        }
+
+        function whisperNow() {
+            if (!mayWhisper(false)) {
+                return;
+            }
+            const words = clio.whisper(placeByHer, function () {
+                if (mood === "whisper") {
+                    mood = null;
+                    settle();
+                }
+            }, TIMINGS.whisperMs);
+            if (typeof words === "string") {
+                // Toward the case, on her right
+                setMood("whisper", 0);
+                perform("mira-derecha");
+            }
+        }
+
+        // §9.2: whether a scroll is the visitor's own, not the browser restoring the page or following a link to it
+        ["wheel", "touchmove", "keydown", "pointerdown"].forEach(function (name) {
+            window.addEventListener(name, function () {
+                visitorInput = true;
+            }, {capture: true, passive: true});
+        });
+
         // Off to the next page with Clio
         document.addEventListener("clio:leaving", function () {
             if (owl.hidden || !active()) {
@@ -1533,6 +1614,7 @@
             }
             gone = true;
             welcomeWaiting = false;
+            window.clearTimeout(whisperTimer);
             clio.closeBalloon();
             hideTooltip();
             clearFlight();

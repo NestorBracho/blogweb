@@ -510,6 +510,38 @@
     cursor: pointer;
 }
 
+/*
+ * The whisper (docs/design/clio-owl-experience.md §9.2): one line in terminal style, the balloon's border and accent
+ * bar in Roboto Mono, a "> " prompt before its words, which are a button that opens the chat. It fades in, except with
+ * prefers-reduced-motion (below), where it just appears.
+ */
+.clio-balloon--line {
+    align-items: center;
+    font-family: var(--clio-mono);
+    font-size: 13px;
+    animation: clio-whisper-in 160ms ease-out;
+}
+
+.clio-balloon--line .clio-balloon__text {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    line-height: 1.4;
+}
+
+/* The prompt is decoration: nothing for a screen reader to say */
+.clio-balloon--line .clio-balloon__text::before {
+    content: "> " / "";
+    color: var(--clio-accent);
+}
+
+@keyframes clio-whisper-in {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .clio-balloon {
         animation: none;

@@ -2,7 +2,7 @@
 
 Status: reviewed by Nestor, 11 Dec 2026 (his answers are the decisions of section 14) · story 16.4 (FR84) · built
 by stories 16.5, 16.6 and 16.8: sections 4 to 8, 9, 10, 11.3 (with the stand-ins until the new sprites exist), 12
-and 13
+and 13; story 16.7 adds the contextual entries (section 15)
 
 This document specifies how the owl behaves before any of it is built. Stories 16.5 (the owl and the chat are one
 character), 16.6 (the owl reacts to the visitor) and 16.8 (one earned intervention per visit) build from it; where
@@ -33,6 +33,7 @@ Sources: `portfolio-assistant/docs/epics-clio-on-the-page.md` (16.4 to 16.8), `p
 12. [What the chat tells the owl](#12-what-the-chat-tells-the-owl)
 13. [How 16.5, 16.6 and 16.8 check it](#13-how-165-166-and-168-check-it)
 14. [Decisions (Nestor, 11 Dec 2026)](#14-decisions-nestor-11-dec-2026)
+15. [Contextual entries: asking about what is read (16.7)](#15-contextual-entries-asking-about-what-is-read-167)
 
 ## 1. Principles, as they apply to the owl
 
@@ -730,3 +731,41 @@ Follow-ups after review (the reviews of 16.6 and 16.8):
 - **A turn already on its way when she starts** (a restored panel's returning-visitor turn): `clio.busy()` tells the owl,
   and she starts in `pensar`.
 - **The rail's search** measures each text block's line boxes once for the whole search, not once per place tried.
+
+## 15. Contextual entries: asking about what is read (16.7)
+
+As built in story 16.7 (FR88, FR89): three ways into the chat that bring the reading with them. They are not a new
+launcher and say nothing unasked (FR90): each opens the chat as the panel always opens (`clio:open`, the owl hops on
+it), puts a suggested question in the field, selected, and sends nothing. They never fire the returning-visitor turn.
+
+| Entry | Where | What it carries | Suggested question |
+| --- | --- | --- | --- |
+| `> ask clio` (`> pregúntale a clio`) | Each case card (home, cases, a service), after its links | `section`: the case's title | "What was this case about, and how did he solve it?" |
+| `ask Clio` (`pregúntale a Clio`) | Under text selected inside one `[data-clio-reading]` region: each `.case-block` of a case, a post's summary and body | `fragment`: the selection; `section`: the nearest heading before it in the region (none before a post body's first heading) | "Can you explain this part?" |
+| `ask clio` (`pregúntale a clio`) | The bottom right of each code block of a post's body, in a strip kept under the code | `fragment`: the code; `section`: the nearest heading | "What does this code do?" |
+
+- **Pending context.** Shown above the field as one quiet line, `about: <title>` or `about: “<the quote's start>…”`
+  (`sobre:`), with a × ("Don't send this with the question"); the field is described by it. The next question, and
+  only a question, carries it; then it goes, unless the question got no answer (an error, a 429), when it waits again
+  for the next try. The suggested question never replaces what the visitor typed in the field. A trigger turn (the owl's first click, the whisper's) never carries it
+  and leaves it pending. The ×, "New conversation" and leaving the page drop it. Only the label stays, on the
+  visitor's own line in the log (with the chat in session storage; nothing in local storage).
+- **Caps** (clio.js, as Clio checks them): `section` one line, at most 120 characters, cut with `…` like `page_title`;
+  `fragment` at most 500 and, with the message, `page_title` and `section`, at most 1500 (`VISITOR_TEXT_MAX_CHARS`);
+  control and invisible characters dropped, U+2028, U+2029 and `\r\n` as `\n`, tabs as spaces. A 400 to a turn that carried them is
+  sent once more without them (what Clio said on the page rides with the retry); a second failure is the usual error.
+- **The selection button** shows only for a selection with words in it, wholly inside one region, touching no `nav`,
+  `footer`, form, field, Clio's chat or owl (her own buttons in the text do not count), 150 ms after the selection
+  settles; a selection ending at the next block's start (a triple-click) counts as ending after the words before it.
+  It goes in the DOM right after the selected block, and out of it when hidden, so Tab reaches it next; since a pointer's selection focuses the page's `main` (`tabindex -1`),
+  Tab from there goes to it too. It goes when the selection does (unless it has the focus), on `Escape` (its focus
+  going to `main`), and never
+  shows while Clio sleeps. The card and code buttons still open the chat while she sleeps, as the error pages' "Ask
+  Clio" does.
+- **Accessibility.** All three are `<button>`s with `aria-haspopup="dialog"` and `aria-controls="clio-panel"`, a
+  visible focus ring and terminal style (Roboto Mono, square corners, the accent). The card's is rendered hidden and
+  translated by its template, named "ask clio: <the case's title>"; the selection and code buttons are made by
+  `static/js/clio-ask.js` with the chat's translated words (`data-text-ask-*`). Without JavaScript or without
+  `CLIO_URL`, none shows.
+- **The owl.** The entries are clickable, so the collision rule keeps her off them; she looks toward the card's like
+  any button. Nothing else of 16.5, 16.6 and 16.8 changes.

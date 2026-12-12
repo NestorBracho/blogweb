@@ -1614,6 +1614,54 @@ msgstr "Nueva conversación"
 msgid "Opens the chat with Clio"
 msgstr "Abre el chat con Clio"
 
+#. Translators: before what a question to Clio is about, a case's title or a quote: "about: …".
+#: templates/lib/_clio.html:35
+msgctxt "what a question to Clio is about"
+msgid "about:"
+msgstr "sobre:"
+
+#: templates/lib/_clio.html:36
+msgid "What was this case about, and how did he solve it?"
+msgstr "¿De qué trata este caso y cómo lo resolvió?"
+
+#: templates/lib/_clio.html:37
+msgid "Can you explain this part?"
+msgstr "¿Me explicas esta parte?"
+
+#: templates/lib/_clio.html:38
+msgid "What does this code do?"
+msgstr "¿Qué hace este código?"
+
+#. Translators: the button by text the visitor selected, a terminal-style word or two.
+#: templates/lib/_clio.html:39
+msgctxt "the button by the selected text"
+msgid "ask Clio"
+msgstr "pregúntale a Clio"
+
+#: templates/lib/_clio.html:40
+msgid "Ask Clio about the selected text"
+msgstr "Pregúntale a Clio por el texto seleccionado"
+
+#. Translators: the button on a post's code block, lowercase like a terminal command.
+#: templates/lib/_clio.html:41
+msgctxt "the button on a code block"
+msgid "ask clio"
+msgstr "pregúntale a clio"
+
+#: templates/lib/_clio.html:42
+msgid "Ask Clio about this code"
+msgstr "Pregúntale a Clio por este código"
+
+#: templates/lib/_clio.html:112
+msgid "Don’t send this with the question"
+msgstr "No enviar esto con la pregunta"
+
+#. Translators: the button on a case card, after a ">" prompt, lowercase like a terminal command.
+#: main/templates/main/_lib/_case_card.html:24
+msgctxt "the button on a case card"
+msgid "ask clio"
+msgstr "pregúntale a clio"
+
 #: templates/lib/_clio.html:44
 msgid "Remember me in this browser"
 msgstr "Recuérdame en este navegador"

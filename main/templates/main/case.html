@@ -4,7 +4,8 @@
 {% comment %}
     A case's page (main/cases.py): docs/home-design.md, section 6, and docs/design/case-detail.html. The view lists
     the blocks the case has (main.views.case_blocks), numbered without gaps. data-clio-stop marks the owl's stops on
-    the rail (docs/design/clio-owl-experience.md §4.2).
+    the rail (docs/design/clio-owl-experience.md §4.2); data-clio-reading the blocks whose selected text can be asked
+    about (static/js/clio-ask.js, story 16.7).
 {% endcomment %}
 
 {% block content %}
@@ -48,7 +49,7 @@
                     <img src="{% static case.screenshot.path %}" alt="{{ case.screenshot.alt }}" loading="lazy" decoding="async">
                 </figure>
             {% else %}
-                <div class="case-block" data-clio-stop>
+                <div class="case-block" data-clio-stop data-clio-reading>
                     <h2 class="case-block__label"><span class="section-label__mark" aria-hidden="true"></span>{{ block.number }} / {{ block.label }}</h2>
                     {% if block.kind == 'solution' %}
                         <ol class="case-block__content case-solution">

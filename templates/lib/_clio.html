@@ -7,6 +7,9 @@
     writes come from the data-text-* attributes, so they are translated here like the rest, and so are the suggested
     questions, which change with the section of the site.
     The phrases Clio says on the page itself come from her catalog (data-catalog-url), in the page's language.
+    What the visitor is reading (story 16.7, static/js/clio-ask.js): the suggested questions and the buttons' words of
+    the entry points are data-text-ask-*, and the reading context waits above the field (data-clio-context) until the
+    next question carries it.
     Styled by static/css/clio.css.
 {% endcomment %}
 {% if clio_url %}
@@ -28,7 +31,15 @@
      data-text-opens-chat="{% translate 'Opens the chat with Clio' %}"
      data-text-remember="{% translate 'Remember me in this browser' %}"
      data-text-no-thanks="{% translate 'No, thanks' %}"
-     data-text-remembered="{% translate 'Done: this browser will remember you. The ⋯ menu undoes it.' %}">
+     data-text-remembered="{% translate 'Done: this browser will remember you. The ⋯ menu undoes it.' %}"
+     data-text-about="{% translate 'about:' context 'what a question to Clio is about' %}"
+     data-text-ask-case="{% translate 'What was this case about, and how did he solve it?' %}"
+     data-text-ask-selection="{% translate 'Can you explain this part?' %}"
+     data-text-ask-code="{% translate 'What does this code do?' %}"
+     data-text-ask-selection-button="{% translate 'ask Clio' context 'the button by the selected text' %}"
+     data-text-ask-selection-name="{% translate 'Ask Clio about the selected text' %}"
+     data-text-ask-code-button="{% translate 'ask clio' context 'the button on a code block' %}"
+     data-text-ask-code-name="{% translate 'Ask Clio about this code' %}">
 
     <section class="clio__panel" id="clio-panel" role="dialog" aria-labelledby="clio-title"
              aria-describedby="clio-disclosure" hidden>
@@ -94,6 +105,12 @@
         </div>
 
         <form class="clio__form" novalidate>
+            {# What the visitor is reading, until the next question carries it (clio.js); the × leaves it out #}
+            <div class="clio__context" id="clio-context" data-clio-context hidden>
+                <span class="clio__context-label" id="clio-context-label" data-clio-context-label></span>
+                <button type="button" class="clio__context-drop" data-clio-context-drop
+                        aria-label="{% translate 'Don’t send this with the question' %}">×</button>
+            </div>
             <label class="clio__label" for="clio-input">{% translate 'Your question' %}</label>
             <div class="clio__row">
                 <textarea class="clio__input" id="clio-input" name="message" rows="2" maxlength="1000" required

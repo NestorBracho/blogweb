@@ -1,7 +1,8 @@
 {% load i18n static %}
 {% comment %}
     A case's card on the home (main/cases.py, localized as `case`). Wide cards keep room for a screenshot only when
-    the case has one; without it the text takes the whole width. Each part shows only when the case has it.
+    the case has one; without it the text takes the whole width. Each part shows only when the case has it. "> ask
+    clio" opens Clio's chat about the case (static/js/clio-ask.js, story 16.7): hidden until the chat works.
 {% endcomment %}
 <article class="case-card{% if case.is_wide %} case-card--wide{% endif %}">
     {% if case.is_wide %}<div class="case-card__body">{% endif %}
@@ -18,6 +19,10 @@
             {% for link in case.links %}
                 <a class="text-link" href="{{ link.url }}" rel="noopener">{{ link.label }} <span class="arrow" aria-hidden="true">↗</span></a>
             {% endfor %}
+            {% if clio_url %}
+                <button type="button" class="clio-ask clio-ask--card" data-clio-ask-section="{{ case.title }}"
+                        aria-haspopup="dialog" aria-controls="clio-panel" hidden><span class="clio-ask__prompt" aria-hidden="true">&gt;</span> {% translate 'ask clio' context 'the button on a case card' %}<span class="screen-reader-text">: {{ case.title }}</span></button>
+            {% endif %}
         </div>
     {% if case.is_wide %}</div>{% endif %}
     {% if case.is_wide and case.screenshot %}

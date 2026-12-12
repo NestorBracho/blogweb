@@ -42,6 +42,21 @@
 //     clio.firstVisit();           // false once "Remember me" counts more than one visit: the owl's "> ask" label
 //     clio.asleep();               // true once the visitor sent Clio to sleep in this tab (below): no owl
 //     clio.busy();                 // true while a question or a trigger turn is on its way to Clio
+//     clio.askAbout({section, fragment, question}); // opens the chat about what the visitor is reading (below):
+//                                  // the question in the field, selected, never sent. True if the chat took it.
+//
+// What the visitor is reading (FR88, FR89, story 16.7): static/js/clio-ask.js's entry points (a case card's
+// "> ask clio", the selected text of a case or a post, a post's code block) call clio.askAbout. It opens the chat as
+// the panel always opens (clio:open; never the returning-visitor turn), puts a suggested question in the field (only
+// when it is empty or still holds the last suggestion: a draft stays) and keeps the reading context pending, shown
+// above the field ("about: …") with a × that drops it. The next question, and only a question, carries it as section
+// (one line, at most 120 characters, cut with "…" like page_title) and
+// fragment (at most 500, and with the message, page_title and section at most 1500, Clio's VISITOR_TEXT_MAX_CHARS),
+// without control or invisible characters, U+2028, U+2029 and \r\n as \n and tabs as spaces; then it goes, unless
+// the question got no answer (an error, a 429): then it waits again for the next try. A trigger turn never carries
+// it and leaves it pending. A 400 on a turn that carried it is sent once more without it. "New conversation", the ×
+// and leaving the page drop it too. Only its label stays, on the visitor's own line in the log (session storage with
+// the chat, never local storage).
 //
 // The panel and its turns are also events on document, for the owl (docs/design/clio-owl-experience.md §12):
 // clio:open and clio:close when the panel opens or closes, clio:request when a question or a trigger turn is sent,
@@ -176,6 +191,48 @@
     const MAX_TITLE = 120;
     // Control characters and invisible ones: zero width, text direction, BOM
     const INVISIBLE = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/;
+    const INVISIBLES = new RegExp(INVISIBLE.source, "g");
+    // The same, but a new line, which a fragment keeps
+    const INVISIBLES_BUT_NEWLINE = new RegExp(INVISIBLE.source.replace("\\u0000-\\u001f",
+        "\\u0000-\\u0009\\u000b-\\u001f"), "g");
+
+    // What the visitor is reading (story 16.7): Clio's caps, FRAGMENT_MAX_CHARS and VISITOR_TEXT_MAX_CHARS (the
+    // message, page_title, section and fragment together); the chip's quote is shorter
+    const MAX_FRAGMENT = 500;
+    const MAX_VISITOR_TEXT = 1500;
+    const MAX_QUOTE = 80;
+
+    // Characters as Clio counts them (code points, not UTF-16 units)
+    function charCount(words) {
+        return Array.from(words).length;
+    }
+
+    // At most max characters, cut with "\u2026" (never inside a character)
+    function cut(words, max) {
+        const chars = Array.from(words);
+        return chars.length <= max ? words : chars.slice(0, max - 1).join("").trimEnd() + "\u2026";
+    }
+
+    // A section: one line, without invisible characters, at most MAX_TITLE; null when nothing is left
+    function cleanSection(value) {
+        if (typeof value !== "string") {
+            return null;
+        }
+        const line = value.replace(/\s+/g, " ").replace(INVISIBLES, "").replace(/ {2,}/g, " ").trim();
+        return line ? cut(line, MAX_TITLE) : null;
+    }
+
+    // A fragment: U+2028, U+2029 and \r\n as \n, tabs as spaces, without control or invisible characters, at most
+    // MAX_FRAGMENT
+    function cleanFragment(value) {
+        if (typeof value !== "string") {
+            return null;
+        }
+        // Line and paragraph separators, which Clio refuses, are new lines
+        const words = value.replace(/[\u2028\u2029]/g, "\n").replace(/\r\n?/g, "\n").replace(/\t/g, " ")
+            .replace(INVISIBLES_BUT_NEWLINE, "").trim();
+        return words ? cut(words, MAX_FRAGMENT) : null;
+    }
 
     // The tab title (FR64, NFR24): its catalog ids, its longest title in characters, and when each step comes
     const TAB_PREFIX = "tab-";
@@ -622,6 +679,7 @@
     let showWhisper = null;
     let countsVisits = null;
     let busyNow = null;
+    let askAboutNow = null;
 
     function panelRect() {
         if (!panelElement || panelElement.hidden) {
@@ -651,6 +709,11 @@
     // Whether a question or a trigger turn is on its way to Clio now (a restored panel's may be, before the owl starts)
     function busy() {
         return busyNow ? busyNow() : false;
+    }
+
+    // Opens the chat about what the visitor is reading (story 16.7, see the top of this file)
+    function askAbout(about) {
+        return askAboutNow ? askAboutNow(about) : false;
     }
 
     // Set by start() from the chat's state: the page Clio was taking the visitor to when the last page left, if any
@@ -686,6 +749,7 @@
         firstVisit: firstVisit,
         asleep: asleep,
         busy: busy,
+        askAbout: askAbout,
     });
 
     // The catalog: {version, entries: [{id, phrases: {es, en}, …}]}. Anything unexpected leaves it empty or partial.
@@ -735,6 +799,8 @@
         const status = root.querySelector(".clio__status");
         const welcome = log.querySelector(".clio__message--welcome");
         const suggestions = log.querySelector(".clio__suggestions");
+        const contextBox = root.querySelector("[data-clio-context]");
+        const contextLabel = root.querySelector("[data-clio-context-label]");
         const text = root.dataset;
 
         let state = load();
@@ -1224,6 +1290,13 @@
                 element.append(link, ".");
             } else if (message.from === "user" || message.from === "stage" || message.from === "memory") {
                 element.textContent = message.text;
+                // What the question was about (story 16.7): only its label is kept
+                if (message.from === "user" && typeof message.about === "string" && message.about) {
+                    const about = document.createElement("span");
+                    about.className = "clio__about";
+                    about.textContent = message.about;
+                    element.prepend(about);
+                }
             } else {
                 // Clio's answers, and her lines from the catalog ("line": the owl's cycles, no question behind them)
                 appendInline(element, message.text);
@@ -1416,8 +1489,10 @@
             updateSend();
         }
 
-        // A turn is {message} (a question) or {trigger} (something the visitor did, such as poking the owl)
-        async function ask(turn) {
+        // A turn is {message} (a question) or {trigger} (something the visitor did, such as poking the owl). about is
+        // what the visitor is reading ({section, fragment}): only a question carries it. withContext in the result
+        // says whether this request did.
+        async function ask(turn, about) {
             const controller = new AbortController();
             const timeout = setTimeout(function () {
                 controller.abort();
@@ -1426,6 +1501,7 @@
                 page_language: text.language,
                 conversation_id: state.conversationId,
             }, pageContext());
+            const withContext = typeof turn.message === "string" && addContext(body, about);
             // Whether the visitor is remembered, said no, or neither; left out when the browser keeps nothing
             const memoryNow = memoryState();
             if (memoryNow) {
@@ -1444,8 +1520,9 @@
                     credentials: "omit",
                     signal: controller.signal,
                 });
-                // Any answer, even a refusal, ends them; only a request that never got one keeps them for the next
-                if (carried.length) {
+                // Any answer, even a refusal, ends them; only a request that never got one keeps them for the next,
+                // and so does a 400 to a context, which is sent again at once without it
+                if (carried.length && !(response.status === 400 && withContext)) {
                     state.events = state.events.filter(function (event) {
                         return !carried.includes(event);
                     });
@@ -1454,9 +1531,10 @@
                 const data = await response.json().catch(function () {
                     return null;
                 });
-                return {status: response.status, data: data, retryAfter: response.headers.get("Retry-After")};
+                return {status: response.status, data: data, retryAfter: response.headers.get("Retry-After"),
+                    withContext: withContext};
             } catch (error) {
-                return {status: 0, data: null, retryAfter: null};
+                return {status: 0, data: null, retryAfter: null, withContext: withContext};
             } finally {
                 clearTimeout(timeout);
             }
@@ -1480,8 +1558,11 @@
                 return;
             }
             input.value = "";
-            add({from: "user", text: question});
-            await sendTurn({message: question});
+            // The reading context goes with this question only
+            const about = context;
+            setContext(null);
+            add(about ? {from: "user", text: question, about: about.label} : {from: "user", text: question});
+            await sendTurn({message: question}, undefined, about);
         }
 
         // A trigger turn: it needs the page's path, and goes only when a question could. It focuses the field, unless
@@ -1500,8 +1581,9 @@
             return true;
         }
 
-        // The field has the focus after the answer, unless focus is false (a turn the visitor did not start here)
-        async function sendTurn(turn, focus) {
+        // The field has the focus after the answer, unless focus is false (a turn the visitor did not start here).
+        // about: what a question is about, if anything (story 16.7)
+        async function sendTurn(turn, focus, about) {
             // Any turn sent first uses up the returning-visitor hint: Clio adds it after the answer, so it is the
             // visit's message and no welcome follows
             if (visit.hint) {
@@ -1513,8 +1595,16 @@
             announce("request");
 
             const sentId = state.conversationId;
-            const reply = await ask(turn);
+            let reply = await ask(turn, about);
+            // Clio refused what the visitor was reading (a 400): the question once more, without it
+            if (reply.status === 400 && reply.withContext) {
+                reply = await ask(turn, null);
+            }
             thinking(false);
+            // Unanswered, the question's context waits again for the visitor's next try, unless a new one came
+            if (reply.status !== 200 && about && !context) {
+                setContext(about);
+            }
 
             const data = reply.data;
             // Always keep the id of the last answer: Clio opens a new conversation when it doesn't know the one sent
@@ -1625,6 +1715,84 @@
                 setOpen(true, false);
                 window.location.assign(target);
             }, still ? LEAVING_STILL_MS : LEAVING_MS);
+        }
+
+        // What the visitor is reading (story 16.7, see the top of this file): pending until the next question, the ×,
+        // "New conversation" or leaving the page; shown above the field, which it describes while it is there
+        let context = null;
+        // The last question askAbout suggested in the field
+        let suggested = null;
+
+        function setContext(next) {
+            context = next;
+            if (!contextBox || !contextLabel) {
+                return;
+            }
+            contextBox.hidden = !next;
+            contextLabel.textContent = next ? next.label : "";
+            if (next) {
+                input.setAttribute("aria-describedby", contextLabel.id);
+            } else {
+                input.removeAttribute("aria-describedby");
+            }
+        }
+
+        // "about: the case's title", or "about: “the start of the quote…”"
+        function contextLabelFor(section, fragment) {
+            const shown = fragment ? "“" + cut(fragment.replace(/\s+/g, " "), MAX_QUOTE) + "”" : section;
+            return (text.textAbout || "about:") + " " + shown;
+        }
+
+        // The request's section and fragment, within Clio's caps: the fragment gets what the message, the page's
+        // title and the section leave of VISITOR_TEXT_MAX_CHARS. True if any went in.
+        function addContext(body, about) {
+            if (!about) {
+                return false;
+            }
+            let used = charCount(body.message) + charCount(body.page_title || "");
+            let added = false;
+            if (about.section) {
+                body.section = about.section;
+                used += charCount(about.section);
+                added = true;
+            }
+            const room = Math.min(MAX_FRAGMENT, MAX_VISITOR_TEXT - used);
+            if (about.fragment && room > 1) {
+                body.fragment = cut(about.fragment, room);
+                added = true;
+            }
+            return added;
+        }
+
+        askAboutNow = function (about) {
+            if (departing || !about || typeof about !== "object" || !contextBox) {
+                return false;
+            }
+            const section = cleanSection(about.section);
+            const fragment = cleanFragment(about.fragment);
+            if (!section && !fragment) {
+                return false;
+            }
+            setContext({section: section, fragment: fragment, label: contextLabelFor(section, fragment)});
+            // The panel's own opening (clio:open), never the returning-visitor turn
+            setOpen(true, true);
+            const question = typeof about.question === "string" ? about.question.trim().slice(0, MAX_LENGTH) : "";
+            // Never over what the visitor typed: only an empty field, or one still holding the last suggestion
+            if (question && !input.disabled && (input.value.trim() === "" || input.value === suggested)) {
+                input.value = question;
+                suggested = question;
+                input.focus();
+                input.select();
+            }
+            return true;
+        };
+
+        const contextDrop = root.querySelector("[data-clio-context-drop]");
+        if (contextDrop) {
+            contextDrop.addEventListener("click", function () {
+                setContext(null);
+                input.focus();
+            });
         }
 
         openChat = openByVisitor;
@@ -1762,6 +1930,7 @@
             state.absence = null;
             save();
             forgetConversation();
+            setContext(null);
             render();
             input.focus();
         });
@@ -1920,6 +2089,8 @@
         });
         window.addEventListener("pagehide", function () {
             clearTimeout(leaveTimer);
+            // What the visitor was reading stays with the page they read it on
+            setContext(null);
             leaving = true;
             stopTab();
         });

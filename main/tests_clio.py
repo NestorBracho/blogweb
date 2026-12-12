@@ -5166,3 +5166,483 @@ class ClioWhisperTests(ClioBrowserTestCase):
         expect(self.page.locator('.clio-balloon')).to_have_count(0)
         self.page.evaluate("window.dispatchEvent(new Event('scrollend'))")
         expect(self.whisper()).to_be_visible()
+
+
+SELECT = """element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+}"""
+
+
+class ClioReadingContextTests(ClioBrowserTestCase):
+    """Story 16.7 (FR88, FR89): Clio knows what the visitor is reading.
+
+    A case card's "> ask clio", "ask Clio" by text selected in a case or a post, and "ask clio" on a post's code
+    blocks open the chat with a suggested question in the field and the reading context pending above it; the next
+    question carries it as section and fragment (static/js/clio-ask.js, clio.askAbout in static/js/clio.js).
+    """
+
+    def card_button(self):
+        return self.page.locator('.clio-ask--card').first
+
+    def selection_button(self):
+        return self.page.locator('.clio-ask--selection')
+
+    def chip(self):
+        return self.page.locator('[data-clio-context-label]')
+
+    def input(self):
+        return self.page.locator('.clio__input')
+
+    def visit_started(self, path):
+        self.visit(path)
+        expect(self.page.locator('[data-clio]')).to_have_attribute('data-started', '')
+        self.page.evaluate('clio.ready')
+
+    def select(self, locator):
+        locator.evaluate(SELECT)
+
+    def case(self, slug='this-site'):
+        return reverse_in('en', 'main:case-detail', slug=slug)
+
+    def post_with(self, body, slug='reading'):
+        post = create_post('Reading', body_en=body, slug=slug)
+        return reverse_in('en', 'blog:post-detail', slug=post.slug)
+
+    def send(self):
+        self.input().press('Enter')
+
+    def test_a_case_card_opens_the_chat_about_its_case(self):
+        self.visit_started(reverse_in('en', 'main:index'))
+        title = self.page.locator('.case-card__title').first.text_content()
+        expect(self.card_button()).to_be_visible()
+        expect(self.card_button()).to_have_accessible_name(re.compile(rf'^ask clio\s*:\s*{re.escape(title)}$'))
+        expect(self.card_button()).to_have_attribute('aria-haspopup', 'dialog')
+        expect(self.card_button()).to_have_attribute('aria-controls', 'clio-panel')
+
+        self.card_button().click()
+
+        # The panel opens with the suggested question in the field, selected, and the case above it; nothing is sent
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        expect(self.chip()).to_have_text(f'about: {title}')
+        expect(self.input()).to_be_focused()
+        question = 'What was this case about, and how did he solve it?'
+        expect(self.input()).to_have_value(question)
+        self.assertEqual(self.input().evaluate('e => [e.selectionStart, e.selectionEnd]'), [0, len(question)])
+        expect(self.input()).to_have_accessible_description(f'about: {title}')
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.clio.requests, [])
+
+        self.send()
+        self.wait_for_answer()
+
+        request = self.clio.requests[0]
+        self.assertEqual(request['message'], question)
+        self.assertEqual(request['section'], title)
+        self.assertNotIn('fragment', request)
+        # The context went with that question: gone from above the field, kept as a label on the visitor's line
+        expect(self.chip()).to_be_hidden()
+        expect(self.page.locator('.clio__message--user .clio__about')).to_have_text(f'about: {title}')
+        self.ask('And then?')
+        self.wait_for_answer(2)
+        self.assertNotIn('section', self.clio.requests[1])
+
+        # Its label stays with the conversation from page to page, the context does not
+        self.visit_started(reverse_in('en', 'main:cv'))
+        expect(self.page.locator('.clio__message--user .clio__about')).to_have_text(f'about: {title}')
+        expect(self.chip()).to_be_hidden()
+        self.assertNotIn(title, self.page.evaluate('JSON.stringify(localStorage)'))
+
+    def test_a_keyboard_user_tabs_to_a_cards_button_and_opens_the_chat(self):
+        self.visit_started(reverse_in('en', 'main:index'))
+        self.page.locator('.case-card .text-link').first.focus()
+
+        for _ in range(10):
+            self.page.keyboard.press('Tab')
+            if self.page.evaluate('document.activeElement.classList.contains("clio-ask--card")'):
+                break
+        expect(self.card_button()).to_be_focused()
+        outline = self.card_button().evaluate('e => getComputedStyle(e).outlineStyle')
+        self.assertEqual(outline, 'solid')
+        self.page.keyboard.press('Enter')
+
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        expect(self.input()).to_be_focused()
+        expect(self.input()).to_have_value('What was this case about, and how did he solve it?')
+
+    def test_selected_text_in_a_case_block_is_the_fragment_and_its_heading_the_section(self):
+        self.visit_started(self.case())
+        block = self.page.locator('.case-block').first
+        paragraph = block.locator('p').first
+        words = paragraph.text_content().strip()
+        heading = block.locator('h2').evaluate('e => e.textContent.replace(/\\s+/g, " ").trim()')
+
+        self.select(paragraph)
+
+        button = self.selection_button()
+        expect(button).to_be_visible()
+        expect(button).to_have_text('ask Clio')
+        expect(button).to_have_accessible_name('Ask Clio about the selected text')
+        # Right after the selected block in the DOM, so Tab reaches it, and by the selection on the screen
+        self.assertTrue(button.evaluate('e => e.previousElementSibling.classList.contains("case-block__content")'))
+        selected = paragraph.bounding_box()
+        box = button.bounding_box()
+        self.assertLess(abs(box['y'] - (selected['y'] + selected['height'])), 40)
+
+        button.click()
+
+        expect(self.page.locator('.clio__panel')).to_be_visible()
+        expect(button).to_be_hidden()
+        expect(self.chip()).to_contain_text('about: “')
+        expect(self.input()).to_have_value('Can you explain this part?')
+        self.send()
+        self.wait_for_answer()
+        request = self.clio.requests[0]
+        self.assertEqual(request['fragment'], words[:499].rstrip() + '…' if len(words) > 500 else words)
+        self.assertEqual(request['section'], heading)
+
+    def test_a_keyboard_reaches_the_selection_button_with_tab(self):
+        self.visit_started(self.case())
+        paragraph = self.page.locator('.case-block p').first
+        paragraph.scroll_into_view_if_needed()
+        # Selected as a visitor does, dragging the pointer over its first line
+        box = paragraph.bounding_box()
+        self.page.mouse.move(box['x'] + 2, box['y'] + 8)
+        self.page.mouse.down()
+        self.page.mouse.move(box['x'] + box['width'] / 2, box['y'] + 8, steps=5)
+        self.page.mouse.up()
+        expect(self.selection_button()).to_be_visible()
+
+        # The click focused the page's main (tabindex -1), from where Tab would start at its top: it goes to the button
+        self.page.keyboard.press('Tab')
+
+        expect(self.selection_button()).to_be_focused()
+        self.page.keyboard.press('Enter')
+        expect(self.input()).to_have_value('Can you explain this part?')
+        expect(self.chip()).to_be_visible()
+
+    def test_no_button_for_text_outside_what_is_read(self):
+        self.visit_started(self.case())
+        places = [
+            self.page.locator('footer p').first,
+            self.page.locator('.breadcrumb').first,
+            # The case's head is not one of its blocks
+            self.page.locator('.case-hero__title'),
+        ]
+        for place in places:
+            with self.subTest(place=place):
+                self.select(place)
+                self.page.wait_for_timeout(400)
+                expect(self.selection_button()).to_be_hidden()
+        # Across two blocks, it is not wholly inside one
+        self.page.evaluate("""() => {
+            const blocks = document.querySelectorAll('.case-block p');
+            const range = document.createRange();
+            range.setStart(blocks[0].firstChild, 0);
+            range.setEnd(blocks[1].firstChild, 3);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+        }""")
+        self.page.wait_for_timeout(400)
+        expect(self.selection_button()).to_be_hidden()
+
+        # Nor in a form's field
+        self.visit_started(reverse_in('en', 'main:contact'))
+        self.select(self.page.locator('form label').first)
+        self.page.wait_for_timeout(400)
+        expect(self.selection_button()).to_be_hidden()
+
+    def test_the_selection_button_goes_with_the_selection_and_on_escape(self):
+        self.visit_started(self.case())
+        paragraph = self.page.locator('.case-block p').first
+
+        self.select(paragraph)
+        expect(self.selection_button()).to_be_visible()
+        self.page.evaluate('getSelection().removeAllRanges()')
+        expect(self.selection_button()).to_be_hidden()
+
+        self.select(paragraph)
+        expect(self.selection_button()).to_be_visible()
+        self.page.keyboard.press('Escape')
+        expect(self.selection_button()).to_be_hidden()
+        # Hidden, it is out of the text
+        expect(self.selection_button()).to_have_count(0)
+
+    def test_escape_on_the_focused_selection_button_gives_the_focus_to_the_page(self):
+        self.visit_started(self.case())
+        self.select(self.page.locator('.case-block p').first)
+        expect(self.selection_button()).to_be_visible()
+        self.selection_button().focus()
+
+        self.page.keyboard.press('Escape')
+
+        expect(self.selection_button()).to_have_count(0)
+        expect(self.page.locator('main')).to_be_focused()
+
+    def test_a_triple_click_on_a_case_blocks_last_paragraph_gets_the_button(self):
+        self.visit_started(self.case())
+        block = self.page.locator('.case-block').first
+        paragraph = block.locator('p').last
+        paragraph.scroll_into_view_if_needed()
+
+        paragraph.click(click_count=3)
+
+        button = self.selection_button()
+        expect(button).to_be_visible()
+        self.assertTrue(
+            button.evaluate(
+                '(e, block) => e.parentElement === block && e.previousElementSibling.matches(".case-block__content")',
+                block.element_handle(),
+            )
+        )
+        button.click()
+        self.send()
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[0]['fragment'], paragraph.text_content().strip())
+
+    def test_a_selection_across_a_code_block_gets_the_button(self):
+        self.visit_started(self.post_with('## Part\n\nBefore the code.\n\n```\nprint(1)\n```\n\nAfter the code.\n'))
+        self.page.evaluate("""() => {
+            const paragraphs = document.querySelectorAll('.post__content p');
+            const range = document.createRange();
+            range.setStart(paragraphs[0].firstChild, 0);
+            range.setEnd(paragraphs[1].firstChild, 5);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+        }""")
+
+        expect(self.selection_button()).to_be_visible()
+
+    def test_a_code_block_is_the_fragment(self):
+        code = 'def add(a, b):\n    return a + b'
+        path = self.post_with(f'## Adding\n\nSome words.\n\n```python\n{code}\n```\n')
+        self.visit_started(path)
+        button = self.page.locator('.clio-ask--code')
+        expect(button).to_be_visible()
+        expect(button).to_have_text('ask clio')
+        expect(button).to_have_accessible_name('Ask Clio about this code')
+
+        # Room is kept under the code for it: it covers no code
+        self.assertFalse(overlap(button.bounding_box(), self.page.locator('.post__content pre').bounding_box()))
+        button.click()
+
+        expect(self.input()).to_be_focused()
+        expect(self.input()).to_have_value('What does this code do?')
+        self.send()
+        self.wait_for_answer()
+        request = self.clio.requests[0]
+        self.assertEqual(request['fragment'], code)
+        self.assertEqual(request['section'], 'Adding')
+
+    def test_a_long_selection_is_capped(self):
+        words = ' '.join(['word'] * 400)
+        self.visit_started(self.post_with(words))
+
+        self.select(self.page.locator('.post__content p').first)
+        self.selection_button().click()
+        self.send()
+        self.wait_for_answer()
+
+        fragment = self.clio.requests[0]['fragment']
+        self.assertEqual(len(fragment), 500)
+        self.assertTrue(fragment.endswith('…'))
+        # Before any heading of the body there is no section
+        self.assertNotIn('section', self.clio.requests[0])
+
+    def test_the_context_is_cleaned_and_kept_within_the_visitors_text(self):
+        self.visit_started(self.case())
+        title = self.page.evaluate('document.querySelector("main h1").textContent.trim()')
+        self.page.evaluate(
+            'clio.askAbout({section: "A\\tlong\\nsection\\u200b " + "x".repeat(200), '
+            'fragment: "one\\r\\ntwo\\tthree\\u0007\\u200b\\u2028four\\u2029" + "y".repeat(600), question: "Q"})'
+        )
+        expect(self.input()).to_have_value('Q')
+        message = 'm' * 1000
+        self.input().fill(message)
+        self.send()
+        self.wait_for_answer()
+
+        request = self.clio.requests[0]
+        self.assertEqual(len(request['section']), 120)
+        self.assertTrue(request['section'].startswith('A long section x'))
+        self.assertTrue(request['section'].endswith('…'))
+        self.assertTrue(request['fragment'].startswith('one\ntwo three\nfour\n' + 'y'))
+        self.assertNotRegex(request['fragment'], '[\u2028\u2029]')
+        self.assertTrue(request['fragment'].endswith('…'))
+        total = len(request['message']) + len(request['page_title']) + len(request['section'])
+        self.assertEqual(request['page_title'], title)
+        self.assertEqual(total + len(request['fragment']), 1500)
+
+    def test_a_trigger_turn_never_carries_the_context_and_leaves_it_pending(self):
+        self.visit_started(reverse_in('en', 'main:index'))
+        title = self.page.locator('.case-card__title').first.text_content()
+        self.card_button().click()
+
+        # The owl's first click
+        self.page.evaluate('clio.trigger("owl-first-click")')
+        self.wait_for_answer()
+
+        self.assertEqual(self.clio.requests[0]['trigger'], 'owl-first-click')
+        self.assertNotIn('section', self.clio.requests[0])
+        self.assertNotIn('fragment', self.clio.requests[0])
+        expect(self.chip()).to_have_text(f'about: {title}')
+        self.ask('So?')
+        self.wait_for_answer(2)
+        self.assertEqual(self.clio.requests[1]['section'], title)
+
+    def test_a_refused_context_is_sent_again_without_it(self):
+        self.visit_started(reverse_in('en', 'main:index'))
+        self.page.evaluate('clio.say("example-significant")')
+        self.card_button().click()
+        self.clio.reply({'section': ['Not this.']}, status=400)
+
+        self.send()
+        self.wait_for_answer()
+
+        first, second = self.clio.requests
+        self.assertIn('section', first)
+        self.assertNotIn('section', second)
+        self.assertEqual(first['message'], second['message'])
+        # What Clio said rides with the retry, as it would have with the question
+        self.assert_events(second['events'], [('example-significant', '/en/')])
+        expect(self.last_answer()).to_have_text('Hello.')
+
+    def test_a_second_refusal_is_the_usual_error(self):
+        self.visit_started(reverse_in('en', 'main:index'))
+        self.card_button().click()
+        self.clio.reply({'section': ['Not this.']}, status=400)
+        self.clio.reply({'detail': 'Bad request.'}, status=400)
+
+        self.send()
+
+        expect(self.page.locator('.clio__message--error')).to_have_count(1)
+        self.assertEqual(len(self.clio.requests), 2)
+
+    def test_a_question_without_an_answer_keeps_its_context_for_the_next_try(self):
+        self.visit_started(reverse_in('en', 'main:index'))
+        title = self.page.locator('.case-card__title').first.text_content()
+        self.card_button().click()
+        self.clio.fail()
+
+        self.send()
+
+        expect(self.page.locator('.clio__message--error')).to_have_count(1)
+        expect(self.chip()).to_have_text(f'about: {title}')
+        self.ask('Again?')
+        self.wait_for_answer()
+        self.assertEqual(self.clio.requests[-1]['section'], title)
+        expect(self.chip()).to_be_hidden()
+
+    def test_a_draft_in_the_field_is_never_replaced(self):
+        self.visit_started(reverse_in('en', 'main:index'))
+        title = self.page.locator('.case-card__title').first.text_content()
+        self.open_chat()
+        self.input().fill('My own question')
+
+        self.card_button().click()
+
+        expect(self.chip()).to_have_text(f'about: {title}')
+        expect(self.input()).to_have_value('My own question')
+
+    def test_a_page_left_for_the_history_cache_drops_the_context(self):
+        self.visit_started(reverse_in('en', 'main:index'))
+        self.card_button().click()
+
+        self.page.evaluate(
+            '() => { dispatchEvent(new PageTransitionEvent("pagehide", {persisted: true}));'
+            ' dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true})); }'
+        )
+
+        expect(self.chip()).to_be_hidden()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertNotIn('section', self.clio.requests[0])
+
+    def test_the_context_can_be_dropped(self):
+        self.visit_started(reverse_in('en', 'main:index'))
+
+        # Its ×
+        self.card_button().click()
+        self.page.locator('.clio__context').get_by_role('button', name='Don’t send this with the question').click()
+        expect(self.chip()).to_be_hidden()
+        expect(self.input()).to_be_focused()
+        self.send()
+        self.wait_for_answer()
+        self.assertNotIn('section', self.clio.requests[0])
+
+        # "New conversation"
+        self.card_button().click()
+        self.new_conversation()
+        expect(self.chip()).to_be_hidden()
+        self.ask('Hi')
+        self.wait_for_answer()
+        self.assertNotIn('section', self.clio.requests[1])
+
+        # Leaving the page
+        self.card_button().click()
+        self.visit_started(reverse_in('en', 'main:cv'))
+        expect(self.chip()).to_be_hidden()
+        self.ask('Hi')
+        self.wait_for_answer(2)
+        self.assertNotIn('section', self.clio.requests[2])
+
+    def test_an_entry_point_never_sends_the_returning_visitor_turn(self):
+        self.visit(reverse_in('en', 'main:index'))
+        self.page.evaluate(
+            '([id]) => localStorage.setItem("clio-memory", JSON.stringify('
+            '{conversationId: id, visits: 1, last: new Date(Date.now() - 2 * 864e5).toISOString()}))',
+            [CONVERSATION],
+        )
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(5000)
+        self.page.route(API_URL, self.clio.handle)
+        self.page.route(CATALOG_URL, self.clio.handle_catalog)
+        self.visit_started(reverse_in('en', 'main:index'))
+
+        self.card_button().click()
+
+        expect(self.input()).to_be_focused()
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.clio.requests, [])
+
+    def test_while_clio_sleeps_only_the_selection_has_no_button(self):
+        self.visit_started(self.post_with('## Part\n\nSome words to read.\n\n```\nprint(1)\n```\n'))
+        self.open_chat()
+        self.page.locator('[data-clio-menu-button]').click()
+        self.menu().get_by_role('button', name='Send Clio to sleep').click()
+
+        self.select(self.page.locator('.post__content p').first)
+        self.page.wait_for_timeout(400)
+        expect(self.selection_button()).to_be_hidden()
+
+        # The code block's button still opens the chat
+        self.page.locator('.clio-ask--code').click()
+        expect(self.input()).to_have_value('What does this code do?')
+
+    def test_on_spanish_pages_the_words_are_spanish(self):
+        self.visit_started(reverse_in('es', 'main:index'))
+        title = self.page.locator('.case-card__title').first.text_content()
+        expect(self.card_button()).to_have_text(f'> pregúntale a clio: {title}')
+
+        self.card_button().click()
+
+        expect(self.chip()).to_have_text(f'sobre: {title}')
+        expect(self.input()).to_have_value('¿De qué trata este caso y cómo lo resolvió?')
+        drop = self.page.locator('.clio__context').get_by_role('button')
+        expect(drop).to_have_accessible_name('No enviar esto con la pregunta')
+
+    @override_settings(CLIO_URL='')
+    def test_nothing_without_clio(self):
+        self.visit(reverse_in('en', 'main:index'))
+
+        self.assertEqual(self.page.locator('.clio-ask').count(), 0)
+
+    def test_nothing_without_javascript(self):
+        self.new_page(java_script_enabled=False)
+        self.visit(reverse_in('en', 'main:index'))
+
+        self.assertGreater(self.page.locator('.clio-ask--card').count(), 0)
+        expect(self.page.locator('.clio-ask--card').first).to_be_hidden()

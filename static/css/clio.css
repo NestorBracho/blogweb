@@ -405,6 +405,51 @@
     border-top: 1px solid var(--clio-line);
 }
 
+/* What the visitor is reading (story 16.7): one quiet line above the field until the next question, with a × */
+.clio__context {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 2px 2px 2px 10px;
+    border: 1px solid var(--clio-line);
+    border-left: 3px solid var(--clio-accent);
+    background: var(--clio-bg-alt);
+    color: var(--clio-muted);
+    font-family: var(--clio-mono);
+    font-size: 12px;
+}
+
+.clio__context-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.clio__context .clio__context-drop {
+    flex: none;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    border: 1px solid var(--clio-line);
+    border-radius: 0;
+    background: transparent;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* The same label, kept on the visitor's own line in the log */
+.clio__about {
+    display: block;
+    margin-bottom: 4px;
+    font-family: var(--clio-mono);
+    font-size: 12px;
+    opacity: .75;
+}
+
 .clio__label {
     position: absolute;
     width: 1px;
@@ -548,6 +593,86 @@
     .clio-balloon {
         animation: none;
         transition: none;
+    }
+}
+
+/*
+ * Asking Clio about what the visitor is reading (static/js/clio-ask.js, story 16.7), on the page itself, so with the
+ * site's tokens: a case card's quiet "> ask clio", the "ask Clio" placed under selected text, and "ask clio" at the
+ * bottom right of a post's code blocks (dark, like their copy button, in both themes). Terminal style: Roboto Mono,
+ * square corners, no shadow; a visible focus ring.
+ */
+.clio-ask {
+    padding: 2px 8px;
+    border: 1px solid var(--line-strong, #cdd3dc);
+    border-radius: 0;
+    background: var(--bg, #10141f);
+    color: var(--muted, #94a3b8);
+    font-family: var(--mono, "Roboto Mono", "Courier New", monospace);
+    font-size: 12px;
+    line-height: 1.6;
+    cursor: pointer;
+}
+
+.clio-ask:hover {
+    border-color: var(--accent, #ae00ee);
+    color: var(--text, #f0f0f0);
+}
+
+.clio-ask:focus-visible {
+    outline: 2px solid var(--accent, #ae00ee);
+    outline-offset: 2px;
+}
+
+.clio-ask[hidden] {
+    display: none;
+}
+
+.clio-ask__prompt {
+    color: var(--accent, #ae00ee);
+}
+
+.clio-ask--card {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 14px;
+}
+
+.clio-ask--card:hover {
+    color: var(--text, #f0f0f0);
+}
+
+/* clio-ask.js places it under the selection's end */
+.clio-ask--selection {
+    position: absolute;
+    z-index: 700;
+    border-left: 3px solid var(--accent, #ae00ee);
+    white-space: nowrap;
+}
+
+/* The code block keeps a strip under its code (and its scrollbar) for the button */
+.clio-ask-room {
+    padding-bottom: 40px;
+}
+
+.clio-ask--code {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    border-color: #2c3446;
+    background: #10141f;
+    color: #c3cad6;
+}
+
+.clio-ask--code:hover {
+    color: #f0f0f0;
+}
+
+@media print {
+    .clio-ask {
+        display: none !important;
     }
 }
 

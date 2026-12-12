@@ -6,7 +6,8 @@
     text, then sharing, the services, the older and newer posts and the related ones. static/js/blog.js enlarges the
     body's images and adds a copy button to its code. data-clio-stop marks the owl's stops on the rail
     (docs/design/clio-owl-experience.md §4.2): the head, the summary, each h2 of the body, the services and the
-    related posts.
+    related posts. data-clio-reading marks the summary and the body, whose selected text (and the body's code blocks)
+    can be asked about (static/js/clio-ask.js, story 16.7).
 {% endcomment %}
 
 {% block meta_seo %}
@@ -72,13 +73,13 @@
         {% endif %}
 
         {% with summary=object.summary %}{% if summary %}
-            <section class="post-summary" aria-labelledby="post-summary-title" data-clio-stop>
+            <section class="post-summary" aria-labelledby="post-summary-title" data-clio-stop data-clio-reading>
                 <h2 class="post-summary__title" id="post-summary-title">{% translate 'In short' %}</h2>
                 <p class="post-summary__text">{{ summary }}</p>
             </section>
         {% endif %}{% endwith %}
 
-        <div class="post__content prose" data-clio-stop="h2" data-enlarge-label="{% translate 'Enlarge image' %}"
+        <div class="post__content prose" data-clio-stop="h2" data-clio-reading data-enlarge-label="{% translate 'Enlarge image' %}"
              data-copy-label="{% translate 'Copy' %}" data-copied-label="{% translate 'Copied' %}"
              data-copy-name="{% translate 'Copy code to clipboard' %}">
             {{ post.rendered_body }}
